@@ -1,6 +1,7 @@
 import { SchoolDate } from '@/components/ui/SchoolDate'
 import { schoolDay, isSchoolDay } from '@/utils/schoolDays'
 import { AttendanceStats } from './AttendanceStats'
+import { StudentName } from './StudentCard'
 import { useMemo, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
@@ -152,7 +153,7 @@ export default function TeacherAttendancePage() {
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="tabular w-5 text-[13px] text-faint">{i + 1}</span>
                   <Avatar name={s.fullName} size={32} />
-                  <span className="truncate text-[14px] font-medium">{s.fullName}</span>
+                  <StudentName id={s.id} name={s.fullName} group={groupId} subject={subject} />
                 </div>
                 <div className="grid grid-cols-4 gap-1 rounded-[12px] bg-line-soft p-1 sm:w-[440px]" role="radiogroup" aria-label={s.fullName}>
                   {statuses.map((st) => {

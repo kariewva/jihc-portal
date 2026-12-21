@@ -6,6 +6,8 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
 import { labels } from './gradeLabels'
 import { GradeEditor } from './GradeEditor'
+import { StudentName } from './StudentCard'
+import { journalKey } from './studentReport'
 import { demoScale, displayGrade, formats, scaleText, type Format } from './gradeScale'
 import { WorkEditor } from './WorkEditor'
 import { initialWork, readWorks, workLabels, type Works } from './work'
@@ -47,7 +49,7 @@ export default function JournalPage() {
   const journal = useAsync(() => teacherService.getJournal(groupId, subject), [groupId, subject])
 
   const { user } = useAuth()
-  const storageKey = 'journal:v1:' + JSON.stringify([user?.id, groupId, subject])
+  const storageKey = journalKey(user?.id, groupId, subject)
   const [saved, setSaved] = useState<{ key: string; changes: Changes } | null>(null)
   const [cell, setCell] = useState<Cell | null>(null)
   const changes = useMemo(() => {
@@ -185,7 +187,7 @@ export default function JournalPage() {
                   <tr key={r.studentId} className="group">
                     <td className="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
                       <span className="tabular mr-2.5 inline-block w-5 text-faint">{i + 1}</span>
-                      <span className="font-medium text-ink">{r.fullName}</span>
+                      <StudentName id={r.studentId} name={r.fullName} group={groupId} subject={subject} />
                     </td>
                     {r.grades.map((g, gi) => {
                       const date = journal.data!.dates[gi]

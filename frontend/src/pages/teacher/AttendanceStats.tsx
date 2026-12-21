@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Card } from '@/components/ui/Card'
+import { StudentName } from './StudentCard'
 import { useI18n } from '@/locales'
 import { attendanceLabel } from '@/locales/enums'
 import { addDays, formatDate, fromISODate, startOfWeek } from '@/utils'
@@ -47,7 +48,9 @@ export function AttendanceStats({ teacher, group, subject, students, date }: {
             <tbody>{students.map(s => {
               const r = summarize(lessons, s.id)
               return <tr key={s.id} className="border-b border-line-soft">
-                <th className="whitespace-nowrap p-3 text-left font-medium">{s.fullName}</th>
+                <th className="whitespace-nowrap p-3 text-left font-medium">
+                  <StudentName id={s.id} name={s.fullName} group={group} subject={subject} />
+                </th>
                 <td className="p-3 font-semibold text-deep">{r.rate === null ? '—' : r.rate + '%'}</td>
                 <td className="p-3">{r.late}</td><td className="p-3">{r.absent}</td><td className="p-3">{r.excused}</td>
               </tr>

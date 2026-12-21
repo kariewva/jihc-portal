@@ -1,4 +1,6 @@
 import { ErrorState } from '@/components/ui/Feedback'
+import { Link } from 'react-router-dom'
+import { belowThreshold } from '@/utils/gradePlan'
 import { clockNow } from '@/utils/clock'
 import { CalendarClock, GraduationCap, Users } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -31,6 +33,7 @@ export default function StudentDashboard() {
 
   const failed = [schedule, grades, trend, attendance, news, events].filter((request) => request.error)
   const todayLessons = schedule.data?.filter((l) => l.date === today)
+  const low = belowThreshold(grades.data ?? [])
 
   return (
     <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
@@ -39,6 +42,11 @@ export default function StudentDashboard() {
           <ErrorState message={t.common.error} onRetry={() => failed.forEach((request) => request.reload())} />
         </div>
       )}
+      {low.length > 0 && <Link to="/app/grades" className="col-span-full flex flex-wrap items-center gap-3 rounded-2xl bg-error-soft p-4 text-sm text-error">
+        <strong>{t.journal.below70}</strong>
+        {low.map(s => <span key={s.subjectId}>{s.subject} · {s.average}</span>)}
+        <span className="ml-auto font-semibold">{t.nav.grades} →</span>
+      </Link>}
       <StaggerItem className="md:col-span-2 lg:col-span-8">
         <WelcomeBanner
           name={user?.firstName ?? ''}

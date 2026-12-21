@@ -1,4 +1,5 @@
-export const journalThreshold = 70
+import { journalThreshold } from '@/utils/gradePlan'
+export { journalThreshold }
 
 export function filterJournal<T extends { fullName: string; average: number }>(
   roster: readonly T[],

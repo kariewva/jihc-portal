@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { GradePlanner } from './GradePlanner'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Award, BookOpenCheck, CalendarDays, MessageSquareText, TrendingUp, UserRound } from 'lucide-react'
 import type { GradeEntry, SubjectGrades } from '@/types'
@@ -64,6 +65,7 @@ export default function GradesPage() {
         <Stat icon={<CalendarDays />} label={t.grades.latest} value={latest ? latest.value : '–'} sub={latest ? `${latest.subject} · ${formatDate(latest.date, locale, { day: 'numeric', month: 'short' })}` : undefined} />
       </div>
 
+      {!grades.loading && !grades.error && <GradePlanner key={sem} list={list} />}
       <Card>
         <CardHeader icon={<TrendingUp />} title={t.grades.trendTitle} subtitle={t.grades.trendSub} />
         <div className="h-[260px] px-2 pb-4">

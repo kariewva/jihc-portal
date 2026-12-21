@@ -1,3 +1,4 @@
+import { isSchoolDay } from '@/utils/schoolDays'
 import { useMemo, useState } from 'react'
 import { CalendarCheck2, ChevronLeft, ChevronRight, History } from 'lucide-react'
 import type { AttendanceRecord, AttendanceStatus } from '@/types'
@@ -146,18 +147,18 @@ export default function AttendancePage() {
                   if (!d) return <span key={i} />
                   const iso = toISODate(d)
                   const w = worst(byDate.get(iso) ?? [])
-                  const future = iso > toISODate(today)
+                  const unavailable = !isSchoolDay(iso) || iso > toISODate(today)
                   return (
                     <button
                       key={iso}
-                      disabled={future || w === 'none'}
+                      disabled={unavailable || w === 'none'}
                       onClick={() => setSelected(iso)}
                       className={cn(
                         'tabular flex aspect-square items-center justify-center rounded-[10px] text-[13px] font-medium transition-all duration-150 disabled:cursor-default',
-                        future ? 'text-[#c4ccd8]' : dayColor[w],
+                        unavailable ? 'text-[#c4ccd8]' : dayColor[w],
                         selected === iso && 'ring-2 ring-primary ring-offset-2',
                         iso === toISODate(today) && 'font-bold underline decoration-2 underline-offset-4',
-                        !future && w !== 'none' && 'hover:scale-[1.06]',
+                        !unavailable && w !== 'none' && 'hover:scale-[1.06]',
                       )}
                     >
                       {d.getDate()}

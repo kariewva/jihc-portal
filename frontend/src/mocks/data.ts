@@ -185,7 +185,7 @@ export function buildLessons(role: 'student' | 'teacher', from: Date, days: numb
   for (let i = 0; i < days; i++) {
     const d = addDays(from, i)
     const wd = (d.getDay() + 6) % 7 // 0 = Monday
-    if (wd === 6) continue
+    if (wd >= 5) continue
     const iso = toISODate(d)
     const week = role === 'student' ? studentWeek : teacherWeek
     week[wd].forEach(([pair, sid, type, room], idx) => {

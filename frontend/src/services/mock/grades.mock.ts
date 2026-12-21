@@ -61,8 +61,8 @@ export function buildAttendance(): AttendanceRecord[] {
   for (let i = 0; i < 100; i++) {
     const d = addDays(today, -i)
     const wd = (d.getDay() + 6) % 7
-    if (wd === 6) continue
-    const pairs = wd === 5 ? 2 : 3 + (wd % 2)
+    if (wd >= 5) continue
+    const pairs = 3 + (wd % 2)
     for (let p = 1; p <= pairs; p++) {
       const r = rnd()
       const status: AttendanceStatus = r > 0.94 ? 'absent' : r > 0.89 ? 'late' : r > 0.86 ? 'excused' : 'present'

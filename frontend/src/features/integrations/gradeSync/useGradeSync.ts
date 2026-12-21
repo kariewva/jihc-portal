@@ -1,3 +1,4 @@
+import { schoolDay } from '@/utils/schoolDays'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GradeSyncParams, GradeSyncRecord, GradeSyncRow, Group, Platform, Student, Subject } from '@/types'
 import { teacherService } from '@/services/teacher.service'
@@ -19,7 +20,7 @@ interface Draft {
 const emptyParams = (): GradeSyncParams => ({
   groupId: '',
   subjectId: '',
-  date: toISODate(clockNow()),
+  date: toISODate(schoolDay(clockNow())),
   workType: 'lab',
   maxScore: 100,
   title: '',

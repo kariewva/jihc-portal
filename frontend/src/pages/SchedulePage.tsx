@@ -1,3 +1,4 @@
+import { schoolDay } from '@/utils/schoolDays'
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRightLeft, ChevronLeft, ChevronRight, Coffee, MapPin, UserRound, Users } from 'lucide-react'
@@ -128,28 +129,28 @@ export default function SchedulePage() {
   const { user } = useAuth()
   const showGroup = user?.role === 'teacher'
   const [view, setView] = useState<View>('day')
-  const [anchor, setAnchor] = useState(() => clockNow())
+  const [anchor, setAnchor] = useState(() => schoolDay(clockNow()))
   const today = clockNow()
 
   const weekStart = startOfWeek(anchor)
-  const range = view === 'day' ? { from: toISODate(anchor), to: toISODate(anchor) } : { from: toISODate(weekStart), to: toISODate(addDays(weekStart, 5)) }
+  const range = view === 'day' ? { from: toISODate(anchor), to: toISODate(anchor) } : { from: toISODate(weekStart), to: toISODate(addDays(weekStart, 4)) }
   const { data, loading, error, reload } = useAsync(() => academicService.getSchedule(range), [range.from, range.to])
 
   const byDay = useMemo(() => {
     const m = new Map<string, Lesson[]>()
-    for (let i = 0; i < 6; i++) m.set(toISODate(addDays(weekStart, i)), [])
+    for (let i = 0; i < 5; i++) m.set(toISODate(addDays(weekStart, i)), [])
     data?.forEach((l) => m.get(l.date)?.push(l))
     return m
   }, [data, weekStart])
 
-  const shift = (dir: 1 | -1) => setAnchor((a) => addDays(a, view === 'day' ? dir : dir * 7))
+  const shift = (dir: 1 | -1) => setAnchor((a) => schoolDay(addDays(a, view === 'day' ? dir : dir * 7), dir))
   const isToday = toISODate(anchor) === toISODate(today)
   const substitutions = data?.filter((l) => l.substitution).length ?? 0
 
   const title =
     view === 'day'
       ? formatDate(anchor, locale, { weekday: 'long', day: 'numeric', month: 'long' })
-      : `${formatDate(weekStart, locale, { day: 'numeric', month: 'short' })} — ${formatDate(addDays(weekStart, 5), locale, { day: 'numeric', month: 'short', year: 'numeric' })}`
+      : `${formatDate(weekStart, locale, { day: 'numeric', month: 'short' })} — ${formatDate(addDays(weekStart, 4), locale, { day: 'numeric', month: 'short', year: 'numeric' })}`
 
   return (
     <div className="space-y-5">
@@ -162,7 +163,7 @@ export default function SchedulePage() {
           <IconButton label={t.ui.forward} onClick={() => shift(1)} className="border border-line bg-surface">
             <ChevronRight className="size-[18px]" />
           </IconButton>
-          <Button variant={isToday && view === 'day' ? 'secondary' : 'outline'} size="sm" className="h-10" onClick={() => setAnchor(clockNow())}>
+          <Button variant={isToday && view === 'day' ? 'secondary' : 'outline'} size="sm" className="h-10" disabled={schoolDay(today) !== today} onClick={() => setAnchor(schoolDay(clockNow()))}>
             {t.common.today}
           </Button>
           <h2 className="ml-2 text-[17px] font-semibold tracking-[-0.015em] first-letter:uppercase md:text-[20px]">{title}</h2>
@@ -187,7 +188,7 @@ export default function SchedulePage() {
       {/* day strip for quick switching */}
       {view === 'day' && (
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-          {Array.from({ length: 6 }, (_, i) => addDays(weekStart, i)).map((d) => {
+          {Array.from({ length: 5 }, (_, i) => addDays(weekStart, i)).map((d) => {
             const active = toISODate(d) === toISODate(anchor)
             const isT = toISODate(d) === toISODate(today)
             return (
@@ -229,7 +230,7 @@ export default function SchedulePage() {
               {view === 'day' ? (
                 <DayTimeline lessons={data ?? []} showGroup={showGroup} />
               ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6 xl:gap-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5 xl:gap-3">
                   {[...byDay.entries()].map(([date, list]) => {
                     const d = fromISODate(date)
                     const isT = date === toISODate(today)

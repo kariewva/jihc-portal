@@ -1,3 +1,6 @@
+import { SchoolDate } from '@/components/ui/SchoolDate'
+import { schoolDay, isSchoolDay } from '@/utils/schoolDays'
+import { AttendanceStats } from './AttendanceStats'
 import { useMemo, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
@@ -9,7 +12,7 @@ import { teacherService } from '@/services/teacher.service'
 import { bellsFor, pairTime, type Course } from '@/utils/bells'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { Field, Input, Select } from '@/components/ui/Input'
+import { Field, Select } from '@/components/ui/Input'
 import { SkeletonRows } from '@/components/ui/Feedback'
 import { Avatar } from '@/components/shared/Avatar'
 import { useToast } from '@/components/ui/Toast'
@@ -33,7 +36,7 @@ export default function TeacherAttendancePage() {
   const subjects = useAsync(() => teacherService.getMySubjects(), [])
   const [groupId, setGroupId] = useState('g-p221')
   const [subjectId, setSubjectId] = useState('s-web')
-  const [date, setDate] = useState(toISODate(clockNow()))
+  const [date, setDate] = useState(toISODate(schoolDay(clockNow())))
   const [pair, setPair] = useState(2)
   const students = useAsync(() => teacherService.getGroupStudents(groupId), [groupId])
   const { user } = useAuth()
@@ -53,7 +56,7 @@ export default function TeacherAttendancePage() {
   )
 
   const counts = statuses.map((s) => [s, Object.values(marks).filter((m) => m === s).length] as const)
-  const disabled = saving || !date || !available.length || students.loading || !!students.error || !students.data?.length
+  const disabled = saving || !isSchoolDay(date) || !available.length || students.loading || !!students.error || !students.data?.length
 
   const save = async () => {
     if (disabled) return
@@ -97,7 +100,7 @@ export default function TeacherAttendancePage() {
           </Select>
         </Field>
         <Field label={t.ui.date} htmlFor="ta-date">
-          <Input id="ta-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <SchoolDate id="ta-date" value={date} onChange={setDate} />
         </Field>
         <Field label={t.markAttendance.pairLabel} htmlFor="ta-pair">
           <Select id="ta-pair" value={pair} onChange={(e) => setPair(Number(e.target.value))}>
@@ -110,6 +113,7 @@ export default function TeacherAttendancePage() {
         </Field>
       </Card>
 
+      {USE_MOCKS && !students.loading && <AttendanceStats teacher={user?.id} group={groupId} subject={subject} students={students.data ?? []} date={date} />}
       <div role="status" className="flex flex-wrap gap-3 text-sm text-muted">
         {USE_MOCKS && <span>{msg.demo}</span>}
         {lessons[key]?.dirty && <span className="font-medium text-warning">{msg.dirty}</span>}

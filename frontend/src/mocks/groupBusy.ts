@@ -33,7 +33,7 @@ export function buildGroupBusy(
     for (let d = fromISODate(from); toISODate(d) <= to; d = addDays(d, 1)) {
       const date = toISODate(d)
       const wd = (d.getDay() + 6) % 7
-      if (wd < 6) {
+      if (wd < 5) {
         for (const [pair, sid] of week[wd]) {
           const bell = bells[pair - 1]
           out.push({ groupId: gid, groupName: g.name, date, start: bell.start, end: bell.end, kind: bell.kind, title: subjectName(sid) })

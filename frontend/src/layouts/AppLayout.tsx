@@ -12,7 +12,8 @@ import { X } from 'lucide-react'
 export default function AppLayout() {
   const { user } = useAuth()
   const { t } = useI18n()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  const pageKey = state?.notice ? pathname + state.notice : pathname
   const outlet = useOutlet()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(STORAGE_KEYS.sidebar) === '1')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -45,7 +46,7 @@ export default function AppLayout() {
   }
   useEffect(() => {
     window.scrollTo({ top: 0 })
-  }, [pathname])
+  }, [pageKey])
 
   if (!user) return null
   const title = titleFor(pathname, user.role, t)
@@ -82,7 +83,7 @@ export default function AppLayout() {
         <Topbar menuOpen={mobileOpen} title={title} onMenu={() => setMobileOpen(true)} />
         <AnimatePresence mode="wait">
           <motion.main
-            key={pathname}
+            key={pageKey}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.12 } }}

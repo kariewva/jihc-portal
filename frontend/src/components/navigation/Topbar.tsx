@@ -1,7 +1,7 @@
 import { ErrorState, SkeletonRows } from '@/components/ui/Feedback'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, CalendarClock, CalendarX2, LogOut, MailOpen, Menu, Search, Settings, UserRound } from 'lucide-react'
+import { Megaphone, TrendingDown, Bell, BookOpenCheck, CalendarClock, CalendarX2, LogOut, MailOpen, Menu, Search, Settings, UserRound } from 'lucide-react'
 import { Dropdown, MenuItem } from '@/components/ui/Dropdown'
 import { IconButton } from '@/components/ui/Button'
 import { DemoBadge } from '@/components/ui/Badge'
@@ -9,12 +9,15 @@ import { Avatar } from '@/components/shared/Avatar'
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
-import { contentService } from '@/services/content.service'
+import { USE_MOCKS } from '@/services/config'
+import { contentService, markDemoRead } from '@/services/content.service'
 import { useI18n } from '@/locales'
 import { cn, relativeTime } from '@/utils'
 import type { AppNotification } from '@/types'
 
 const kindIcon: Record<AppNotification['kind'], typeof Bell> = {
+  announcement: Megaphone,
+  risk: TrendingDown,
   grade: BookOpenCheck,
   attendance: CalendarX2,
   schedule: CalendarClock,
@@ -26,6 +29,17 @@ function Notifications() {
   const { t, locale } = useI18n()
   const navigate = useNavigate()
   const { data = [], setData, reload, loading, error } = useAsync(() => contentService.getNotifications(), [])
+  const [only, setOnly] = useState(false)
+  const visible = only ? data.filter(n => !n.read) : data
+  const openItem = (n: AppNotification, close: () => void) => {
+    if (!n.link) return
+    if (USE_MOCKS && !n.read) {
+      markDemoRead([n.id])
+      setData(list => (list ?? []).map(item => item.id === n.id ? { ...item, read: true } : item))
+    }
+    close()
+    navigate(n.link, { state: { notice: n.id } })
+  }
   const unread = data.filter((n) => !n.read).length
 
   return (
@@ -34,7 +48,7 @@ function Notifications() {
       trigger={({ toggle, open }) => (
         <IconButton
           aria-expanded={open}
-          label={t.common.notifications}
+          label={t.common.notifications + ' (' + unread + ')'}
           onClick={() => {
             // fresh on every open: an invitation may have come or been answered since
             reload()
@@ -42,7 +56,7 @@ function Notifications() {
           }}
         >
           <Bell className="size-[19px]" />
-          {unread > 0 && <span className="absolute top-2 right-2 flex size-2 rounded-full bg-error ring-2 ring-white" />}
+          {unread > 0 && <span className="absolute top-0 right-0 grid h-4 min-w-4 place-items-center rounded-full bg-error px-1 text-[10px] font-semibold text-white">{unread}</span>}
         </IconButton>
       )}
     >
@@ -62,11 +76,15 @@ function Notifications() {
               </button>
             )}
           </div>
+          <button aria-pressed={only} onClick={() => setOnly(v => !v)}
+            className="mx-3 mt-2 rounded-full bg-bg px-3 py-1 text-xs font-medium aria-pressed:bg-primary aria-pressed:text-white">
+            {{ru:'\u041d\u0435\u043f\u0440\u043e\u0447\u0438\u0442\u0430\u043d\u043d\u044b\u0435',kz:'\u041e\u049b\u044b\u043b\u043c\u0430\u0493\u0430\u043d',en:'Unread'}[locale]} ({unread})
+          </button>
           <div className="max-h-80 overflow-y-auto p-1.5">
             {loading && !data.length && <SkeletonRows />}
             {error && <ErrorState message={t.common.error} onRetry={reload} />}
-            {!loading && !error && data.length === 0 && <p className="p-6 text-center text-[13px] text-muted">{t.common.noNotifications}</p>}
-            {data.map((n) => {
+            {!loading && !error && visible.length === 0 && <p className="p-6 text-center text-[13px] text-muted">{t.common.noNotifications}</p>}
+            {visible.map((n) => {
               const Icon = kindIcon[n.kind]
               return (
                 <div
@@ -74,17 +92,8 @@ function Notifications() {
                   className={cn('flex gap-3 rounded-[10px] p-2.5 hover:bg-bg', n.link && 'cursor-pointer')}
                   role={n.link ? 'link' : undefined}
                   tabIndex={n.link ? 0 : undefined}
-                  onClick={() => {
-                    if (!n.link) return
-                    close()
-                    navigate(n.link)
-                  }}
-                  onKeyDown={(e) => {
-                    if (n.link && e.key === 'Enter') {
-                      close()
-                      navigate(n.link)
-                    }
-                  }}
+                  onClick={() => openItem(n, close)}
+                  onKeyDown={e => { if (e.key === 'Enter') openItem(n, close) }}
                 >
                   <span
                     className={cn(
@@ -100,7 +109,7 @@ function Notifications() {
                       {!n.read && <span className="size-1.5 rounded-full bg-primary" />}
                     </p>
                     <p className="text-[12.5px] text-muted">{n.text}</p>
-                    <p className="mt-1 text-[11.5px] text-faint">{relativeTime(n.createdAt, locale)}</p>
+                    <p className="mt-1 text-[11.5px] text-faint">{n.kind !== 'schedule' && relativeTime(n.createdAt, locale)}</p>
                   </div>
                 </div>
               )

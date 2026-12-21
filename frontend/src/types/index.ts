@@ -158,7 +158,7 @@ export interface CollegeEvent {
 
 export interface AppNotification {
   id: string
-  kind: 'grade' | 'attendance' | 'schedule' | 'system' | 'invitation'
+  kind: 'grade' | 'attendance' | 'schedule' | 'system' | 'invitation' | 'announcement' | 'risk'
   title: string
   text: string
   createdAt: string

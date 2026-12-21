@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Calculator } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
@@ -37,7 +38,8 @@ export function GradePlanner({ list }: { list: SubjectGrades[] }) {
   const { locale, t } = useI18n()
   const l = copy[locale]
   const low = belowThreshold(list)
-  const [id, setId] = useState('')
+  const [params] = useSearchParams()
+  const [id, setId] = useState(params.get('subject') ?? '')
   const [goal, setGoal] = useState(String(journalThreshold))
   const [left, setLeft] = useState('3')
   const selected = list.find(s => s.subjectId === id) ?? low[0] ?? list[0]

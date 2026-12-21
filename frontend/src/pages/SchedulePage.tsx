@@ -1,4 +1,5 @@
-import { schoolDay } from '@/utils/schoolDays'
+import { useSearchParams } from 'react-router-dom'
+import { schoolDay, isSchoolDay } from '@/utils/schoolDays'
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRightLeft, ChevronLeft, ChevronRight, Coffee, MapPin, UserRound, Users } from 'lucide-react'
@@ -129,7 +130,9 @@ export default function SchedulePage() {
   const { user } = useAuth()
   const showGroup = user?.role === 'teacher'
   const [view, setView] = useState<View>('day')
-  const [anchor, setAnchor] = useState(() => schoolDay(clockNow()))
+  const [params] = useSearchParams()
+  const date = params.get('date') ?? ''
+  const [anchor, setAnchor] = useState(() => isSchoolDay(date) ? fromISODate(date) : schoolDay(clockNow()))
   const today = clockNow()
 
   const weekStart = startOfWeek(anchor)

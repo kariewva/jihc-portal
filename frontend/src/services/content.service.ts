@@ -5,7 +5,9 @@ import { localizeDemo, withDemoLanguage } from '@/mocks/demoI18n'
 import type { Announcement, AnnouncementCategory, AppNotification, CollegeEvent } from '@/types'
 import { api } from './api/client'
 import { USE_MOCKS } from './config'
-import { announcements, events, notifications } from '@/mocks/data'
+import { announcements, events, notifications, buildLessons } from '@/mocks/data'
+import { buildStudentGrades } from './mock/grades.mock'
+import { studentNotices } from './mock/studentNotices'
 import { sleep } from '@/utils'
 import { mockBookingNotices } from './spaces.service'
 import { sessionUser as me } from '@/mocks/mockSession'
@@ -34,7 +36,33 @@ const httpContent: ContentService = {
 }
 
 const store = [...announcements]
-const readNotices = new Set<string>()
+function feed() {
+  const user = me()
+  const items = mockBookingNotices()
+  if (user?.role === 'student') {
+    items.push(...studentNotices(user.groupName, store, buildStudentGrades('sem-1'), buildLessons('student', new Date(), 7)))
+    items.push(...notifications.filter(n => n.kind === 'attendance').map(n => ({ ...n, link: '/app/attendance' })))
+  }
+  return items
+}
+
+function readKey() {
+  return 'notices:v1:' + me()?.id
+}
+
+function readIds(): Set<string> {
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(readKey()) ?? '[]'))
+  } catch {
+    return new Set()
+  }
+}
+
+export function markDemoRead(ids: string[]) {
+  const read = readIds()
+  ids.forEach(id => read.add(id))
+  sessionStorage.setItem(readKey(), JSON.stringify([...read]))
+}
 
 const mockContent: ContentService = {
   async getAnnouncements(q) {
@@ -70,14 +98,12 @@ const mockContent: ContentService = {
   },
   async getNotifications() {
     await sleep(200)
-    // the demo grade and attendance notices belong to the student; staff get joint-event notices
-    const own = me()?.role === 'student' ? notifications : []
-    const notices = mockBookingNotices().map((n) => ({ ...n, read: readNotices.has(n.id) }))
-    return [...notices, ...own].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    const read = readIds()
+    return feed().map(n => ({ ...n, read: n.read || read.has(n.id) }))
+      .sort((a,b) => Number(a.read) - Number(b.read) || b.createdAt.localeCompare(a.createdAt))
   },
   async markNotificationsRead() {
-    notifications.forEach((n) => (n.read = true))
-    mockBookingNotices().forEach((n) => readNotices.add(n.id))
+    markDemoRead(feed().map(n => n.id))
   },
 }
 

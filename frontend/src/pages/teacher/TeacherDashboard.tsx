@@ -44,7 +44,7 @@ export default function TeacherDashboard() {
               {subjects.data && <Chip icon={<Layers />}>{fmt(t.teacherDash.subjectsChip, { n: subjects.data.length })}</Chip>}
               {todayLessons && (
                 <Chip icon={<CalendarClock />}>
-                  {todayLessons.length} {t.dashboard.pairsToday}
+                  {t.shell.classes}: {todayLessons.length}
                 </Chip>
               )}
             </>

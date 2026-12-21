@@ -2,6 +2,20 @@ import type { Dictionary } from './ru'
 import appKz from './app.kz'
 
 const kz: Dictionary = {
+  shell: {
+    menu: 'Мәзір',
+    study: 'Оқу',
+    teach: 'Оқыту',
+    manage: 'Басқару',
+    campus: 'Кампус',
+    news: 'Хабарландырулар мен жаңалықтар',
+    searchNews: 'Хабарландырулардан іздеу',
+    language: 'Тіл',
+    simulation: 'Демо • Деректер браузерде сақталады',
+    classes: 'Бүгінгі сабақ саны',
+    confirmReset: 'Жобаны және енгізілген бағаларды өшіру керек пе?',
+    rosterError: 'Топты жүктеу мүмкін болмады',
+  },
   common: {
     demo: 'Демо',
     demoMode: 'Демонстрациялық режим',

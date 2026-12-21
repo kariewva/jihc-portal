@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState, useRef } from 'react'
 import { useLocation, useOutlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { SidebarContent } from '@/components/navigation/Sidebar'
@@ -7,7 +7,7 @@ import { titleFor } from '@/components/navigation/navConfig'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useI18n } from '@/locales'
 import { STORAGE_KEYS } from '@/services/config'
-import { cn } from '@/utils'
+import { X } from 'lucide-react'
 
 export default function AppLayout() {
   const { user } = useAuth()
@@ -16,6 +16,22 @@ export default function AppLayout() {
   const outlet = useOutlet()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(STORAGE_KEYS.sidebar) === '1')
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  const drawer = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const panel = drawer.current
+    if (!panel || !mobileOpen) return
+    const desktop = window.matchMedia('(min-width: 64rem)')
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileOpen(false)
+    }
+    panel.showModal()
+    desktop.addEventListener('change', closeOnDesktop)
+    return () => {
+      desktop.removeEventListener('change', closeOnDesktop)
+      panel.close()
+    }
+  }, [mobileOpen])
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.sidebar, collapsed ? '1' : '0')
@@ -35,55 +51,35 @@ export default function AppLayout() {
   const title = titleFor(pathname, user.role, t)
 
   return (
-    <div className="min-h-svh bg-bg">
-      {/* soft ambient light behind the workspace */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] opacity-70"
-        style={{ background: 'radial-gradient(60% 100% at 70% 0%, rgba(197,220,255,0.55), transparent 70%)' }}
-        aria-hidden
-      />
-
-      {/* Desktop sidebar */}
-      <motion.aside
-        className="fixed inset-y-0 left-0 z-40 hidden border-r border-line/70 bg-[#f2f6fd]/80 backdrop-blur-xl lg:block"
-        animate={{ width: collapsed ? 76 : 256 }}
-        initial={false}
-        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      >
+    <div className="workspace min-h-svh bg-bg" data-compact={collapsed}>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--rail)] border-r border-line bg-[var(--nav-bg)] lg:block">
         <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
-      </motion.aside>
-
-      {/* Mobile drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            <motion.div
-              className="fixed inset-0 z-50 bg-[#0b1530]/30 backdrop-blur-[2px] lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
-            />
-            <motion.aside
-              className="fixed inset-y-0 left-0 z-50 w-[280px] border-r border-line bg-[#f2f6fd] shadow-pop lg:hidden"
-              initial={{ x: -300 }}
-              animate={{ x: 0 }}
-              exit={{ x: -300 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} />
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
-
-      <div
-        className={cn(
-          'relative transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-          collapsed ? 'lg:pl-[76px]' : 'lg:pl-[256px]',
-        )}
+      </aside>
+      <dialog
+        ref={drawer}
+        id="mobile-navigation"
+        aria-label={t.shell.menu}
+        onCancel={() => setMobileOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setMobileOpen(false)
+        }}
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(304px,90vw)] bg-[var(--nav-bg)] text-ink shadow-pop backdrop:bg-ink/35"
       >
-        <Topbar title={title} onMenu={() => setMobileOpen(true)} />
+        {mobileOpen && (
+          <div className="relative h-full">
+            <button
+              aria-label={t.common.close}
+              onClick={() => setMobileOpen(false)}
+              className="absolute top-3 right-3 grid size-11 place-items-center rounded-lg hover:bg-white"
+            >
+              <X className="size-5" />
+            </button>
+            <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} />
+          </div>
+        )}
+      </dialog>
+      <div className="workspace-body relative lg:pl-[var(--rail)]">
+        <Topbar menuOpen={mobileOpen} title={title} onMenu={() => setMobileOpen(true)} />
         <AnimatePresence mode="wait">
           <motion.main
             key={pathname}
@@ -91,7 +87,7 @@ export default function AppLayout() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-16 md:px-8 md:pt-8"
+            className="mx-auto w-full max-w-[var(--content-width)] px-4 pt-6 pb-16 md:px-8 md:pt-8"
           >
             {/* pages load lazily: keep the shell (sidebar, menu, top bar) on screen while one loads */}
             <Suspense

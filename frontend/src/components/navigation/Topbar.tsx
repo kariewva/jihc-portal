@@ -1,3 +1,4 @@
+import { ErrorState, SkeletonRows } from '@/components/ui/Feedback'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, BookOpenCheck, CalendarClock, CalendarX2, LogOut, MailOpen, Menu, Search, Settings, UserRound } from 'lucide-react'
@@ -24,14 +25,15 @@ const kindIcon: Record<AppNotification['kind'], typeof Bell> = {
 function Notifications() {
   const { t, locale } = useI18n()
   const navigate = useNavigate()
-  const { data = [], setData, reload } = useAsync(() => contentService.getNotifications(), [])
+  const { data = [], setData, reload, loading, error } = useAsync(() => contentService.getNotifications(), [])
   const unread = data.filter((n) => !n.read).length
 
   return (
     <Dropdown
-      className="w-[min(360px,calc(100vw-24px))] p-0"
-      trigger={({ toggle }) => (
+      className="w-[360px] max-h-[70dvh] overflow-y-auto p-0 max-sm:fixed max-sm:inset-x-3 max-sm:top-[var(--header-h)] max-sm:w-auto"
+      trigger={({ toggle, open }) => (
         <IconButton
+          aria-expanded={open}
           label={t.common.notifications}
           onClick={() => {
             // fresh on every open: an invitation may have come or been answered since
@@ -61,7 +63,9 @@ function Notifications() {
             )}
           </div>
           <div className="max-h-80 overflow-y-auto p-1.5">
-            {data.length === 0 && <p className="p-6 text-center text-[13px] text-muted">{t.common.noNotifications}</p>}
+            {loading && !data.length && <SkeletonRows />}
+            {error && <ErrorState message={t.common.error} onRetry={reload} />}
+            {!loading && !error && data.length === 0 && <p className="p-6 text-center text-[13px] text-muted">{t.common.noNotifications}</p>}
             {data.map((n) => {
               const Icon = kindIcon[n.kind]
               return (
@@ -108,7 +112,7 @@ function Notifications() {
   )
 }
 
-export function Topbar({ title, onMenu }: { title: string; onMenu: () => void }) {
+export function Topbar({ title, onMenu, menuOpen }: { menuOpen: boolean; title: string; onMenu: () => void }) {
   const { t } = useI18n()
   const { user, session, logout } = useAuth()
   const navigate = useNavigate()
@@ -117,18 +121,18 @@ export function Topbar({ title, onMenu }: { title: string; onMenu: () => void })
   const name = `${user.firstName} ${user.lastName}`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/75 backdrop-blur-xl">
-      <div className="flex h-[var(--header-h)] items-center gap-3 px-4 md:px-8">
-        <IconButton label="Menu" onClick={onMenu} className="-ml-1 lg:hidden">
+    <header className="sticky top-0 z-30 border-b border-line/70 bg-surface/95 sm:backdrop-blur-xl">
+      <div className="flex min-h-[var(--header-h)] py-2 items-center gap-3 px-4 md:px-8">
+        <IconButton label={t.shell.menu} aria-controls="mobile-navigation" aria-expanded={menuOpen} onClick={onMenu} className="-ml-1 lg:hidden">
           <Menu className="size-5" />
         </IconButton>
         <div className="flex min-w-0 items-center gap-2.5">
-          <h1 className="truncate text-[18px] font-semibold tracking-[-0.02em] md:text-[20px]">{title}</h1>
-          {session?.isDemo && <DemoBadge className="hidden sm:inline-flex" />}
+          <h1 className="wrap-anywhere text-[18px] leading-tight font-semibold tracking-[-0.02em] md:text-[20px]">{title}</h1>
+          {session?.isDemo && <DemoBadge label={t.common.demo} className="hidden xl:inline-flex" />}
         </div>
 
         <form
-          className="ml-auto hidden w-full max-w-[320px] md:block"
+          className="ml-auto hidden w-[280px] shrink-0 xl:block"
           onSubmit={(e) => {
             e.preventDefault()
             if (q.trim()) navigate(`/app/announcements?q=${encodeURIComponent(q.trim())}`)
@@ -140,16 +144,14 @@ export function Topbar({ title, onMenu }: { title: string; onMenu: () => void })
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={`${t.common.search}…`}
-              className="h-10 w-full rounded-[12px] border border-line bg-surface/80 pr-12 pl-10 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-bright focus:ring-4 focus:ring-bright/12"
+              aria-label={t.shell.searchNews}
+              placeholder={t.shell.searchNews}
+              className="h-10 w-full rounded-[12px] border border-line bg-surface/80 pr-3 pl-10 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-bright focus:ring-4 focus:ring-bright/12"
             />
-            <kbd className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md border border-line bg-bg px-1.5 text-[11px] font-medium text-faint">
-              ↵
-            </kbd>
           </label>
         </form>
 
-        <div className="ml-auto flex items-center gap-1.5 md:ml-2">
+        <div className="ml-auto flex items-center gap-1.5 xl:ml-2">
           <LanguageSwitcher className="hidden sm:inline-flex" />
           <Notifications />
           <Dropdown

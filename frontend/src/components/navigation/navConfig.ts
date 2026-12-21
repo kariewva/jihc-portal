@@ -26,6 +26,7 @@ export interface NavItem {
   to: string
   label: string
   icon: LucideIcon
+  section?: 'study' | 'teach' | 'manage' | 'campus' | 'news'
   badge?: string
   end?: boolean
 }
@@ -39,12 +40,12 @@ export function navFor(role: Role, t: Dictionary): { main: NavItem[]; secondary:
     return {
       main: [
         { to: '/app/student', label: t.nav.dashboard, icon: LayoutDashboard },
-        { to: '/app/schedule', label: t.nav.schedule, icon: CalendarDays },
+        { section: 'study', to: '/app/schedule', label: t.nav.schedule, icon: CalendarDays },
         { to: '/app/grades', label: t.nav.grades, icon: BookOpenCheck },
         { to: '/app/attendance', label: t.nav.attendance, icon: CalendarCheck2 },
-        { to: '/app/activities', label: t.nav.activities, icon: Sparkles },
+        { section: 'campus', to: '/app/activities', label: t.nav.activities, icon: Sparkles },
         { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
-        { to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
+        { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
         { to: '/app/life', label: t.nav.life, icon: Camera },
       ],
       secondary,
@@ -54,14 +55,14 @@ export function navFor(role: Role, t: Dictionary): { main: NavItem[]; secondary:
     return {
       main: [
         { to: '/app/teacher', label: t.nav.dashboard, icon: LayoutDashboard },
-        { to: '/app/tutor', label: t.nav.tutor, icon: HeartHandshake },
+        { section: 'teach', to: '/app/tutor', label: t.nav.tutor, icon: HeartHandshake },
         { to: '/app/schedule', label: t.nav.schedule, icon: CalendarDays },
         { to: '/app/teacher/journal', label: t.nav.journal, icon: BookOpenCheck },
         { to: '/app/teacher/attendance', label: t.nav.attendance, icon: ClipboardCheck },
-        { to: '/app/teacher/grade-sync', label: t.nav.gradeSync, icon: RefreshCcw, badge: 'Demo' },
-        { to: '/app/activities', label: t.nav.activities, icon: Sparkles },
+        { to: '/app/teacher/grade-sync', label: t.nav.gradeSync, icon: RefreshCcw, badge: t.common.demo },
+        { section: 'campus', to: '/app/activities', label: t.nav.activities, icon: Sparkles },
         { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
-        { to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
+        { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
         { to: '/app/life', label: t.nav.life, icon: Camera },
       ],
       secondary,
@@ -70,15 +71,15 @@ export function navFor(role: Role, t: Dictionary): { main: NavItem[]; secondary:
   return {
     main: [
       { to: '/app/admin', label: t.nav.overview, icon: LayoutDashboard },
-      { to: '/app/admin/users', label: t.nav.users, icon: Users },
+      { section: 'manage', to: '/app/admin/users', label: t.nav.users, icon: Users },
       { to: '/app/admin/groups', label: t.nav.groups, icon: Users2 },
       { to: '/app/admin/subjects', label: t.nav.subjects, icon: Layers },
       { to: '/app/admin/year', label: t.nav.year, icon: GraduationCap },
-      { to: '/app/activities', label: t.nav.activities, icon: Sparkles },
-      { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
-      { to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
-      { to: '/app/life', label: t.nav.life, icon: Camera },
       { to: '/app/admin/analytics', label: t.nav.analytics, icon: BarChart3 },
+      { section: 'campus', to: '/app/activities', label: t.nav.activities, icon: Sparkles },
+      { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
+      { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
+      { to: '/app/life', label: t.nav.life, icon: Camera },
     ],
     secondary,
   }

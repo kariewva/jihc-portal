@@ -18,7 +18,7 @@ function Item({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boole
       title={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex h-11 items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium transition-colors duration-150',
+          'group relative flex min-h-11 py-2 items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium transition-colors duration-150',
           isActive ? 'text-deep' : 'text-muted hover:bg-white/70 hover:text-ink',
           collapsed && 'justify-center px-0',
         )
@@ -29,13 +29,13 @@ function Item({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boole
           {isActive && (
             <motion.span
               layoutId="nav-active"
-              className="absolute inset-0 rounded-[12px] bg-surface shadow-[0_1px_2px_rgb(16_17_20/0.05),0_6px_16px_-8px_rgb(23_71_209/0.25)] ring-1 ring-[#dbe7fb]"
+              className="absolute inset-0 rounded-[12px] bg-white shadow-xs ring-1 ring-light"
               transition={{ type: 'spring', stiffness: 480, damping: 38 }}
             />
           )}
           {isActive && <span className="absolute top-1/2 -left-3 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />}
           <Icon className={cn('relative size-[19px] shrink-0', isActive ? 'text-primary' : 'text-faint group-hover:text-ink')} />
-          {!collapsed && <span className="relative truncate">{item.label}</span>}
+          {!collapsed && <span className="relative text-balance">{item.label}</span>}
           {!collapsed && item.badge && (
             <span className="relative ml-auto rounded-md border border-dashed border-primary/40 px-1.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
               {item.badge}
@@ -69,9 +69,14 @@ export function SidebarContent({
         {collapsed ? <LogoMark /> : <Logo to="/" />}
       </div>
 
-      <nav className="scrollbar-thin flex-1 space-y-1 overflow-y-auto px-3 pt-3" aria-label="App">
+      <nav className="scrollbar-thin flex-1 space-y-1 overflow-y-auto px-3 pt-3" aria-label={t.shell.menu}>
         {nav.main.map((i) => (
-          <Item key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />
+          <div key={i.to}>
+            {i.section && (collapsed
+              ? <div className="mx-3 my-2 border-t border-line" />
+              : <p className="px-3 pt-4 pb-1.5 text-xs font-semibold text-muted">{t.shell[i.section]}</p>)}
+            <Item item={i} collapsed={collapsed} onNavigate={onNavigate} />
+          </div>
         ))}
         <div className="!my-4 mx-3 h-px bg-line" />
         {nav.secondary.map((i) => (

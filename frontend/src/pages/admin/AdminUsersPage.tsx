@@ -59,6 +59,7 @@ export default function AdminUsersPage() {
           </div>
           <Button
             icon={<UserPlus className="size-4" />}
+            aria-label={t.admin.invite}
             onClick={() => toast({ kind: 'info', title: t.admin.inviteTitle, text: t.admin.inviteText })}
           >
             <span className="hidden sm:inline">{t.admin.invite}</span>

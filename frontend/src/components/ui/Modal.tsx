@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
+import { useI18n } from '@/locales'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
@@ -21,6 +22,17 @@ export function Modal({
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg'
 }) {
+  const { t } = useI18n()
+  const heading = useId()
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const trigger = document.activeElement
+    panel.current?.focus()
+    return () => {
+      if (trigger instanceof HTMLElement) trigger.focus()
+    }
+  }, [open])
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -46,6 +58,23 @@ export function Modal({
             onClick={onClose}
           />
           <motion.div
+            ref={panel}
+            tabIndex={-1}
+            aria-labelledby={title ? heading : undefined}
+            onKeyDown={(event) => {
+              if (event.key !== 'Tab') return
+              const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+                'button, input, select, textarea, a[href], [tabindex]',
+              )).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+              const first = controls[0]
+              const last = controls.at(-1)
+              const edge = event.shiftKey ? first : last
+              if (!first || event.target === edge || event.target === event.currentTarget) {
+                event.preventDefault()
+                const next = event.shiftKey ? last : first
+                next?.focus()
+              }
+            }}
             role="dialog"
             aria-modal="true"
             className={cn(
@@ -60,12 +89,12 @@ export function Modal({
             {(title || description) && (
               <div className="flex items-start justify-between gap-4 border-b border-line-soft px-6 pt-5 pb-4">
                 <div>
-                  {title && <h2 className="text-[18px] font-semibold tracking-[-0.015em]">{title}</h2>}
+                  {title && <h2 id={heading} className="text-[18px] font-semibold tracking-[-0.015em]">{title}</h2>}
                   {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
                 </div>
                 <button
                   onClick={onClose}
-                  aria-label="Close"
+                  aria-label={t.common.close}
                   className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-ice hover:text-ink"
                 >
                   <X className="size-[18px]" />

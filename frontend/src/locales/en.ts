@@ -2,6 +2,20 @@ import type { Dictionary } from './ru'
 import appEn from './app.en'
 
 const en: Dictionary = {
+  shell: {
+    menu: 'Menu',
+    study: 'Studies',
+    teach: 'Teaching',
+    manage: 'Management',
+    campus: 'Campus',
+    news: 'News and notices',
+    searchNews: 'Search announcements',
+    language: 'Language',
+    simulation: 'Demo • Data stays in this browser',
+    classes: 'Classes today',
+    confirmReset: 'Discard this draft and the grades you entered?',
+    rosterError: 'Could not load the group',
+  },
   common: {
     demo: 'Demo',
     demoMode: 'Demo mode',

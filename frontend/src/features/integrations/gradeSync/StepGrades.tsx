@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Eraser, Keyboard, Wand2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Checkbox } from '@/components/ui/Input'
-import { SkeletonRows } from '@/components/ui/Feedback'
+import { SkeletonRows, ErrorState } from '@/components/ui/Feedback'
 import { Avatar } from '@/components/shared/Avatar'
 import { cn, fmt } from '@/utils'
 import { useI18n } from '@/locales'
@@ -36,6 +36,12 @@ export function StepGrades({ s }: { s: GradeSyncState }) {
 
   const visible = s.rows.map((r, i) => ({ r, i })).filter(({ r }) => !onlyEmpty || rowIssue(r, max) !== null)
   const canContinue = s.stats.filled > 0 && s.stats.invalid === 0
+
+  if (s.rosterError) {
+    return (
+      <ErrorState message={t.shell.rosterError} onRetry={s.retryRoster} />
+    )
+  }
 
   return (
     <div>

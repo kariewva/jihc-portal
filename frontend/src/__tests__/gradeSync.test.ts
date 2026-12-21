@@ -1,6 +1,9 @@
+import { act, renderHook } from '@testing-library/react'
+import { teacherService } from '@/services/teacher.service'
+import type { Student } from '@/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GradeSyncRequest } from '@/types'
-import { rowIssue } from '@/features/integrations/gradeSync/useGradeSync'
+import { rowIssue, useGradeSync } from '@/features/integrations/gradeSync/useGradeSync'
 import { integrationsService } from '@/services/integrations.service'
 
 const row = (score: number | null) => ({ studentId: 's', fullName: 'S', score, comment: '' })
@@ -54,5 +57,33 @@ describe('Grade Sync demo integration', () => {
     await vi.runAllTimersAsync()
     const history = await h
     expect(history[0]).toMatchObject({ id: jobId, demo: true, studentsCount: 2 })
+  })
+})
+
+describe('grade draft roster', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it('ignores a late response after switching groups', async () => {
+    let finish!: (students: Student[]) => void
+    const first = new Promise<Student[]>((resolve) => { finish = resolve })
+    const student = { id: 'b1', groupId: 'b', fullName: 'Student B', email: 'b@example.com' }
+    vi.spyOn(teacherService, 'getMyGroups').mockResolvedValue([])
+    vi.spyOn(teacherService, 'getMySubjects').mockResolvedValue([])
+    vi.spyOn(integrationsService, 'getHistory').mockResolvedValue([])
+    vi.spyOn(teacherService, 'getGroupStudents')
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce([student])
+
+    const { result, unmount } = renderHook(useGradeSync)
+    await act(async () => result.current.setParams({ ...result.current.params, groupId: 'a' }))
+    await act(async () => result.current.setParams({ ...result.current.params, groupId: 'b' }))
+    act(() => result.current.updateRow(0, { score: 85 }))
+    await act(async () => finish([]))
+    expect(result.current.rows).toMatchObject([{ studentId: 'b1', score: 85 }])
+    expect(result.current.loadingStudents).toBe(false)
+    unmount()
   })
 })

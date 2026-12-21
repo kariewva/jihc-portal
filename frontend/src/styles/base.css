@@ -101,3 +101,17 @@
   0% { box-shadow: 0 0 0 0 rgb(52 120 255 / 0.45); }
   100% { box-shadow: 0 0 0 10px rgb(52 120 255 / 0); }
 }
+
+.workspace {
+  --rail: var(--sidebar-w);
+}
+.workspace[data-compact="true"] {
+  --rail: var(--sidebar-w-collapsed);
+}
+.workspace > aside, .workspace > .workspace-body {
+  transition: width var(--shell-motion) var(--shell-ease), padding var(--shell-motion) var(--shell-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace > aside, .workspace > .workspace-body { transition: none; }
+}
+body:has(dialog[open]) { overflow: hidden; }

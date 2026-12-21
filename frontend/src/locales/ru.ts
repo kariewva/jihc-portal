@@ -2,6 +2,20 @@ import appRu from './app.ru'
 import type { Widen } from './app.types'
 
 const ru = {
+  shell: {
+    menu: 'Меню',
+    study: 'Учёба',
+    teach: 'Преподавание',
+    manage: 'Управление',
+    campus: 'Кампус',
+    news: 'Объявления и новости',
+    searchNews: 'Поиск по объявлениям',
+    language: 'Язык',
+    simulation: 'Демо • Данные остаются в браузере',
+    classes: 'Сегодня занятий',
+    confirmReset: 'Удалить черновик и введённые оценки?',
+    rosterError: 'Не удалось загрузить группу',
+  },
   common: {
     demo: 'Демо',
     demoMode: 'Демонстрационный режим',

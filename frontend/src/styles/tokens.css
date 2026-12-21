@@ -13,11 +13,11 @@
   --color-sky: #5b9cff;
 
   /* Neutrals */
-  --color-bg: #f7f9fd;
+  --color-bg: #f7f8fa;
   --color-surface: #ffffff;
   --color-ink: #101114;
   --color-muted: #596273;
-  --color-faint: #7b8494; /* only for meta labels on white, AA for ≥14px medium */
+  --color-faint: #626e80; /* only for meta labels on white, AA for ≥14px medium */
   --color-line: #e2e8f0;
   --color-line-soft: #edf1f7;
 
@@ -73,6 +73,10 @@
   --gradient-glass: linear-gradient(145deg, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0.45) 100%);
 
   --header-h: 68px;
+  --content-width: 1440px;
+  --shell-motion: 220ms;
+  --shell-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nav-bg: #f5f8fd;
   --sidebar-w: 256px;
   --sidebar-w-collapsed: 76px;
 }

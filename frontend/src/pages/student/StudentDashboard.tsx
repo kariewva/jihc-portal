@@ -1,3 +1,4 @@
+import { ErrorState } from '@/components/ui/Feedback'
 import { clockNow } from '@/utils/clock'
 import { CalendarClock, GraduationCap, Users } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -28,10 +29,16 @@ export default function StudentDashboard() {
   const news = useAsync(() => contentService.getAnnouncements({ category: 'all' }), [])
   const events = useAsync(() => contentService.getEvents(), [])
 
+  const failed = [schedule, grades, trend, attendance, news, events].filter((request) => request.error)
   const todayLessons = schedule.data?.filter((l) => l.date === today)
 
   return (
     <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
+      {failed.length > 0 && (
+        <div className="col-span-full" role="alert">
+          <ErrorState message={t.common.error} onRetry={() => failed.forEach((request) => request.reload())} />
+        </div>
+      )}
       <StaggerItem className="md:col-span-2 lg:col-span-8">
         <WelcomeBanner
           name={user?.firstName ?? ''}
@@ -43,7 +50,7 @@ export default function StudentDashboard() {
               <Chip icon={<GraduationCap />}>{fmt(t.ui.course, { n: 3 })}</Chip>
               {todayLessons && (
                 <Chip icon={<CalendarClock />}>
-                  {todayLessons.length} {t.dashboard.pairsToday}
+                  {t.shell.classes}: {todayLessons.length}
                 </Chip>
               )}
             </>

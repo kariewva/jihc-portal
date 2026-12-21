@@ -51,11 +51,11 @@ export function useGradeSync() {
   const [platforms, setPlatforms] = useState<Platform[]>(initialDraft?.platforms ?? ['edupage', 'smartnation'])
   const [failPlatform, setFailPlatform] = useState<Platform | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(initialDraft?.savedAt ?? null)
-  const [restored] = useState(() => !!initialDraft?.rows.length)
+  const [restored, setRestored] = useState(() => !!initialDraft?.rows.length)
 
   const [groups, setGroups] = useState<Group[]>([])
   const [subjects, setSubjects] = useState<Subject[]>([])
-  const [loadingStudents, setLoadingStudents] = useState(false)
+  const [loadingStudents, setLoadingStudents] = useState(Boolean(initialDraft?.params.groupId && !initialDraft.rows.length))
 
   const [job, setJob] = useState<SyncJob | null>(null)
   const [history, setHistory] = useState<GradeSyncRecord[]>([])
@@ -68,29 +68,38 @@ export function useGradeSync() {
   }, [])
 
   /* load roster when group changes (keep restored draft if same group) */
-  const lastGroup = useRef(initialDraft?.params.groupId ?? '')
+  const [rosterGroup, setRosterGroup] = useState(initialDraft?.rows.length ? initialDraft.params.groupId : '')
+  const [rosterError, setRosterError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const groupId = params.groupId
   useEffect(() => {
-    if (!params.groupId || params.groupId === lastGroup.current) return
-    lastGroup.current = params.groupId
-    setLoadingStudents(true)
-    teacherService
-      .getGroupStudents(params.groupId)
-      .then((list: Student[]) =>
-        setRows(list.map((s) => ({ studentId: s.id, fullName: s.fullName, score: null, comment: '' }))),
-      )
-      .finally(() => setLoadingStudents(false))
-  }, [params.groupId])
+    if (!groupId || groupId === rosterGroup) return
+    let active = true
+    teacherService.getGroupStudents(groupId)
+      .then((list: Student[]) => {
+        if (!active) return
+        setRows(list.map((s) => ({ studentId: s.id, fullName: s.fullName, score: null, comment: '' })))
+        setRosterGroup(groupId)
+      })
+      .catch(() => {
+        if (active) setRosterError(true)
+      })
+      .finally(() => {
+        if (active) setLoadingStudents(false)
+      })
+    return () => { active = false }
+  }, [groupId, rosterGroup, attempt])
 
   /* autosave draft (debounced) */
   useEffect(() => {
-    if (!params.groupId || step === 'sync') return
+    if (!params.groupId || rosterGroup !== params.groupId || step === 'sync') return
     const id = setTimeout(() => {
       const d: Draft = { params, rows, platforms, savedAt: new Date().toISOString() }
       localStorage.setItem(STORAGE_KEYS.gradeSyncDraft, JSON.stringify(d))
       setSavedAt(d.savedAt)
     }, 500)
     return () => clearTimeout(id)
-  }, [params, rows, platforms, step])
+  }, [params, rows, platforms, step, rosterGroup])
 
   const clearDraft = useCallback(() => {
     localStorage.removeItem(STORAGE_KEYS.gradeSyncDraft)
@@ -101,7 +110,11 @@ export function useGradeSync() {
     clearDraft()
     setParams(emptyParams())
     setRows([])
-    lastGroup.current = ''
+    setRosterGroup('')
+    setRestored(false)
+    setLoadingStudents(false)
+    setRosterError(false)
+    setFailPlatform(null)
     setJob(null)
     setStep('params')
   }, [clearDraft])
@@ -170,7 +183,16 @@ export function useGradeSync() {
     step,
     setStep,
     params,
-    setParams,
+    setParams: (next: GradeSyncParams) => {
+      if (next.groupId !== groupId) {
+        setRosterGroup('')
+        setRows([])
+        setSavedAt(null)
+        setLoadingStudents(true)
+        setRosterError(false)
+      }
+      setParams(next)
+    },
     rows,
     setRows,
     updateRow,
@@ -181,6 +203,12 @@ export function useGradeSync() {
     groups,
     subjects,
     loadingStudents,
+    rosterError,
+    retryRoster: () => {
+      setLoadingStudents(true)
+      setRosterError(false)
+      setAttempt((n) => n + 1)
+    },
     stats,
     groupName,
     subjectName,

@@ -5,7 +5,7 @@ import { useId } from 'react'
 
 /** KZ / RU / EN segmented switch */
 export function LanguageSwitcher({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'glass' }) {
-  const { locale, setLocale } = useI18n()
+  const { locale, setLocale, t } = useI18n()
   const id = useId()
   return (
     <div
@@ -15,7 +15,7 @@ export function LanguageSwitcher({ className, tone = 'light' }: { className?: st
         className,
       )}
       role="radiogroup"
-      aria-label="Language"
+      aria-label={t.shell.language}
     >
       {locales.map((l) => (
         <button

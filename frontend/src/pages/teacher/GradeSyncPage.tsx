@@ -33,7 +33,7 @@ export default function GradeSyncPage() {
   const prevStatus = useRef<string | undefined>(undefined)
   useEffect(() => {
     const st = s.job?.status
-    if (st && st !== 'running' && prevStatus.current === 'running') {
+    if (st && st !== 'running' && st !== prevStatus.current) {
       if (st === 'completed') {
         s.clearDraft()
         toast({ kind: 'success', title: tr.sync.doneToast, text: tr.sync.doneToastText })
@@ -47,7 +47,7 @@ export default function GradeSyncPage() {
     const t = STEPS.indexOf(target)
     if (s.step === 'sync') return false
     if (t <= idx) return true
-    if (t >= 1 && !s.params.groupId) return false
+    if (s.step === 'params' || s.loadingStudents || s.rosterError) return false
     if (t >= 2 && (s.stats.filled === 0 || s.stats.invalid > 0)) return false
     if (t >= 3 && s.platforms.length === 0) return false
     return true
@@ -62,12 +62,12 @@ export default function GradeSyncPage() {
             <span className="flex size-8 items-center justify-center rounded-[10px] bg-accent text-white shadow-glow">
               <RefreshCcw className="size-4" />
             </span>
-            <DemoBadge label="Mock integration" />
+            <DemoBadge label={tr.common.demo} />
           </div>
           <h2 className="text-[clamp(24px,2.6vw,32px)] font-semibold tracking-[-0.03em]">
             {tr.sync.title} <span className="text-gradient">{tr.sync.both}</span>
           </h2>
-          <p className="mt-1.5 text-[14.5px] text-muted">{tr.sync.intro}</p>
+          <p className="mt-1.5 text-[14.5px] text-muted">{tr.shell.simulation}</p>
         </div>
         <Stepper step={s.step} onJump={s.setStep} canJump={canJump} />
       </div>
@@ -128,7 +128,7 @@ export default function GradeSyncPage() {
             <Bar className="mt-3" value={s.stats.total ? (s.stats.filled / s.stats.total) * 100 : 0} />
             {s.stats.invalid > 0 && <p className="mt-2 text-[12.5px] font-medium text-error">{fmt(tr.sync.invalidCount, { n: s.stats.invalid })}</p>}
             {s.savedAt && s.step !== 'sync' && (
-              <Button variant="ghost" size="sm" className="mt-3 -ml-2" icon={<Trash2 className="size-4" />} onClick={s.reset}>
+              <Button variant="ghost" size="sm" className="mt-3 -ml-2" icon={<Trash2 className="size-4" />} onClick={() => { if (window.confirm(tr.shell.confirmReset)) s.reset() }}>
                 {tr.sync.resetDraft}
               </Button>
             )}

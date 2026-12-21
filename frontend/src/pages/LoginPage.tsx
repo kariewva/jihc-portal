@@ -84,7 +84,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-svh bg-bg lg:grid-cols-[1fr_minmax(480px,560px)] xl:grid-cols-[1.15fr_minmax(520px,600px)]">
+    <div className="grid min-h-dvh bg-bg lg:grid-cols-[1fr_minmax(480px,560px)] xl:grid-cols-[1.15fr_minmax(520px,600px)]">
       {/* Brand panel */}
       <aside className="relative hidden overflow-hidden bg-hero lg:block">
         <div className="grid-bg grid-fade absolute inset-0" />

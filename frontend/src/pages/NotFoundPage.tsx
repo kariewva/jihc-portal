@@ -6,7 +6,7 @@ import { useI18n } from '@/locales'
 export default function NotFoundPage() {
   const { t } = useI18n()
   return (
-    <div className="bg-hero relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
+    <div className="bg-hero relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 text-center">
       <div className="grid-bg grid-fade absolute inset-0" />
       <div className="relative">
         <Logo className="mb-10" />

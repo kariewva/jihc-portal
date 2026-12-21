@@ -13,11 +13,7 @@ import { Intro, useIntro } from '@/features/landing/Intro'
 export default function LandingPage() {
   const intro = useIntro()
   return (
-    <div className="relative min-h-svh bg-bg">
-      {/* Swiss frame: hairlines along the content column, as in the reference */}
-      <div className="pointer-events-none absolute inset-0 z-[1] hidden xl:block" aria-hidden>
-        <div className="mx-auto h-full max-w-[1240px] border-x border-line/60" />
-      </div>
+    <div className="relative min-h-dvh bg-bg">
       <Intro visible={intro.visible} onDone={intro.done} />
       <LandingHeader />
       <main>

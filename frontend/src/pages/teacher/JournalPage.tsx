@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowDownUp, Search, Send } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowDownUp, Search, Send } from 'lucide-react'
+import { filterJournal } from './filterJournal'
 import { useAsync } from '@/hooks/useAsync'
 import { teacherService } from '@/services/teacher.service'
 import { Card } from '@/components/ui/Card'
-import { Input, Select } from '@/components/ui/Input'
+import { Checkbox, Input, Select } from '@/components/ui/Input'
 import { ButtonLink } from '@/components/ui/Button'
 import { Bar, EmptyState, Skeleton } from '@/components/ui/Feedback'
 import { useI18n } from '@/locales'
@@ -25,7 +26,9 @@ export default function JournalPage() {
   const [groupId, setGroupId] = useState(params.get('group') ?? 'g-p221')
   const [subjectId, setSubjectId] = useState('s-web')
   const [q, setQ] = useState('')
-  const [sortByAvg, setSortByAvg] = useState(false)
+  const [sort, setSort] = useState<'none' | 'ascending' | 'descending'>('none')
+  const [belowOnly, setBelowOnly] = useState(false)
+  const SortIcon = sort === 'none' ? ArrowDownUp : sort === 'ascending' ? ArrowUp : ArrowDown
 
   const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
   // keep the subject valid for the selected group (derived, no effect needed)
@@ -33,19 +36,17 @@ export default function JournalPage() {
 
   const journal = useAsync(() => teacherService.getJournal(groupId, subject), [groupId, subject])
 
-  const rows = useMemo(() => {
-    let r = journal.data?.rows ?? []
-    if (q.trim()) r = r.filter((x) => x.fullName.toLowerCase().includes(q.trim().toLowerCase()))
-    if (sortByAvg) r = [...r].sort((a, b) => b.average - a.average)
-    return r
-  }, [journal.data, q, sortByAvg])
-
-  const groupAvg = rows.length ? Math.round(rows.reduce((a, r) => a + r.average, 0) / rows.length) : 0
-  const risk = rows.filter((r) => r.average < 60).length
+  const roster = journal.data?.rows ?? []
+  const groupAvg = roster.length ? Math.round(roster.reduce((a, r) => a + r.average, 0) / roster.length) : '—'
+  const risk = roster.filter((r) => r.average < 60).length
+  const rows = useMemo(
+    () => filterJournal(journal.data?.rows ?? [], q, belowOnly, sort),
+    [journal.data, q, belowOnly, sort],
+  )
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[200px_260px_minmax(0,1fr)_auto] md:items-end">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[180px_220px_minmax(0,1fr)_auto] md:items-end">
         <Select value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label={t.common.group}>
           {groups.data?.map((g) => (
             <option key={g.id} value={g.id}>
@@ -60,7 +61,7 @@ export default function JournalPage() {
             </option>
           ))}
         </Select>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.journal.searchStudent} icon={<Search />} />
+        <Input type="search" aria-label={t.journal.searchStudent} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.journal.searchStudent} icon={<Search />} />
         <ButtonLink to="/app/teacher/grade-sync" icon={<Send className="size-4" />}>
           {t.journal.putGrades}
         </ButtonLink>
@@ -68,7 +69,7 @@ export default function JournalPage() {
 
       <div className="grid grid-cols-3 gap-3 md:max-w-xl">
         {[
-          [t.journal.studentsCount, rows.length],
+          [t.journal.studentsCount, roster.length],
           [t.common.average, groupAvg],
           [t.journal.below60, risk],
         ].map(([k, v], i) => (
@@ -77,6 +78,13 @@ export default function JournalPage() {
             <p className={cn('tabular mt-1 text-[24px] font-semibold tracking-[-0.02em]', i === 2 && Number(v) > 0 && 'text-error')}>{v}</p>
           </Card>
         ))}
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <Checkbox checked={belowOnly} onChange={setBelowOnly} label={t.journal.below60} />
+        <span role="status" className="tabular text-sm text-muted">
+          {t.journal.studentsCount} {rows.length} / {roster.length}
+        </span>
       </div>
 
       <Card className="overflow-hidden">
@@ -99,9 +107,9 @@ export default function JournalPage() {
                       {formatDate(d, locale, { day: '2-digit', month: '2-digit' })}
                     </th>
                   ))}
-                  <th className="sticky top-0 right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-l border-line bg-surface px-4 py-3 text-right">
-                    <button onClick={() => setSortByAvg((v) => !v)} className={cn('inline-flex items-center gap-1 hover:text-ink', sortByAvg && 'text-primary')}>
-                      {t.journal.avgShort} <ArrowDownUp className="size-3.5" />
+                  <th aria-sort={sort} className="sticky top-0 right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-l border-line bg-surface px-4 py-3 text-right">
+                    <button onClick={() => setSort((v) => v === 'none' ? 'descending' : v === 'descending' ? 'ascending' : 'none')} className={cn('inline-flex items-center gap-1 hover:text-ink', sort !== 'none' && 'text-primary')}>
+                      {t.journal.avgShort} <SortIcon className="size-3.5" />
                     </button>
                   </th>
                 </tr>

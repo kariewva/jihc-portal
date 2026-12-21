@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ArrowDownUp, Search, Send } from 'lucide-react'
-import { filterJournal } from './filterJournal'
+import { filterJournal, journalThreshold } from './filterJournal'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
 import { labels } from './gradeLabels'
@@ -64,7 +64,7 @@ export default function JournalPage() {
   const l = workLabels[locale]
   const roster = useMemo(() => journal.data ? applyChanges(journal.data, changes, works) : [], [journal.data, changes, works])
   const groupAvg = roster.length ? Math.round(roster.reduce((a, r) => a + r.average, 0) / roster.length) : '—'
-  const risk = roster.filter((r) => r.average < 60).length
+  const risk = roster.filter((r) => r.average < journalThreshold).length
   const rows = useMemo(
     () => filterJournal(roster, q, belowOnly, sort),
     [roster, q, belowOnly, sort],
@@ -97,7 +97,7 @@ export default function JournalPage() {
         {[
           [t.journal.studentsCount, roster.length],
           [t.common.average, groupAvg],
-          [t.journal.below60, risk],
+          [t.journal.below70, risk],
         ].map(([k, v], i) => (
           <Card key={k as string} className="p-4">
             <p className="text-[12.5px] text-muted">{k}</p>
@@ -107,7 +107,7 @@ export default function JournalPage() {
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <Checkbox checked={belowOnly} onChange={setBelowOnly} label={t.journal.below60} />
+        <Checkbox checked={belowOnly} onChange={setBelowOnly} label={t.journal.below70} />
         <span role="status" className="tabular text-sm text-muted">
           {t.journal.studentsCount} {rows.length} / {roster.length}
         </span>

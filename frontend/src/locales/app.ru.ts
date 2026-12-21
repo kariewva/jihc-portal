@@ -123,7 +123,7 @@ const appRu = {
     searchStudent: 'Найти студента',
     putGrades: 'Выставить оценки',
     studentsCount: 'Студентов',
-    below60: 'Ниже 60',
+    below70: 'Ниже 70',
     noStudents: 'Студенты не найдены',
     fullName: 'ФИО студента',
     avgShort: 'Средний',

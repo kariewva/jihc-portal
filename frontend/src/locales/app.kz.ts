@@ -121,7 +121,7 @@ const appKz: AppDictionary = {
     searchStudent: 'Студентті табу',
     putGrades: 'Баға қою',
     studentsCount: 'Студенттер',
-    below60: '60-тан төмен',
+    below70: '70-тен төмен',
     noStudents: 'Студенттер табылмады',
     fullName: 'Студенттің аты-жөні',
     avgShort: 'Орташа',

@@ -1,3 +1,5 @@
+export const journalThreshold = 70
+
 export function filterJournal<T extends { fullName: string; average: number }>(
   roster: readonly T[],
   query: string,
@@ -6,7 +8,7 @@ export function filterJournal<T extends { fullName: string; average: number }>(
 ): T[] {
   const terms = query.trim().toLowerCase().split(/\s+/)
   const rows = roster.filter((student) => {
-    if (belowOnly && student.average >= 60) return false
+    if (belowOnly && student.average >= journalThreshold) return false
     const name = student.fullName.toLowerCase()
     return terms.every((term) => name.includes(term))
   })

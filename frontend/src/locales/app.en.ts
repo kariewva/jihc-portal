@@ -121,7 +121,7 @@ const appEn: AppDictionary = {
     searchStudent: 'Find a student',
     putGrades: 'Enter grades',
     studentsCount: 'Students',
-    below60: 'Below 60',
+    below70: 'Below 70',
     noStudents: 'No students found',
     fullName: 'Student name',
     avgShort: 'Average',

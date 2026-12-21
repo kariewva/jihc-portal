@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { USE_MOCKS } from '@/services/config'
+import { attendanceMessages, lessonKey, readMarks, type Marks } from './attendanceSession'
 import { CheckCheck, Save } from 'lucide-react'
 import type { AttendanceStatus } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
@@ -33,7 +36,15 @@ export default function TeacherAttendancePage() {
   const [date, setDate] = useState(toISODate(clockNow()))
   const [pair, setPair] = useState(2)
   const students = useAsync(() => teacherService.getGroupStudents(groupId), [groupId])
-  const [overrides, setOverrides] = useState<Record<string, AttendanceStatus>>({})
+  const { user } = useAuth()
+  const msg = attendanceMessages[locale]
+  const [lessons, setLessons] = useState<Record<string, { values: Marks; dirty: boolean }>>({})
+  const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
+  const subject = available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
+  const key = lessonKey(user?.id, groupId, subject, date, pair)
+  const stored = useMemo(() => USE_MOCKS ? readMarks(key) : {}, [key])
+  const overrides = lessons[key]?.values ?? stored
+  const edit = (values: Marks) => setLessons(prev => ({ ...prev, [key]: { values, dirty: true } }))
   const [saving, setSaving] = useState(false)
 
   // everyone is present unless the teacher marks otherwise
@@ -42,20 +53,24 @@ export default function TeacherAttendancePage() {
   )
 
   const counts = statuses.map((s) => [s, Object.values(marks).filter((m) => m === s).length] as const)
-  const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
-  const subject = available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
+  const disabled = saving || !date || !available.length || students.loading || !!students.error || !students.data?.length
 
   const save = async () => {
+    if (disabled) return
     setSaving(true)
-    await teacherService.saveAttendance({
-      groupId,
-      subjectId: subject,
-      date,
-      pair,
-      marks: Object.entries(marks).map(([studentId, status]) => ({ studentId, status })),
-    })
-    setSaving(false)
-    toast({ kind: 'success', title: t.markAttendance.saved, text: fmt(t.markAttendance.savedText, { n: Object.keys(marks).length }) })
+    try {
+      await teacherService.saveAttendance({
+        groupId, subjectId: subject, date, pair,
+        marks: Object.entries(marks).map(([studentId, status]) => ({ studentId, status })),
+      })
+      if (USE_MOCKS) sessionStorage.setItem(key, JSON.stringify(marks))
+      setLessons(prev => ({ ...prev, [key]: { values: marks, dirty: false } }))
+      toast({ kind: 'success', title: t.markAttendance.saved, text: fmt(t.markAttendance.savedText, { n: Object.keys(marks).length }) })
+    } catch {
+      toast({ kind: 'error', title: msg.error })
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -64,7 +79,6 @@ export default function TeacherAttendancePage() {
         <Field label={t.common.group} htmlFor="ta-group">
           <Select id="ta-group" value={groupId} onChange={(e) => {
               setGroupId(e.target.value)
-              setOverrides({})
             }}>
             {groups.data?.map((g) => (
               <option key={g.id} value={g.id}>
@@ -96,6 +110,10 @@ export default function TeacherAttendancePage() {
         </Field>
       </Card>
 
+      <div role="status" className="flex flex-wrap gap-3 text-sm text-muted">
+        {USE_MOCKS && <span>{msg.demo}</span>}
+        {lessons[key]?.dirty && <span className="font-medium text-warning">{msg.dirty}</span>}
+      </div>
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line-soft p-4 md:flex-row md:items-center md:justify-between md:px-5">
           <div className="flex flex-wrap gap-2">
@@ -111,11 +129,12 @@ export default function TeacherAttendancePage() {
               variant="outline"
               size="sm"
               icon={<CheckCheck className="size-4" />}
-              onClick={() => setOverrides({})}
+              disabled={disabled}
+              onClick={() => edit({})}
             >
               {t.markAttendance.allPresent}
             </Button>
-            <Button size="sm" loading={saving} icon={<Save className="size-4" />} onClick={save}>
+            <Button size="sm" disabled={disabled} loading={saving} icon={<Save className="size-4" />} onClick={save}>
               {t.common.save}
             </Button>
           </div>
@@ -139,7 +158,8 @@ export default function TeacherAttendancePage() {
                         key={st}
                         role="radio"
                         aria-checked={on}
-                        onClick={() => setOverrides((m) => ({ ...m, [s.id]: st }))}
+                        disabled={disabled}
+                        onClick={() => edit({ ...overrides, [s.id]: st })}
                         className={cn(
                           'h-9 rounded-[9px] px-1 text-[12px] font-medium transition-all duration-150',
                           on ? active[st] + ' shadow-xs' : 'text-muted hover:bg-white hover:text-ink',

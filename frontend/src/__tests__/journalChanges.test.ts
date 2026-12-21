@@ -3,6 +3,28 @@ import { changeGrade, applyChanges, cellKey } from '../pages/teacher/journalChan
 import { filterJournal } from '../pages/teacher/filterJournal'
 
 const cell = { studentId: 'a', date: '2026-12-01', name: 'A', grade: null }
+
+it('weights corrected scores, ignores blanks and includes zero in the denominator', () => {
+  const works = { [cell.date]: { kind: 'exam' as const, weight: 3 },
+    '2026-12-03': { kind: 'quiz' as const, weight: 10 } }
+  const first = changeGrade({}, cell, '0', '')!
+  const rows = applyChanges(data, first, works)
+  expect(rows.map(r => r.average)).toEqual([20, 80])
+  expect(filterJournal(rows, '', true, 'none')).toHaveLength(1)
+  const fixed = changeGrade(first, { ...cell, grade: 0 }, '100', 'review')!
+  const updated = applyChanges(data, fixed, works)
+  expect(updated[0].average).toBe(95)
+  expect(filterJournal(updated, '', true, 'none')).toHaveLength(0)
+  expect(filterJournal(updated, '', false, 'ascending')[0].studentId).toBe('b')
+  expect(applyChanges(data, fixed)[0].average).toBe(90)
+})
+
+it('rounds the weighted result once to one decimal place', () => {
+  const rows = applyChanges(data, changeGrade({}, cell, '60', '')!, {
+    [cell.date]: { kind: 'homework', weight: 2 },
+  })
+  expect(rows[0].average).toBe(66.7)
+})
 const data = { groupId: 'g', subjectId: 's', dates: [cell.date, '2026-12-02', '2026-12-03'],
   rows: ['a', 'b'].map(studentId => ({ studentId, fullName: studentId, grades: [null, 80, null], average: 80 })) }
 

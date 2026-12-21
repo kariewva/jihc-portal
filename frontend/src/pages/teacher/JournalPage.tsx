@@ -6,6 +6,8 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
 import { labels } from './gradeLabels'
 import { GradeEditor } from './GradeEditor'
+import { WorkEditor } from './WorkEditor'
+import { initialWork, readWorks, workLabels, type Works } from './work'
 import { applyChanges, cellKey, readChanges, type Cell, type Changes } from './journalChanges'
 import { useAsync } from '@/hooks/useAsync'
 import { teacherService } from '@/services/teacher.service'
@@ -49,7 +51,15 @@ export default function JournalPage() {
     if (!USE_MOCKS) return {}
     return saved?.key === storageKey ? saved.changes : readChanges(storageKey)
   }, [storageKey, saved])
-  const roster = useMemo(() => journal.data ? applyChanges(journal.data, changes) : [], [journal.data, changes])
+  const workKey = storageKey + ':works'
+  const [workDate, setWorkDate] = useState<string | null>(null)
+  const [savedWorks, setSavedWorks] = useState<{ key: string; works: Works } | null>(null)
+  const works = useMemo(() => {
+    if (!USE_MOCKS) return {}
+    return savedWorks?.key === workKey ? savedWorks.works : readWorks(workKey)
+  }, [workKey, savedWorks])
+  const l = workLabels[locale]
+  const roster = useMemo(() => journal.data ? applyChanges(journal.data, changes, works) : [], [journal.data, changes, works])
   const groupAvg = roster.length ? Math.round(roster.reduce((a, r) => a + r.average, 0) / roster.length) : '—'
   const risk = roster.filter((r) => r.average < 60).length
   const rows = useMemo(
@@ -100,7 +110,9 @@ export default function JournalPage() {
         </span>
       </div>
 
-      {USE_MOCKS && <p className="text-sm text-muted">{labels[locale].hint}</p>}
+      {USE_MOCKS && <p className="text-sm text-muted">{l.hint} {labels[locale].hint}</p>}
+      {workDate && <WorkEditor date={workDate} works={works} storageKey={workKey}
+        close={() => setWorkDate(null)} save={next => setSavedWorks({ key: workKey, works: next })} />}
       {cell && <GradeEditor cell={cell} changes={changes} storageKey={storageKey}
         close={() => setCell(null)} save={next => setSaved({ key: storageKey, changes: next })} />}
       <Card className="overflow-hidden">
@@ -118,14 +130,24 @@ export default function JournalPage() {
               <thead>
                 <tr className="text-[12px] font-semibold text-faint">
                   <th className="sticky top-0 left-0 z-30 min-w-[160px] sm:min-w-[220px] border-b border-line bg-surface px-4 py-3 text-left">{t.journal.fullName}</th>
-                  {journal.data?.dates.map((d) => (
+                  {journal.data?.dates.map((d) => {
+                    const work = works[d] ?? initialWork
+                    const dateLabel = formatDate(d, locale, { day: '2-digit', month: '2-digit' })
+                    return (
                     <th key={d} className="tabular sticky top-0 z-20 min-w-[52px] border-b border-line bg-surface px-1 py-3 text-center font-medium">
-                      {formatDate(d, locale, { day: '2-digit', month: '2-digit' })}
+                      {USE_MOCKS ? <button onClick={() => setWorkDate(d)}
+                        className="rounded-lg px-2 py-1 text-muted hover:bg-ice hover:text-deep">
+                        {dateLabel}
+                        <span className="mt-1 block whitespace-nowrap text-xs font-medium text-deep">
+                          {l[work.kind]} ×{work.weight}
+                        </span>
+                      </button> : dateLabel}
                     </th>
-                  ))}
-                  <th aria-sort={sort} className="sticky top-0 right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-l border-line bg-surface px-4 py-3 text-right">
+                    )
+                  })}
+                  <th aria-sort={sort} className="sticky top-0 sm:right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-l border-line bg-surface px-4 py-3 text-right">
                     <button onClick={() => setSort((v) => v === 'none' ? 'descending' : v === 'descending' ? 'ascending' : 'none')} className={cn('inline-flex items-center gap-1 hover:text-ink', sort !== 'none' && 'text-primary')}>
-                      {t.journal.avgShort} <SortIcon className="size-3.5" />
+                      {USE_MOCKS ? l.result : t.journal.avgShort} <SortIcon className="size-3.5" />
                     </button>
                   </th>
                 </tr>
@@ -152,7 +174,7 @@ export default function JournalPage() {
                         </td>
                       )
                     })}
-                    <td className="sticky right-0 z-10 border-b border-l border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
+                    <td className="sm:sticky sm:right-0 z-10 border-b border-l border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
                       <div className="flex items-center justify-end gap-2.5">
                         <Bar value={r.average} tone={scoreTone(r.average)} className="hidden w-12 sm:block" />
                         <span className="tabular w-9 text-right font-semibold">{r.average}</span>

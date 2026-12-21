@@ -2,6 +2,11 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ArrowDownUp, Search, Send } from 'lucide-react'
 import { filterJournal } from './filterJournal'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { USE_MOCKS } from '@/services/config'
+import { labels } from './gradeLabels'
+import { GradeEditor } from './GradeEditor'
+import { applyChanges, cellKey, readChanges, type Cell, type Changes } from './journalChanges'
 import { useAsync } from '@/hooks/useAsync'
 import { teacherService } from '@/services/teacher.service'
 import { Card } from '@/components/ui/Card'
@@ -36,12 +41,20 @@ export default function JournalPage() {
 
   const journal = useAsync(() => teacherService.getJournal(groupId, subject), [groupId, subject])
 
-  const roster = journal.data?.rows ?? []
+  const { user } = useAuth()
+  const storageKey = 'journal:v1:' + JSON.stringify([user?.id, groupId, subject])
+  const [saved, setSaved] = useState<{ key: string; changes: Changes } | null>(null)
+  const [cell, setCell] = useState<Cell | null>(null)
+  const changes = useMemo(() => {
+    if (!USE_MOCKS) return {}
+    return saved?.key === storageKey ? saved.changes : readChanges(storageKey)
+  }, [storageKey, saved])
+  const roster = useMemo(() => journal.data ? applyChanges(journal.data, changes) : [], [journal.data, changes])
   const groupAvg = roster.length ? Math.round(roster.reduce((a, r) => a + r.average, 0) / roster.length) : '—'
   const risk = roster.filter((r) => r.average < 60).length
   const rows = useMemo(
-    () => filterJournal(journal.data?.rows ?? [], q, belowOnly, sort),
-    [journal.data, q, belowOnly, sort],
+    () => filterJournal(roster, q, belowOnly, sort),
+    [roster, q, belowOnly, sort],
   )
 
   return (
@@ -87,6 +100,9 @@ export default function JournalPage() {
         </span>
       </div>
 
+      {USE_MOCKS && <p className="text-sm text-muted">{labels[locale].hint}</p>}
+      {cell && <GradeEditor cell={cell} changes={changes} storageKey={storageKey}
+        close={() => setCell(null)} save={next => setSaved({ key: storageKey, changes: next })} />}
       <Card className="overflow-hidden">
         {journal.loading ? (
           <div className="space-y-2 p-5">
@@ -121,11 +137,21 @@ export default function JournalPage() {
                       <span className="tabular mr-2.5 inline-block w-5 text-faint">{i + 1}</span>
                       <span className="font-medium text-ink">{r.fullName}</span>
                     </td>
-                    {r.grades.map((g, gi) => (
-                      <td key={gi} className="tabular border-b border-line-soft px-1 py-2.5 text-center group-hover:bg-bg">
-                        {g === null ? <span className="text-[#c4ccd8]">·</span> : <span className={cellTone[scoreTone(g)]}>{g}</span>}
-                      </td>
-                    ))}
+                    {r.grades.map((g, gi) => {
+                      const date = journal.data!.dates[gi]
+                      const edited = changes[cellKey(r.studentId, date)]
+                      return (
+                        <td key={date} className="tabular border-b border-line-soft px-1 py-1 text-center group-hover:bg-bg">
+                          <button disabled={!USE_MOCKS}
+                            aria-label={[r.fullName, formatDate(date, locale), g === null ? labels[locale].add : labels[locale].edit, g].join(' ')}
+                            className={cn('size-11 rounded-lg transition-colors enabled:hover:bg-light focus-visible:bg-ice',
+                              edited && 'bg-ice', g === null ? 'text-faint' : cellTone[scoreTone(g)])}
+                            onClick={() => setCell({ studentId: r.studentId, name: r.fullName, date, grade: g })}>
+                            {g ?? (USE_MOCKS ? '+' : '·')}
+                          </button>
+                        </td>
+                      )
+                    })}
                     <td className="sticky right-0 z-10 border-b border-l border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
                       <div className="flex items-center justify-end gap-2.5">
                         <Bar value={r.average} tone={scoreTone(r.average)} className="hidden w-12 sm:block" />

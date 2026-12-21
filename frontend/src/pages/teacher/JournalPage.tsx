@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
 import { labels } from './gradeLabels'
 import { GradeEditor } from './GradeEditor'
+import { demoScale, displayGrade, formats, scaleText, type Format } from './gradeScale'
 import { WorkEditor } from './WorkEditor'
 import { initialWork, readWorks, workLabels, type Works } from './work'
 import { applyChanges, cellKey, readChanges, type Cell, type Changes } from './journalChanges'
@@ -35,6 +36,8 @@ export default function JournalPage() {
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'none' | 'ascending' | 'descending'>('none')
   const [belowOnly, setBelowOnly] = useState(false)
+  const [format, setFormat] = useState<Format>('raw')
+  const scale = scaleText[locale]
   const SortIcon = sort === 'none' ? ArrowDownUp : sort === 'ascending' ? ArrowUp : ArrowDown
 
   const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
@@ -110,7 +113,32 @@ export default function JournalPage() {
         </span>
       </div>
 
-      {USE_MOCKS && <p className="text-sm text-muted">{l.hint} {labels[locale].hint}</p>}
+      {USE_MOCKS && <Card className="p-4 text-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-semibold">{scale.title}</span>
+          <div role="group" aria-label={scale.title} className="flex flex-wrap rounded-xl bg-bg p-1">
+            {Object.entries(formats).map(([key, name]) => (
+              <button key={key} aria-pressed={format === key} onClick={() => setFormat(key as Format)}
+                className={cn('rounded-lg px-3 py-2 font-medium', format === key ? 'bg-surface text-deep shadow-sm' : 'text-muted hover:text-ink')}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <details className="mt-3">
+          <summary className="cursor-pointer text-deep">{scale.info}</summary>
+          <table className="mt-3 w-full max-w-md text-center tabular">
+            <thead><tr>{Object.values(formats).map(label => <th key={label} className="py-2">{label}</th>)}</tr></thead>
+            <tbody>{demoScale.map(band => (
+              <tr key={band.min} className="border-t border-line-soft">
+                <td className="py-1">≥ {band.min}</td><td>{band.letter}</td><td>{band.points.toFixed(2)}</td><td>{band.five}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </details>
+        {format !== 'raw' && <p className="mt-2 text-muted">{scale.note}</p>}
+        <p className="mt-2 text-muted">{l.hint} {labels[locale].hint}</p>
+      </Card>}
       {workDate && <WorkEditor date={workDate} works={works} storageKey={workKey}
         close={() => setWorkDate(null)} save={next => setSavedWorks({ key: workKey, works: next })} />}
       {cell && <GradeEditor cell={cell} changes={changes} storageKey={storageKey}
@@ -147,7 +175,7 @@ export default function JournalPage() {
                   })}
                   <th aria-sort={sort} className="sticky top-0 sm:right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-l border-line bg-surface px-4 py-3 text-right">
                     <button onClick={() => setSort((v) => v === 'none' ? 'descending' : v === 'descending' ? 'ascending' : 'none')} className={cn('inline-flex items-center gap-1 hover:text-ink', sort !== 'none' && 'text-primary')}>
-                      {USE_MOCKS ? l.result : t.journal.avgShort} <SortIcon className="size-3.5" />
+                      {format === 'raw' ? (USE_MOCKS ? l.result : t.journal.avgShort) : formats[format]} <SortIcon className="size-3.5" />
                     </button>
                   </th>
                 </tr>
@@ -177,7 +205,12 @@ export default function JournalPage() {
                     <td className="sm:sticky sm:right-0 z-10 border-b border-l border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
                       <div className="flex items-center justify-end gap-2.5">
                         <Bar value={r.average} tone={scoreTone(r.average)} className="hidden w-12 sm:block" />
-                        <span className="tabular w-9 text-right font-semibold">{r.average}</span>
+                        <span className="tabular text-right font-semibold">
+                          {displayGrade(r.grades.some(g => g !== null) ? r.average : null, format)}
+                          {format !== 'raw' && r.grades.some(g => g !== null) && (
+                            <small className="block font-normal text-muted">{r.average}/100</small>
+                          )}
+                        </span>
                       </div>
                     </td>
                   </tr>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LifeAgenda } from '@/features/life/LifeAgenda'
 import { BookOpen, Camera, ExternalLink, Home, Music, Plus, Trash2, Trophy, CalendarHeart, type LucideIcon } from 'lucide-react'
 import type { LifeCategory, LifePost } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -210,6 +211,7 @@ export default function LifePage() {
         </div>
       </Card>
 
+      {USE_MOCKS && user?.role === 'student' && <LifeAgenda key={user.id} student={user.id} />}
       <Tabs<Cat>
         value={cat}
         onChange={setCat}

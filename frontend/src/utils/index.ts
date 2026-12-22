@@ -1,3 +1,4 @@
+import { demoScale } from '@/pages/teacher/gradeScale'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import type { Locale } from '@/types'
@@ -79,10 +80,7 @@ export function relativeTime(iso: string, locale: Locale) {
 
 /** Convert a 0..100 score to the Kazakhstan 5-point scale */
 export function toFivePoint(percent: number): 2 | 3 | 4 | 5 {
-  if (percent >= 90) return 5
-  if (percent >= 75) return 4
-  if (percent >= 50) return 3
-  return 2
+  return demoScale.find(row => percent >= row.min)?.five ?? 2
 }
 
 export function scoreTone(percent: number): 'success' | 'primary' | 'warning' | 'error' {

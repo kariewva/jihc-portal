@@ -10,7 +10,7 @@ export const demoScale = [
   { min: 55, letter: 'D+', points: 1.33, five: 3 },
   { min: 50, letter: 'D', points: 1, five: 3 },
   { min: 0, letter: 'F', points: 0, five: 2 },
-]
+] as const
 
 export const formats = { raw: '0–100', letter: 'A–F', points: 'GPA', five: '1–5' }
 export type Format = keyof typeof formats

@@ -1,3 +1,5 @@
+import { GradeScalePicker } from '@/components/shared/GradeScalePicker'
+import { displayGrade, formats, type Format } from '@/pages/teacher/gradeScale'
 import { useState } from 'react'
 import { GradePlanner } from './GradePlanner'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -29,6 +31,7 @@ function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: strin
 
 export default function GradesPage() {
   const { t, locale } = useI18n()
+  const [format, setFormat] = useState<Format>('raw')
   const semesters = useAsync(() => academicService.getSemesters(), [])
   const [sem, setSem] = useState('sem-1')
   const grades = useAsync(() => academicService.getGrades(sem), [sem])
@@ -58,6 +61,7 @@ export default function GradesPage() {
         </div>
       </div>
 
+      <Card className="p-4 text-sm"><GradeScalePicker format={format} setFormat={setFormat} /></Card>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat icon={<TrendingUp />} label={t.common.average} value={grades.loading ? <Skeleton className="h-8 w-20" /> : avg} sub={list.length ? fmt(t.ui.fivePoint, { n: toFivePoint(avg) }) : undefined} />
         <Stat icon={<BookOpenCheck />} label={t.grades.count} value={grades.loading ? <Skeleton className="h-8 w-14" /> : count} sub={fmt(t.grades.subjectsCount, { n: list.length })} />
@@ -117,13 +121,15 @@ export default function GradesPage() {
                       title={`${formatDate(e.date, locale, { day: 'numeric', month: 'short' })} · ${e.title}`}
                       className="group flex shrink-0 flex-col items-center gap-1 rounded-[12px] p-1 transition-colors hover:bg-ice"
                     >
+                      {format !== 'raw' && <strong className="text-sm text-deep">{displayGrade(e.value * 100 / e.maxValue, format)}</strong>}
                       <ScorePill value={e.value} max={e.maxValue} className="transition-transform group-hover:scale-105" />
                       <span className="tabular text-[10.5px] text-faint">{formatDate(e.date, locale, { day: '2-digit', month: '2-digit' })}</span>
                     </button>
                   ))}
                 </div>
                 <div className="flex items-center gap-3 lg:flex-col lg:items-end lg:gap-1.5">
-                  <span className="tabular text-[18px] font-semibold">{s.average}</span>
+                  <span className="tabular text-[18px] font-semibold">{displayGrade(s.entries.length ? s.average : null, format)}</span>
+                  {format !== 'raw' && !!s.entries.length && <span className="text-xs text-muted">{s.average}/100</span>}
                   <Bar value={s.average} tone={scoreTone(s.average)} className="w-full max-w-[120px]" />
                 </div>
               </div>
@@ -139,7 +145,9 @@ export default function GradesPage() {
               <ScorePill value={detail.g.value} max={detail.g.maxValue} className="h-14 min-w-16 rounded-[14px] text-[24px]" />
               <div>
                 <p className="text-[13px] text-muted">{fmt(t.grades.outOf, { n: detail.g.maxValue })}</p>
-                <p className="text-[15px] font-semibold">{fmt(t.ui.fivePoint, { n: toFivePoint((detail.g.value / detail.g.maxValue) * 100) })}</p>
+                <p className="flex flex-wrap gap-3 text-sm font-semibold">
+                  {(['letter', 'points', 'five'] as const).map(key => <span key={key}>{formats[key]} {displayGrade(detail.g.value * 100 / detail.g.maxValue, key)}</span>)}
+                </p>
               </div>
             </div>
             <dl className="space-y-2.5 text-[14px]">

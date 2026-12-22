@@ -1,13 +1,12 @@
-import { useRef, useState } from 'react'
-import { ArrowDown, Camera, ExternalLink, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Camera, Plus } from 'lucide-react'
 import type { LifeCategory } from '@/types'
 import { LifeAgenda } from '@/features/life/LifeAgenda'
-import { LifeChronicle } from '@/features/life/LifeChronicle'
-import { LifeHero } from '@/features/life/LifeHero'
+import { PhotoWall } from '@/features/life/PhotoWall'
 import { StoryViewer, type OpenStory } from '@/features/life/StoryViewer'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, isInstagramLink, lifeService } from '@/services/life.service'
+import { INSTAGRAM_HANDLE, isInstagramLink, lifeService } from '@/services/life.service'
 import { USE_MOCKS } from '@/services/config'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, Select, Textarea } from '@/components/ui/Input'
@@ -66,29 +65,41 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
       }
     >
       <div className="grid gap-4">
-        {USE_MOCKS && <Field label={t.life.cover + ' · JPG, PNG, WebP ≤ 5 MB'} htmlFor="lp-cover">
-          <input id="lp-cover" type="file" accept="image/jpeg,image/png,image/webp" className="w-full text-sm file:mr-3 file:rounded-xl file:bg-ice file:px-3 file:py-2 file:text-deep"
-            disabled={reading || saving} onChange={e => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (!file) return
-              if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-                setError('JPG, PNG, WebP ≤ 5 MB')
-                return
-              }
-              setError(null)
-              setReading(true)
-              const reader = new FileReader()
-              reader.onload = () => setDraft(prev => ({ ...prev, cover: String(reader.result) }))
-              reader.onerror = () => setError(t.common.error)
-              reader.onloadend = () => setReading(false)
-              reader.readAsDataURL(file)
-            }} />
-          {draft.cover && <div className="mt-2">
-            <img className="h-36 w-full rounded-xl object-cover" src={draft.cover} alt={t.life.cover} />
-            <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, cover: '' })}>{t.life.delete}</Button>
-          </div>}
-        </Field>}
+        {USE_MOCKS && (
+          <Field label={t.life.cover + ' · JPG, PNG, WebP ≤ 5 MB'} htmlFor="lp-cover">
+            <input
+              id="lp-cover"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="w-full text-sm file:mr-3 file:rounded-xl file:bg-ice file:px-3 file:py-2 file:text-deep"
+              disabled={reading || saving}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (!file) return
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                  setError('JPG, PNG, WebP ≤ 5 MB')
+                  return
+                }
+                setError(null)
+                setReading(true)
+                const reader = new FileReader()
+                reader.onload = () => setDraft((prev) => ({ ...prev, cover: String(reader.result) }))
+                reader.onerror = () => setError(t.common.error)
+                reader.onloadend = () => setReading(false)
+                reader.readAsDataURL(file)
+              }}
+            />
+            {draft.cover && (
+              <div className="mt-2">
+                <img className="h-36 w-full rounded-xl object-cover" src={draft.cover} alt={t.life.cover} />
+                <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, cover: '' })}>
+                  {t.life.delete}
+                </Button>
+              </div>
+            )}
+          </Field>
+        )}
         <Field label={t.life.title} htmlFor="lp-title">
           <Input id="lp-title" value={draft.title} maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </Field>
@@ -132,96 +143,52 @@ export default function LifePage() {
   const [cat, setCat] = useState<Cat>('all')
   const [creating, setCreating] = useState(false)
   const [story, setStory] = useState<OpenStory | null>(null)
-  const agenda = useRef<HTMLDivElement>(null)
   const isAdmin = user?.role === 'admin'
   const showAgenda = USE_MOCKS && user?.role === 'student'
   const posts = useAsync(() => lifeService.getPosts('all'), [])
-  const [lead, ...rest] = posts.data ?? []
   const available = CATEGORIES.filter((c) => posts.data?.some((p) => p.category === c))
   const filter = cat !== 'all' && available.includes(cat) ? cat : 'all'
-  // the newest story is already on the stage, so the full list starts from the next one
-  const chronicle = filter === 'all' ? rest : (posts.data ?? []).filter((p) => p.category === filter)
+  const shown = (posts.data ?? []).filter((p) => filter === 'all' || p.category === filter)
 
   return (
-    <div className="space-y-12">
-      {isAdmin && (
-        <div className="mb-5 flex justify-end">
-          <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+    <div className="space-y-6">
+      {showAgenda && user && <LifeAgenda key={user.id} student={user} />}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {available.length > 1 && (
+          <div className="no-scrollbar flex gap-1 overflow-x-auto">
+            {(['all', ...available] as Cat[]).map((c) => (
+              <button
+                type="button"
+                key={c}
+                aria-pressed={filter === c}
+                onClick={() => setCat(c)}
+                className={cn(
+                  'h-10 shrink-0 rounded-[10px] px-3.5 text-sm font-medium transition-colors',
+                  filter === c ? 'bg-primary text-white' : 'text-muted hover:bg-ice hover:text-ink',
+                )}
+              >
+                {c === 'all' ? t.life.all : t.life.categories[c]}
+              </button>
+            ))}
+          </div>
+        )}
+        {isAdmin && (
+          <Button className="ml-auto" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
             {t.life.newPost}
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
       {posts.error ? (
         <ErrorState message={t.common.error} onRetry={posts.reload} />
       ) : !posts.data ? (
-        <div className="skeleton h-[min(70vh,500px)] rounded-[22px]" />
-      ) : lead ? (
-        <LifeHero
-          key={lead.id}
-          post={lead}
-          onOpen={(photo) => setStory({ post: lead, photo })}
-          action={
-            showAgenda && (
-              <Button
-                variant="ghost"
-                className="border border-white/30 text-white hover:bg-white/10 hover:text-white"
-                iconRight={<ArrowDown className="size-4" />}
-                onClick={() => agenda.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-              >
-                {t.life.categories.events}
-              </Button>
-            )
-          }
-        />
+        <div className="skeleton h-[min(70vh,500px)] rounded-[14px]" />
+      ) : shown.length ? (
+        <PhotoWall key={filter} posts={shown} onOpen={(post, photo) => setStory({ post, photo })} />
       ) : (
         <EmptyState icon={<Camera />} title={t.life.empty} text={t.life.emptyText} />
       )}
-
-      {showAgenda && user && (
-        <div ref={agenda} className="scroll-mt-24">
-          <LifeAgenda key={user.id} student={user} />
-        </div>
-      )}
-
-      {rest.length > 0 && (
-        <section aria-labelledby="life-chronicle" className="space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <h2 id="life-chronicle" className="text-lg font-semibold">
-              {t.life.chronicle}
-            </h2>
-            <div className="no-scrollbar flex gap-1 overflow-x-auto">
-              {(['all', ...available] as Cat[]).map((c) => (
-                <button
-                  type="button"
-                  key={c}
-                  aria-pressed={filter === c}
-                  onClick={() => setCat(c)}
-                  className={cn(
-                    'h-10 shrink-0 rounded-[10px] px-3.5 text-sm font-medium transition-colors',
-                    filter === c ? 'bg-ink text-white' : 'text-muted hover:bg-ice hover:text-ink',
-                  )}
-                >
-                  {c === 'all' ? t.life.all : t.life.categories[c]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <LifeChronicle posts={chronicle} onOpen={(post) => setStory({ post, photo: 0 })} />
-        </section>
-      )}
-
-      <a
-        href={INSTAGRAM_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-line pt-8"
-      >
-        <span className="text-[15px] text-muted">{t.life.moreInstagram}</span>
-        <span className="flex items-center gap-2 text-[clamp(1.5rem,4vw,2.25rem)] font-semibold tracking-[-0.03em] group-hover:text-primary">
-          {INSTAGRAM_HANDLE} <ExternalLink className="size-6" strokeWidth={1.8} />
-        </span>
-      </a>
 
       <StoryViewer
         story={story}

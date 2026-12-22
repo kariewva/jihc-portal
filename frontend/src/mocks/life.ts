@@ -4,7 +4,28 @@ import type { LifePost } from '@/types'
 export function seedLife(): LifePost[] {
   return [
     {
+      id: 'life-ktk-reel',
+      title: 'КТК · Восемь команд на сцене',
+      text: 'Сезон КТК открыли восемь команд. Для третьекурсников это была последняя игра на сцене колледжа.',
+      category: 'culture',
+      publishedAt: '2026-10-02T12:00:00+05:00',
+      author: '@jihc.kz',
+      cover: '/life/ktk.jpg',
+      instagramUrl: 'https://www.instagram.com/reel/Dd_mIf-Mgij/',
+    },
+    {
+      id: 'life-clubs-reel',
+      title: 'JIHC Club Fair',
+      text: 'На ярмарке клубов студенты выбирали занятия после пар — от волейбола и японского языка до разработки игр и стартапов.',
+      category: 'events',
+      publishedAt: '2026-09-26T12:00:00+05:00',
+      author: '@jihc.kz',
+      cover: '/life/clubs.jpg',
+      instagramUrl: 'https://www.instagram.com/reel/DdwK_NQM2DO/',
+    },
+    {
       id: 'lp-1',
+      gallery: [2, 3, 4, 5].map(i => '/life/red-' + i + '.jpg'),
       title: 'Red Flag · КТК',
       text: 'Команда Red Flag на афише группы A. Игру назначили на 24 ноября.',
       category: 'culture',
@@ -15,6 +36,7 @@ export function seedLife(): LifePost[] {
     },
     {
       id: 'lp-2',
+      gallery: [2, 3, 4].map(i => '/life/season-' + i + '.jpg'),
       title: 'КТК открывает сезон',
       text: 'В фотоальбоме JIHC Life — команды первой игры сезона. За кого болеешь?',
       category: 'culture',

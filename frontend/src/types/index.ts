@@ -414,6 +414,7 @@ export type LifeCategory = 'events' | 'sport' | 'culture' | 'study' | 'dorm' | '
 
 /** A story about college life; the photos and videos live in Instagram @jihc.life */
 export interface LifePost {
+  gallery?: string[]
   cover?: string
   id: string
   title: string

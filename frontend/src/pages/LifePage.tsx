@@ -158,7 +158,7 @@ function PostCard({ p, canEdit, onDeleted, featured }: { featured: boolean; p: L
 
   return (
     <Card className={cn('group flex flex-col overflow-hidden', featured && 'md:col-span-2 md:grid md:grid-cols-[1.25fr_1fr]')}>
-      <LifeCover topic={p.category} photo={p.cover} featured={featured} className={cn('aspect-[16/9] w-full', featured && 'md:aspect-auto md:h-full md:min-h-72')} />
+      <LifeCover topic={p.category} photo={p.cover} featured={featured} className={cn('w-full', p.cover?.startsWith('/life/') ? 'aspect-[4/5] max-h-[30rem]' : 'aspect-[16/9]', featured && 'md:aspect-auto md:h-full md:min-h-72')} />
       <div className="flex flex-1 flex-col justify-center gap-3 p-5 md:p-6">
       <div className="flex items-center gap-3">
         <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', L.tone)}>

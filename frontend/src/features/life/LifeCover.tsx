@@ -21,11 +21,13 @@ export function LifeCover({ topic, photo, className, featured = false, small = f
 }) {
   const [id, Icon, color] = covers[topic]
   const src = photo || 'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=' + (small ? 320 : featured ? 1280 : 800) + '&q=80'
+  const poster = photo?.startsWith('/life/')
   const [failed, setFailed] = useState('')
   return <div aria-hidden className={cn('relative grid place-items-center overflow-hidden bg-gradient-to-br', color, className)}>
     <Icon className="size-1/3 text-white/70" strokeWidth={1.3} />
+    {poster && failed !== src && <img src={src} alt="" loading={featured ? 'eager' : 'lazy'} className="absolute inset-0 size-full scale-125 object-cover blur-xl brightness-50" />}
     {failed !== src && <img src={src} alt="" loading={featured ? 'eager' : 'lazy'} referrerPolicy="no-referrer"
-      className="absolute inset-0 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+      className={cn('absolute inset-0 size-full', poster ? 'object-contain' : 'object-cover transition-transform duration-500 motion-safe:group-hover:scale-105')}
       onError={() => setFailed(src)} />}
   </div>
 }

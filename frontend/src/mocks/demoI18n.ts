@@ -150,6 +150,12 @@ const DICT: Record<string, Pair> = {
   'Подготовка к контрольной по алгоритмам': ['Алгоритмдер бойынша бақылау жұмысына дайындық', 'Getting ready for the algorithms test'],
   'Снэки берём с собой': ['Снектерді өзімізбен аламыз', 'Bring your own snacks'],
   // JIHC Life
+  'Red Flag · КТК': ['КТК · Red Flag', 'Red Flag · KTK'],
+  'Команда Red Flag на афише группы A. Игру назначили на 24 ноября.': ['А тобының афишасында Red Flag командасы. Ойын 24 қарашаға жоспарланған.', 'Red Flag features on the Group A poster for the November 24 game.'],
+  'КТК открывает сезон': ['КТК маусымашары', 'KTK season opener'],
+  'В фотоальбоме JIHC Life — команды первой игры сезона. За кого болеешь?': ['JIHC Life фотоальбомында маусымның алғашқы ойынына қатысатын командалар бар. Кімге жанкүйерсің?', 'Meet the teams in the JIHC Life photo album for the season opener. Who are you rooting for?'],
+  'На 27 сентября ReadX запланировал встречу на аллее Жастар в Таразе. В программе две сессии чтения на свежем воздухе и перерыв для знакомства.': ['ReadX 27 қыркүйекте Тараздағы Жастар аллеясында кездесу өткізуді жоспарлады. Бағдарламада ашық аспан астында екі рет кітап оқу және танысуға арналған үзіліс бар.', 'ReadX scheduled two outdoor reading sessions with a break to meet fellow readers on September 27 at Zhastar Alley in Taraz.'],
+  'JIHC Life и JIHC Boys пригласили студентов на осенний футбольный турнир. В анонсе организаторы обещали ещё и плов.': ['JIHC Life пен JIHC Boys студенттерді күзгі футбол турниріне шақырды. Ұйымдастырушылар палау да болатынын хабарлады.', 'JIHC Life and JIHC Boys invited students to the autumn football tournament and promised a serving of plov too.'],
   'Каким будет следующий киновечер?': ['Келесі кино кешінде не көреміз?', 'What should we watch at the next movie night?'],
   'Студсовет собирает предложения для киновечера. Принеси на встречу название фильма и пару слов о том, почему его стоит посмотреть вместе.': ['Студенттік кеңес кино кешіне ұсыныстар жинауда. Кездесуге фильм атауын және оны бірге көруге неге тұратынын айтып кел.', 'The student council is collecting movie night ideas. Bring a film title to the meeting and tell us why we should watch it together.'],
   'От первой строчки кода до работающего проекта': ['Алғашқы код жолынан жұмыс істейтін жобаға дейін', 'From the first line of code to a working project'],

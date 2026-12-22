@@ -8,7 +8,6 @@ import { useAsync } from '@/hooks/useAsync'
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, isInstagramLink, lifeService } from '@/services/life.service'
 import { USE_MOCKS } from '@/services/config'
 import { Card } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, Select, Textarea } from '@/components/ui/Input'
 import { Tabs } from '@/components/ui/Tabs'
@@ -16,19 +15,19 @@ import { Modal } from '@/components/ui/Modal'
 import { EmptyState, SkeletonRows } from '@/components/ui/Feedback'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/locales'
-import { cn, fmt, relativeTime } from '@/utils'
+import { cn, fmt } from '@/utils'
 
 type Cat = LifeCategory | 'all'
 const CATEGORIES: LifeCategory[] = ['achievement', 'council', 'events', 'sport', 'culture', 'study', 'dorm']
 
-const look: Record<LifeCategory, { icon: LucideIcon; tone: string }> = {
-  achievement: { icon: Medal, tone: 'bg-warning-soft text-warning' },
-  council: { icon: Users, tone: 'bg-ice text-deep' },
-  events: { icon: CalendarHeart, tone: 'bg-ice text-deep' },
-  sport: { icon: Trophy, tone: 'bg-success-soft text-success' },
-  culture: { icon: Music, tone: 'bg-[#f3e8ff] text-[#7c3aed]' },
-  study: { icon: BookOpen, tone: 'bg-warning-soft text-warning' },
-  dorm: { icon: Home, tone: 'bg-[#fde7ef] text-[#be185d]' },
+const look: Record<LifeCategory, LucideIcon> = {
+  achievement: Medal,
+  council: Users,
+  events: CalendarHeart,
+  sport: Trophy,
+  culture: Music,
+  study: BookOpen,
+  dorm: Home,
 }
 
 const empty = { cover: '', title: '', text: '', category: 'events' as LifeCategory, instagramUrl: '' }
@@ -142,7 +141,10 @@ function PostCard({ p, canEdit, onDeleted, featured }: { featured: boolean; p: L
   const toast = useToast()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-  const L = look[p.category]
+  const [open, setOpen] = useState(false)
+  const date = new Intl.DateTimeFormat(locale === 'kz' ? 'kk' : locale, {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Almaty',
+  }).format(new Date(p.publishedAt))
 
   const remove = async () => {
     setBusy(true)
@@ -157,21 +159,21 @@ function PostCard({ p, canEdit, onDeleted, featured }: { featured: boolean; p: L
   }
 
   return (
-    <Card className={cn('group flex flex-col overflow-hidden', featured && 'md:col-span-2 md:grid md:grid-cols-[1.25fr_1fr]')}>
-      <LifeCover topic={p.category} photo={p.cover} featured={featured} className={cn('w-full', p.cover?.startsWith('/life/') ? 'aspect-[4/5] max-h-[30rem]' : 'aspect-[16/9]', featured && 'md:aspect-auto md:h-full md:min-h-72')} />
-      <div className="flex flex-1 flex-col justify-center gap-3 p-5 md:p-6">
-      <div className="flex items-center gap-3">
-        <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', L.tone)}>
-          <L.icon className="size-5" strokeWidth={1.8} />
+    <article className="min-w-0">
+      <button type="button" onClick={() => setOpen(true)}
+        className="group block w-full rounded-2xl text-left focus-visible:ring-2 focus-visible:ring-primary">
+        <LifeCover topic={p.category} photo={p.cover} featured={featured}
+          className="aspect-[4/5] w-full rounded-2xl shadow-sm transition-transform motion-safe:group-hover:-translate-y-1" />
+        <span className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
+          <span className="font-semibold text-primary">{t.life.categories[p.category]}</span>
+          <time dateTime={p.publishedAt}>{date}</time>
         </span>
-        <div className="min-w-0 flex-1">
-          <Badge>{t.life.categories[p.category]}</Badge>
-          <p className="mt-1 text-[12.5px] text-muted">
-            {p.author} · {relativeTime(p.publishedAt, locale)}
-          </p>
-        </div>
-      </div>
-      <h3 className={cn('font-semibold leading-snug text-balance tracking-tight', featured ? 'text-2xl lg:text-3xl' : 'text-xl')}>{p.title}</h3>
+        <span className="mt-1 block text-base font-semibold leading-snug tracking-tight group-hover:text-primary sm:text-lg">{p.title}</span>
+      </button>
+      <Modal open={open} onClose={() => { setOpen(false); setAsking(false) }} title={p.title}
+        description={[p.author, date].join(' '+String.fromCharCode(183)+' ')}>
+      <div className="space-y-4">
+      {p.cover && <img src={p.cover} alt={p.title} className="mx-auto max-h-[52vh] rounded-xl object-contain" />}
       <p className="text-[14px] leading-relaxed text-muted">{p.text}</p>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {p.instagramUrl && (
@@ -202,7 +204,8 @@ function PostCard({ p, canEdit, onDeleted, featured }: { featured: boolean; p: L
           ))}
       </div>
       </div>
-    </Card>
+      </Modal>
+    </article>
   )
 }
 
@@ -217,22 +220,17 @@ export default function LifePage() {
 
   return (
     <div className="space-y-5">
-      <Card className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white">
-          <Camera className="size-6" strokeWidth={1.8} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[19px] font-semibold">JIHC Life</h2>
-          <p className="max-w-2xl text-[14px] text-muted">{t.life.intro}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {USE_MOCKS && user?.role === 'student' && <Tabs<'feed' | 'agenda'> value={section} onChange={setSection}
+          items={[{ value: 'feed', label: t.life.feed }, { value: 'agenda', label: t.life.agenda }]} />}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <a
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-line bg-surface px-4 text-sm font-medium hover:bg-ice/60"
           >
-            {fmt(t.life.openInstagram, { handle: INSTAGRAM_HANDLE })} <ExternalLink className="size-4" />
+            <Camera className="size-4" /> {INSTAGRAM_HANDLE} <ExternalLink className="size-4" />
           </a>
           {isAdmin && (
             <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
@@ -240,27 +238,26 @@ export default function LifePage() {
             </Button>
           )}
         </div>
-      </Card>
-
-
-      {USE_MOCKS && user?.role === 'student' && <Tabs<'feed' | 'agenda'> value={section} onChange={setSection}
-        items={[{ value: 'feed', label: t.life.feed }, { value: 'agenda', label: t.life.agenda }]} />}
+      </div>
       {section === 'agenda' && user ? <LifeAgenda key={user.id} student={user.id} /> : <>
 
-      <Tabs<Cat>
-        value={cat}
-        onChange={setCat}
-        items={[{ value: 'all', label: t.life.all }, ...CATEGORIES.map((c) => ({ value: c as Cat, label: t.life.categories[c] }))]}
-      />
-
-      {USE_MOCKS && <p className="text-[12.5px] text-muted">{t.life.demoNote} {t.life.photos}</p>}
-
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+        {(['all', ...CATEGORIES] as Cat[]).map(c => {
+          const Icon = c === 'all' ? null : look[c]
+          return <button type="button" key={c} aria-pressed={cat === c} onClick={() => setCat(c)}
+            className={cn('flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium',
+              cat === c ? 'bg-primary text-white' : 'bg-surface text-muted hover:text-primary')}>
+            {Icon && <Icon className="size-4" />}
+            {c === 'all' ? t.life.all : t.life.categories[c]}
+          </button>
+        })}
+      </div>
       {posts.loading && !posts.data ? (
         <Card className="p-5">
           <SkeletonRows rows={4} />
         </Card>
       ) : posts.data?.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 xl:grid-cols-4">
           {posts.data.map((p, index) => (
             <PostCard featured={index === 0} key={p.id} p={p} canEdit={isAdmin} onDeleted={posts.reload} />
           ))}
@@ -269,6 +266,7 @@ export default function LifePage() {
         <EmptyState icon={<Camera />} title={t.life.empty} text={t.life.emptyText} />
       )}
 
+      {USE_MOCKS && <p className="text-xs text-muted">{t.life.demoNote} {t.life.photos}</p>}
       </>}
       <NewPost open={creating} onClose={() => setCreating(false)} onCreated={() => { setCat('all'); posts.reload() }} />
     </div>

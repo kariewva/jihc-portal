@@ -1,3 +1,4 @@
+import { tutorService } from './tutor.service'
 /**
  * Announcements, events and notifications.
  */
@@ -82,6 +83,10 @@ const mockContent: ContentService = {
   },
   async createAnnouncement(input) {
     await sleep(500)
+    const actor = me()
+    if (actor?.role === 'tutor' && !(await tutorService.getTutorGroups()).some(g => g.name === input.audience)) {
+      throw new Error('Outside tutor assignment')
+    }
     const a: Announcement = {
       ...input,
       id: `a-${Date.now()}`,

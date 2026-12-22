@@ -1,3 +1,4 @@
+import { tutorService } from '@/services/tutor.service'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -71,7 +72,10 @@ type FormValues = z.infer<ReturnType<typeof makeSchema>>
 function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (a: Announcement) => void }) {
   const { t, locale } = useI18n()
   const schema = useMemo(() => makeSchema(t), [t])
-  const audiences = [t.announcements.allStudents, t.announcements.everyone, '3F-1', '3F-2', '2D-1', '1F-2', t.ui.teachers]
+  const { user } = useAuth()
+  const isTutor = user?.role === 'tutor'
+  const assigned = useAsync(() => isTutor ? tutorService.getTutorGroups() : Promise.resolve([]), [user?.id])
+  const audiences = isTutor ? (assigned.data ?? []).map(g => g.name) : [t.announcements.allStudents, t.announcements.everyone, '3F-1', '3F-2', '2D-1', '1F-2', t.ui.teachers]
   const toast = useToast()
   const {
     register,
@@ -82,7 +86,7 @@ function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClo
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { title: '', body: '', category: 'academic', audience: t.announcements.allStudents, pinned: false },
+    defaultValues: { title: '', body: '', category: isTutor ? 'group' : 'academic', audience: isTutor ? '' : t.announcements.allStudents, pinned: false },
   })
   const submit = handleSubmit(async (v) => {
     const a = await contentService.createAnnouncement(v)
@@ -125,6 +129,7 @@ function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClo
         </Field>
         <Field label={t.announcements.audience} htmlFor="an-aud">
           <Select id="an-aud" {...register('audience')}>
+            {isTutor && <option disabled value="">{t.announcements.audience}</option>}
             {audiences.map((a) => (
               <option key={a}>{a}</option>
             ))}

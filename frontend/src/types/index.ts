@@ -3,7 +3,7 @@
  * These mirror the contract proposed in API_REQUIREMENTS.md.
  * ------------------------------------------------------------------ */
 
-export type Role = 'student' | 'teacher' | 'admin'
+export type Role = 'tutor' | 'student' | 'teacher' | 'admin'
 export type Locale = 'kz' | 'ru' | 'en'
 
 export interface User {
@@ -176,7 +176,8 @@ export interface Group {
   specialty: string
   studentsCount: number
   curator?: string
-  /** the tutor (тәрбиеші) who plans the group's evenings and answers invitations */
+  /** Separate dorm assignments. The default contact below handles shared outdoor invitations. */
+  tutors?: Record<Gender, { id: string; name: string }>
   tutorId?: string
   tutor?: string
 }
@@ -191,6 +192,7 @@ export interface Subject {
 }
 
 export interface Student {
+  gender?: Gender
   id: string
   fullName: string
   groupId: string
@@ -353,6 +355,7 @@ export type InvitationStatus = 'pending' | 'accepted' | 'declined'
 export interface Invitation {
   groupId: string
   groupName: string
+  tutorId?: string
   /** the tutor who answers */
   tutor: string
   status: InvitationStatus

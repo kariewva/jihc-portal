@@ -57,7 +57,7 @@ export function seedBookings(): Booking[] {
   let next = addDays(clockNow(), 1)
   while ((next.getDay() + 6) % 7 > 4) next = addDays(next, 1)
   const clash: Booking = {
-    ...b('bk-13', 'sp-b-study', 0, '18:00', '19:30', [['g-vt241', '1F-2']], 'study', 'Жумабеков Е.', 'u-tc-001'),
+    ...b('bk-13', 'sp-b-study', 0, '18:00', '19:30', [['g-vt241', '1F-2']], 'study', 'Алиев Р.', 'u-tu-ali'),
     date: toISODate(next),
   }
   // a joint event 2D-1 invites 1F-2 to (the demo teacher answers), and one he sent to 3F-1
@@ -79,7 +79,7 @@ export function seedBookings(): Booking[] {
     ),
     date: soon(1),
     note: 'Знакомство первокурсников со вторым курсом',
-    guest: { groupId: 'g-vt241', groupName: '1F-2', tutor: 'Жумабеков Е.', status: 'pending' },
+    guest: { groupId: 'g-vt241', groupName: '1F-2', tutor: 'Алиев Р.', status: 'pending' },
   }
   const sent: Booking = {
     ...b(
@@ -93,8 +93,8 @@ export function seedBookings(): Booking[] {
         ['g-p221', '3F-1'],
       ],
       'tea',
-      'Жумабеков Е.',
-      'u-tc-001',
+      'Алиев Р.',
+      'u-tu-ali',
     ),
     date: soon(2),
     guest: { groupId: 'g-p221', groupName: '3F-1', tutor: 'Ахметова А.', status: 'pending' },
@@ -118,8 +118,8 @@ export function seedBookings(): Booking[] {
         ['g-vt241', '1F-2'],
       ],
       'football',
-      'Жумабеков Е.',
-      'u-tc-001',
+      'Алиев Р.',
+      'u-tu-ali',
     ),
     b('bk-6', 'sp-b-field', 2, '21:00', '22:00', [['g-p222', '3F-2']], 'football', 'Беков Р.'),
     b(

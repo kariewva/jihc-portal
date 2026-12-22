@@ -79,7 +79,7 @@ const en: Dictionary = {
     heroText: 'JIHC schedules, grades and events in a single digital space.',
     ctaLogin: 'Open the portal',
     ctaDemo: 'Watch the demo',
-    heroNote: 'For students, teachers and administration',
+    heroNote: 'For students, teachers, tutors and administration',
     featuresEyebrow: 'Features',
     featuresTitle: 'Everything your school day needs,',
     featuresTitleAccent: 'in one window',
@@ -115,7 +115,7 @@ const en: Dictionary = {
     heroAside: 'From timetable to results.',
     facts: {
       languages: ['3', 'interface languages: Kazakh, Russian, English'],
-      roles: ['3', 'roles: student, teacher, administration'],
+      roles: ['4', 'roles: student, teacher, tutor, administration'],
       systems: ['2', 'systems for Grade Sync — EduPage and SmartNation (demo)'],
       entry: ['1', 'sign-in for the whole school day'],
     },
@@ -125,8 +125,8 @@ const en: Dictionary = {
     faqTitle: 'Common',
     faqTitleAccent: 'questions',
     faq: [
-      ['Who can sign in?', 'College students, teachers and administration, with a JIHC account. The college server decides what each role can access.'],
-      ['Can I try it without an account?', 'Yes. On the sign-in page choose demo access and a role: student, teacher or administration. The demo uses test data only.'],
+      ['Who can sign in?', 'College students, teachers, tutors and administration, with a JIHC account. The college server decides what each role can access.'],
+      ['Can I try it without an account?', 'Yes. On the sign-in page choose demo access and a role: student, teacher, tutor or administration. The demo uses test data only.'],
       ['Do grades already go to EduPage and SmartNation?', 'Not yet. The official APIs are not connected, so Grade Sync runs in demo mode and sends no real grades.'],
       ['Do I enter my EduPage or SmartNation password?', 'No. The portal never asks for or stores logins and passwords of other platforms.'],
       ['Do I need to install an app?', 'No. The portal opens in the browser and fits a phone screen.'],
@@ -153,6 +153,7 @@ const en: Dictionary = {
     demoText: 'Sign in with a test role. Fictional data only — real permissions are decided by the server.',
     roles: {
       student: ['Student', 'Schedule, grades, attendance'],
+      tutor: ['Tutor', 'Groups, evening activities and bookings'],
       teacher: ['Teacher', 'Gradebook and Grade Sync'],
       admin: ['Administration', 'System overview and analytics'],
     },

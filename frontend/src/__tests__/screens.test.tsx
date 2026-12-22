@@ -31,8 +31,17 @@ describe('screens', () => {
     expect(JSON.parse(sessionStorage.getItem('jihc.session')!).user.role).toBe('student')
   })
 
+  it('selects the separate female tutor demo and opens her assigned roster', async () => {
+    renderScreen(<LoginPage />, { path: '/login' })
+    await userEvent.click(screen.getByRole('button', { name: 'Девушки' }))
+    await userEvent.click(screen.getByRole('button', { name: /Тьютор · Девушки/ }))
+    expect(await screen.findByText('route: other', {}, WAIT)).toBeInTheDocument()
+    const { user } = JSON.parse(sessionStorage.getItem('jihc.session')!)
+    expect(user).toMatchObject({ role: 'tutor', gender: 'female', id: 'u-tu-ahm' })
+  })
+
   it('a tutor accepts an invitation to a joint event', async () => {
-    signInDemo('teacher')
+    signInDemo('tutor')
     renderScreen(<InvitationsCard />)
     const row = (await screen.findByText('2D-1 приглашает 1F-2', {}, WAIT)).closest('li')!
     expect(within(row).getByText(/Знакомство первокурсников/)).toBeInTheDocument()
@@ -41,8 +50,8 @@ describe('screens', () => {
     expect(await spacesService.getInvitations()).toHaveLength(0)
   })
 
-  it('the tutor desk shows only the groups the teacher tutors', async () => {
-    signInDemo('teacher')
+  it('the tutor desk shows only assigned groups', async () => {
+    signInDemo('tutor')
     renderScreen(<TutorPage />)
     expect((await screen.findAllByText('1F-2', {}, WAIT)).length).toBeGreaterThan(0)
     expect(screen.getAllByText('3F-2').length).toBeGreaterThan(0)

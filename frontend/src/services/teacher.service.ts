@@ -3,13 +3,10 @@ import type { AttendanceMarkRequest, Group, JournalData, Student, Subject } from
 import { api } from './api/client'
 import { USE_MOCKS } from './config'
 import { groups, studentsByGroup, subjects } from '@/mocks/data'
-import { sessionUser } from '@/mocks/mockSession'
 import { addDays, round1, sleep, toISODate } from '@/utils'
 
 export interface TeacherService {
   getMyGroups(): Promise<Group[]>
-  /** groups whose evenings this teacher looks after as their tutor (not the curator) */
-  getTutorGroups(): Promise<Group[]>
   getMySubjects(): Promise<Subject[]>
   getGroupStudents(groupId: string): Promise<Student[]>
   getJournal(groupId: string, subjectId: string): Promise<JournalData>
@@ -18,7 +15,6 @@ export interface TeacherService {
 
 const httpTeacher: TeacherService = {
   getMyGroups: () => api.get('/teacher/groups'),
-  getTutorGroups: () => api.get('/teacher/tutor-groups'),
   getMySubjects: () => api.get('/teacher/subjects'),
   getGroupStudents: (groupId) => api.get(`/groups/${groupId}/students`),
   getJournal: (groupId, subjectId) => api.get('/teacher/journal', { groupId, subjectId }),
@@ -30,11 +26,7 @@ const mockTeacher: TeacherService = {
     await sleep(300)
     return groups
   },
-  async getTutorGroups() {
-    await sleep(250)
-    const id = sessionUser()?.id
-    return groups.filter((g) => g.tutorId === id)
-  },
+
   async getMySubjects() {
     await sleep(250)
     return subjects

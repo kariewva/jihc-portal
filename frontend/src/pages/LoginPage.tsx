@@ -130,7 +130,7 @@ export default function LoginPage() {
             <span className="h-px flex-1 bg-line" />
           </div>
 
-          <DemoAccess highlight={params.get('demo') === '1'} onPick={async (r) => go(await demoLogin(r))} />
+          <DemoAccess highlight={params.get('demo') === '1'} onPick={async (r, gender) => go(await demoLogin(r, gender))} />
           <p className="mt-3 text-center text-[12px] text-faint">{t.auth.demoHint}</p>
         </motion.div>
       </main>

@@ -15,7 +15,7 @@ import type {
 } from '@/types'
 import { addDays, startOfWeek, toISODate } from '@/utils'
 
-export const demoUsers: Record<'student' | 'teacher' | 'admin', User> = {
+export const demoUsers: Record<'tutor' | 'student' | 'teacher' | 'admin', User> = {
   student: {
     id: 'u-st-001',
     role: 'student',
@@ -25,6 +25,10 @@ export const demoUsers: Record<'student' | 'teacher' | 'admin', User> = {
     groupId: 'g-p221',
     groupName: '3F-1',
     gender: 'female',
+  },
+  tutor: {
+    id: 'u-tu-ali', role: 'tutor', firstName: 'Руслан', lastName: 'Алиев',
+    email: 'tutor@demo.jihc.kz', gender: 'male',
   },
   teacher: {
     id: 'u-tc-001',
@@ -48,11 +52,21 @@ export const demoUsers: Record<'student' | 'teacher' | 'admin', User> = {
   },
 }
 
+export const femaleTutor: User = {
+  id: 'u-tu-ahm', role: 'tutor', firstName: 'Алия', lastName: 'Ахметова',
+  email: 'tutor.f@demo.jihc.kz', gender: 'female',
+}
+
+const ali = { id: 'u-tu-ali', name: 'Алиев Р.' }
+const ahm = { id: 'u-tu-ahm', name: 'Ахметова А.' }
+const nur = { id: 'u-tu-nur', name: 'Нурланова Г.' }
+const bek = { id: 'u-tu-bek', name: 'Беков Д.' }
+
 export const groups: Group[] = [
-  { id: 'g-p221', name: '3F-1', course: 3, specialty: 'Информационные технологии', studentsCount: 24, curator: 'Жумабеков Е.С.', tutorId: 'u-tu-ahm', tutor: 'Ахметова А.' },
-  { id: 'g-p222', name: '3F-2', course: 3, specialty: 'Информационные технологии', studentsCount: 22, tutorId: 'u-tc-001', tutor: 'Жумабеков Е.' },
-  { id: 'g-is231', name: '2D-1', course: 2, specialty: 'Учёт и аудит', studentsCount: 25, tutorId: 'u-tu-nur', tutor: 'Нурланова Г.' },
-  { id: 'g-vt241', name: '1F-2', course: 1, specialty: 'Информационные технологии', studentsCount: 26, tutorId: 'u-tc-001', tutor: 'Жумабеков Е.' },
+  { id: 'g-p221', name: '3F-1', course: 3, specialty: 'Информационные технологии', studentsCount: 24, curator: 'Жумабеков Е.С.', tutors: { male: bek, female: ahm }, tutorId: 'u-tu-ahm', tutor: 'Ахметова А.' },
+  { id: 'g-p222', name: '3F-2', course: 3, specialty: 'Информационные технологии', studentsCount: 22, curator: 'Касымова А.Б.', tutors: { male: ali, female: ahm }, tutorId: ali.id, tutor: ali.name },
+  { id: 'g-is231', name: '2D-1', course: 2, specialty: 'Учёт и аудит', studentsCount: 25, curator: 'Омаров Н.Т.', tutors: { male: bek, female: nur }, tutorId: 'u-tu-nur', tutor: 'Нурланова Г.' },
+  { id: 'g-vt241', name: '1F-2', course: 1, specialty: 'Информационные технологии', studentsCount: 26, curator: 'Ли А.В.', tutors: { male: ali, female: nur }, tutorId: ali.id, tutor: ali.name },
 ]
 
 export const subjects: Subject[] = [
@@ -78,15 +92,19 @@ const studentNames = [
   'Гусейнова Лейла', 'Ермеков Диас', 'Жакупова Томирис', 'Ибраев Нурсултан', 'Ким Виктория',
   'Кенжебаев Айбек', 'Мухамедиева Әсел', 'Назарбеков Ерасыл', 'Оразалиева Дана', 'Петров Максим',
   'Рахимжанова Айғаным', 'Сапарова Азхар', 'Серикбаев Тимур', 'Тлеуханова Інжу', 'Утепов Санжар',
-  'Хасенова Мадина', 'Шарипов Руслан', 'Ыдырысова Жанель', 'Юсупов Арман',
+  'Хасенова Мадина', 'Шарипов Руслан', 'Ыдырысова Жанель', 'Юсупов Арман', 'Оспанова Дина', 'Беков Алан',
 ]
+
+const demoGender = (i: number): 'male' | 'female' =>
+  (i < 16 ? i % 2 === 0 : i % 2 === 1) ? 'male' : 'female'
 
 export const studentsByGroup: Record<string, Student[]> = Object.fromEntries(
   groups.map((g, gi) => [
     g.id,
     studentNames.slice(0, g.studentsCount).map((name, i) => ({
       id: `${g.id}-st-${i + 1}`,
-      fullName: gi === 0 ? name : rotateName(name, gi),
+      fullName: gi === 0 ? name : rotateName(name, gi, demoGender(i)),
+      gender: demoGender(i),
       groupId: g.id,
       email: `student${gi}${i + 1}@demo.jihc.kz`,
       average: Math.min(100, [66, 60, 70, 63][gi % 4] + ((i * 37 + gi * 11) % 34)),
@@ -95,9 +113,9 @@ export const studentsByGroup: Record<string, Student[]> = Object.fromEntries(
   ]),
 )
 
-function rotateName(name: string, shift: number) {
+function rotateName(name: string, shift: number, gender: 'male' | 'female') {
   const [last, first] = name.split(' ')
-  const firsts = studentNames.map((n) => n.split(' ')[1])
+  const firsts = studentNames.filter((_, i) => demoGender(i) === gender).map((n) => n.split(' ')[1])
   const idx = (firsts.indexOf(first) + shift * 5) % firsts.length
   return `${last} ${firsts[idx]}`
 }

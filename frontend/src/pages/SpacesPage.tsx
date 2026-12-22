@@ -4,7 +4,7 @@ import type { ActivityKind, Booking, Group, GroupBusy, Space } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
 import { useNow } from '@/hooks/useNow'
 import { spacesService, validateBooking, MAX_GROUPS, jointGuest } from '@/services/spaces.service'
-import { teacherService } from '@/services/teacher.service'
+import { tutorService, assignedTo } from '@/services/tutor.service'
 import { adminService } from '@/services/admin.service'
 import { ApiError } from '@/services/api/client'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -43,7 +43,7 @@ export default function SpacesPage() {
   const { user } = useAuth()
   const toast = useToast()
   const now = useNow()
-  const canBook = user?.role === 'teacher' || user?.role === 'admin'
+  const bookingRole = user?.role === 'tutor' || user?.role === 'admin'
 
   const [zone, setZone] = useState<Zone>('all')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(clockNow()))
@@ -84,10 +84,12 @@ export default function SpacesPage() {
   )
   const groups = useAsync<Group[]>(
     () =>
-      user?.role === 'admin' ? adminService.getGroups() : user?.role === 'teacher' ? teacherService.getMyGroups() : Promise.resolve([]),
+      user?.role === 'admin' ? adminService.getGroups() : user?.role === 'tutor' ? tutorService.bookingGroups() : Promise.resolve([]),
     [user?.role],
   )
 
+  const own = (id: string) => user?.role === 'admin' || assignedTo(groups.data?.find(g => g.id === id), user)
+  const canBook = bookingRole && !!groups.data?.some(g => own(g.id))
   const list = (spaces.data ?? []).filter((s) => zone === 'all' || s.zone === zone)
   const byKey = useMemo(() => {
     const m = new Map<string, Booking[]>()
@@ -164,7 +166,7 @@ export default function SpacesPage() {
   }
 
   // the second group of a joint event gets an invitation when its tutor is someone else
-  const guestGroup = draft ? jointGuest(draft.groupIds, user?.id, groups.data ?? []) : undefined
+  const guestGroup = draft ? jointGuest(draft.groupIds, user?.id, groups.data ?? [], open?.gender) : undefined
   const inviteHint = guestGroup ? fmt(t.spaces.inviteHint, { group: guestGroup.name, tutor: guestGroup.tutor ?? '' }) : undefined
 
   const placeLabel = (s: Space) =>
@@ -338,7 +340,7 @@ export default function SpacesPage() {
               <Button variant="ghost" onClick={() => setDraft(null)}>
                 {t.spaces.back}
               </Button>
-              <Button loading={saving} disabled={clashes.blocking.length > 0} onClick={submit} icon={<CalendarPlus className="size-4" />}>
+              <Button loading={saving} disabled={!draft.groupIds.some(own) || clashes.blocking.length > 0} onClick={submit} icon={<CalendarPlus className="size-4" />}>
                 {clashes.warnings.length ? t.spaces.bookAnyway : t.spaces.book}
               </Button>
             </div>
@@ -423,7 +425,7 @@ export default function SpacesPage() {
               <div className="flex flex-wrap gap-2">
                 {(groups.data ?? []).map((g) => {
                   const picked = draft.groupIds.includes(g.id)
-                  const full = !picked && draft.groupIds.length >= MAX_GROUPS
+                  const full = !picked && (draft.groupIds.length >= MAX_GROUPS || (!draft.groupIds.some(own) && !own(g.id)))
                   return (
                     <button
                       key={g.id}

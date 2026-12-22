@@ -1,3 +1,4 @@
+import { assignedTo } from './tutor.service'
 /**
  * Weekly plan of evening activities (after the second etude, until lights-out).
  * A tutor plans each evening of the group: in the etude classroom, or in a space,
@@ -98,10 +99,10 @@ const mockActivities: ActivitiesService = {
   async planActivity(input) {
     await sleep(250)
     const user = me()
-    if (!user || user.role === 'student') {
+    if (!user || (user.role !== 'tutor' && user.role !== 'admin')) {
       throw new ApiError(403, 'FORBIDDEN', msg('Вечера планируют тьюторы', 'Кештерді тьюторлар жоспарлайды', 'Tutors plan the evenings'))
     }
-    if (user.role !== 'admin' && groups.find((g) => g.id === input.groupId)?.tutorId !== user.id) {
+    if (user.role !== 'admin' && !assignedTo(groups.find(g => g.id === input.groupId), user)) {
       throw new ApiError(
         403,
         'FORBIDDEN',
@@ -176,7 +177,7 @@ const mockActivities: ActivitiesService = {
     const i = plan().findIndex((p) => p.id === id)
     if (i < 0) return
     const item = plan()[i]
-    if (user?.role !== 'admin' && item.plannedById !== user?.id) {
+    if (user?.role !== 'admin' && (user?.role !== 'tutor' || item.plannedById !== user.id)) {
       throw new ApiError(
         403,
         'FORBIDDEN',

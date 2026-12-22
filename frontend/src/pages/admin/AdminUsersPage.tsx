@@ -51,6 +51,7 @@ export default function AdminUsersPage() {
             { value: 'all', label: t.common.all },
             { value: 'student', label: t.ui.students },
             { value: 'teacher', label: t.ui.teachers },
+            { value: 'tutor', label: t.auth.roles.tutor[0] },
           ]}
         />
         <div className="flex gap-2">

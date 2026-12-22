@@ -1,3 +1,5 @@
+import { RollCall } from '@/features/tutor/RollCall'
+import { USE_MOCKS } from '@/services/config'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarRange, CalendarX2, DoorOpen, MapPin, Moon, Plus, Sparkles } from 'lucide-react'
 import type { Booking, Group, GroupBusy, PlannedActivity, Space } from '@/types'
@@ -5,7 +7,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useNow } from '@/hooks/useNow'
 import { activitiesService } from '@/services/activities.service'
 import { spacesService } from '@/services/spaces.service'
-import { teacherService } from '@/services/teacher.service'
+import { tutorService } from '@/services/tutor.service'
 import { activityLook } from '@/features/activities/activityLook'
 import { GuestBadge } from '@/features/spaces/SpaceParts'
 import { InvitationsCard } from '@/features/spaces/InvitationsCard'
@@ -29,7 +31,7 @@ interface Desk {
 
 /** Everything the tutor desk needs, in one load: the groups, their plan and timetable for two weeks */
 async function loadDesk(from: string, to: string, today: string, horizon: string): Promise<Desk> {
-  const groups = await teacherService.getTutorGroups()
+  const groups = await tutorService.getTutorGroups()
   const ids = groups.map((g) => g.id)
   const [plans, busy, bookings, spaces] = await Promise.all([
     Promise.all(ids.map((groupId) => activitiesService.getPlan({ groupId, from, to }))),
@@ -89,6 +91,8 @@ export default function TutorPage() {
   return (
     <div className="space-y-5">
       <p className="max-w-2xl text-[14px] text-muted">{t.tutor.intro}</p>
+
+      {USE_MOCKS && user && d && <RollCall groups={d.groups} user={user} today={today} />}
 
       <InvitationsCard spaces={d?.spaces} onAnswered={desk.reload} />
 

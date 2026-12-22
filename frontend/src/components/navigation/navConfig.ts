@@ -51,16 +51,26 @@ export function navFor(role: Role, t: Dictionary): { main: NavItem[]; secondary:
       secondary,
     }
   }
+  if (role === 'tutor') {
+    return {
+      main: [
+        { to: '/app/tutor', label: t.nav.tutor, icon: HeartHandshake },
+        { section: 'campus', to: '/app/activities', label: t.nav.activities, icon: Sparkles },
+        { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
+        { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
+        { to: '/app/life', label: t.nav.life, icon: Camera },
+      ],
+      secondary,
+    }
+  }
   if (role === 'teacher') {
     return {
       main: [
         { to: '/app/teacher', label: t.nav.dashboard, icon: LayoutDashboard },
-        { section: 'teach', to: '/app/tutor', label: t.nav.tutor, icon: HeartHandshake },
-        { to: '/app/schedule', label: t.nav.schedule, icon: CalendarDays },
+        { section: 'teach', to: '/app/schedule', label: t.nav.schedule, icon: CalendarDays },
         { to: '/app/teacher/journal', label: t.nav.journal, icon: BookOpenCheck },
         { to: '/app/teacher/attendance', label: t.nav.attendance, icon: ClipboardCheck },
         { to: '/app/teacher/grade-sync', label: t.nav.gradeSync, icon: RefreshCcw, badge: t.common.demo },
-        { section: 'campus', to: '/app/activities', label: t.nav.activities, icon: Sparkles },
         { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
         { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
         { to: '/app/life', label: t.nav.life, icon: Camera },

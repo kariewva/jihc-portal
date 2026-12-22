@@ -10,7 +10,7 @@ interface AuthValue {
   session: Session | null
   user: User | null
   login: (req: LoginRequest) => Promise<Session>
-  demoLogin: (role: Role) => Promise<Session>
+  demoLogin: (role: Role, gender?: User['gender']) => Promise<Session>
   logout: () => Promise<void>
 }
 
@@ -45,8 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return s
   }, [])
 
-  const demoLogin = useCallback(async (role: Role) => {
-    const s = await authService.demoLogin(role)
+  const demoLogin = useCallback(async (role: Role, gender?: User['gender']) => {
+    const s = await authService.demoLogin(role, gender)
     enableDemoClock()
     persist(s, false)
     setSession(s)
@@ -78,6 +78,7 @@ export function useAuth() {
 
 export const homeFor: Record<Role, string> = {
   student: '/app/student',
+  tutor: '/app/tutor',
   teacher: '/app/teacher',
   admin: '/app/admin',
 }

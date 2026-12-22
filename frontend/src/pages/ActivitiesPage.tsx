@@ -6,7 +6,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useNow } from '@/hooks/useNow'
 import { activitiesService, EVENING_START } from '@/services/activities.service'
 import { spacesService, validateBooking } from '@/services/spaces.service'
-import { teacherService } from '@/services/teacher.service'
+import { tutorService } from '@/services/tutor.service'
 import { adminService } from '@/services/admin.service'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { bookingTimes } from '@/features/spaces/bookingTime'
@@ -42,7 +42,7 @@ export default function ActivitiesPage() {
   const { user } = useAuth()
   const toast = useToast()
   const now = useNow()
-  const canPlan = user?.role === 'teacher' || user?.role === 'admin'
+  const canPlan = user?.role === 'tutor' || user?.role === 'admin'
   const today = toISODate(now)
 
   const [weekStart, setWeekStart] = useState(() => startOfWeek(clockNow()))
@@ -58,8 +58,8 @@ export default function ActivitiesPage() {
     () =>
       user?.role === 'admin'
         ? adminService.getGroups()
-        : user?.role === 'teacher'
-          ? teacherService.getTutorGroups()
+        : user?.role === 'tutor'
+          ? tutorService.getTutorGroups()
           : Promise.resolve(user?.groupId ? [{ id: user.groupId, name: user.groupName ?? user.groupId } as Group] : []),
     [user?.role, user?.groupId],
   )

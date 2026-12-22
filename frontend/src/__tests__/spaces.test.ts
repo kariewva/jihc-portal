@@ -83,11 +83,16 @@ describe('booking service (mock)', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('a curator books a free slot, the same slot then conflicts', async () => {
-    signIn(as('teacher', 'male'))
+  it('a tutor books an assigned group, the same slot then conflicts', async () => {
+    signIn(as('tutor', 'male'))
     const input = { spaceId: 'sp-b-study', date: DAY, start: '19:00', end: '20:00', groupIds: ['g-p221'], activity: 'study' as const }
+    await expect(run(spacesService.createBooking(input))).rejects.toMatchObject({ status: 403 })
+    signIn(as('teacher', 'male'))
+    await expect(run(spacesService.createBooking(input))).rejects.toMatchObject({ status: 403 })
+    signIn(as('tutor', 'male'))
+    input.groupIds = ['g-p222']
     const b = await run(spacesService.createBooking(input))
-    expect(b).toMatchObject({ groupNames: ['3F-1'], bookedById: demoUsers.teacher.id })
+    expect(b).toMatchObject({ groupNames: ['3F-2'], bookedById: demoUsers.tutor.id })
     await expect(run(spacesService.createBooking({ ...input, start: '19:30', end: '20:30' }))).rejects.toMatchObject({ status: 409 })
   })
 
@@ -110,7 +115,7 @@ describe('booking service (mock)', () => {
   })
 
   it('cannot book a room of the other dormitory even by id', async () => {
-    signIn(as('teacher', 'male'))
+    signIn(as('tutor', 'male'))
     await expect(
       run(
         spacesService.createBooking({
@@ -126,9 +131,9 @@ describe('booking service (mock)', () => {
   })
 
   it('only the author or the administration cancels a booking', async () => {
-    signIn(as('teacher', 'male'))
+    signIn(as('tutor', 'male'))
     const week = await run(spacesService.getBookings({ from: '2026-12-14', to: '2026-12-20' }))
-    const others = week.find((b) => b.bookedById !== demoUsers.teacher.id)!
+    const others = week.find((b) => b.bookedById !== demoUsers.tutor.id)!
     await expect(run(spacesService.cancelBooking(others.id))).rejects.toMatchObject({ status: 403 })
     signIn(as('admin', 'female'))
     await run(spacesService.cancelBooking(others.id))

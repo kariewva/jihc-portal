@@ -12,7 +12,7 @@ describe('demo auth (mock service)', () => {
     expect(USE_MOCKS).toBe(true)
   })
 
-  it.each(['student', 'teacher', 'admin'] as const)('demo login as %s gives a demo session for that role', async (role) => {
+  it.each(['student', 'teacher', 'tutor', 'admin'] as const)('demo login as %s gives a demo session for that role', async (role) => {
     const p = authService.demoLogin(role)
     await vi.runAllTimersAsync()
     const s = await p

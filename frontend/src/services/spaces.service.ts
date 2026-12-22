@@ -1,3 +1,4 @@
+import { assignedTo } from './tutor.service'
 /**
  * Spaces catalogue and room bookings.
  * Who sees which dormitory is decided by the backend from the signed-in user;
@@ -83,19 +84,23 @@ const mockSpaces: SpacesService = {
   async createBooking(input) {
     await sleep(350)
     const user = me()
-    if (!user || user.role === 'student') {
+    if (!user || (user.role !== 'tutor' && user.role !== 'admin')) {
       throw new ApiError(
         403,
         'FORBIDDEN',
         msg(
-          'Бронировать могут преподаватели, тьюторы и администрация',
-          'Брондауды оқытушылар, тьюторлар және әкімшілік жасай алады',
-          'Only teachers, tutors and administration can book',
+          'Бронировать могут тьюторы и администрация',
+          'Брондауды тьюторлар және әкімшілік жасай алады',
+          'Only tutors and administration can book',
         ),
       )
     }
     const space = visibleSpaces(spaces, user).find((s) => s.id === input.spaceId)
     if (!space) throw new ApiError(404, 'NOT_FOUND', msg('Помещение не найдено', 'Орын табылмады', 'Space not found'))
+    if (user.role === 'tutor' && (!input.groupIds.some(id => assignedTo(groups.find(g => g.id === id), user)) ||
+        input.groupIds.some(id => !groups.some(g => g.id === id)))) {
+      throw new ApiError(403, 'FORBIDDEN', msg('Выберите свою группу', 'Өз тобыңызды таңдаңыз', 'Choose your assigned group'))
+    }
     const problem = validateBooking(input)
     if (problem) throw new ApiError(422, 'VALIDATION_ERROR', problem)
     const clash = bookings().find((b) => b.spaceId === input.spaceId && b.date === input.date && overlaps(b, input))
@@ -124,9 +129,9 @@ const mockSpaces: SpacesService = {
       )
     }
     // the second group of a joint event confirms it, unless the booker is its tutor too
-    const guestGroup = jointGuest(input.groupIds, user.id, groups)
+    const guestGroup = jointGuest(input.groupIds, user.id, groups, space.gender)
     const guest = guestGroup
-      ? { groupId: guestGroup.id, groupName: guestGroup.name, tutor: guestGroup.tutor ?? '', status: 'pending' as const }
+      ? { tutorId: guestGroup.tutorId, groupId: guestGroup.id, groupName: guestGroup.name, tutor: guestGroup.tutor ?? '', status: 'pending' as const }
       : undefined
     // the invited group goes second, so the host is named first
     const groupIds = guestGroup ? [...input.groupIds.filter((id) => id !== guestGroup.id), guestGroup.id] : input.groupIds
@@ -148,7 +153,7 @@ const mockSpaces: SpacesService = {
     const user = me()
     const i = bookings().findIndex((b) => b.id === id)
     if (i < 0) return
-    if (user?.role !== 'admin' && bookings()[i].bookedById !== user?.id) {
+    if (user?.role !== 'admin' && (user?.role !== 'tutor' || bookings()[i].bookedById !== user.id)) {
       throw new ApiError(
         403,
         'FORBIDDEN',
@@ -162,9 +167,8 @@ const mockSpaces: SpacesService = {
     await sleep(200)
     const user = me()
     const today = toISODate(clockNow())
-    const mine = new Set(groups.filter((g) => g.tutorId === user?.id).map((g) => g.id))
     return bookings().filter(
-      (b) => b.guest?.status === 'pending' && b.date >= today && (user?.role === 'admin' || mine.has(b.guest.groupId)),
+      (b) => b.guest?.status === 'pending' && b.date >= today && (user?.role === 'admin' || (user?.role === 'tutor' && invitationOwner(b) === user.id)),
     )
   },
   async respondInvitation(id, accept) {
@@ -174,8 +178,8 @@ const mockSpaces: SpacesService = {
     if (!b?.guest || b.guest.status !== 'pending') {
       throw new ApiError(404, 'NOT_FOUND', msg('Приглашение не найдено', 'Шақыру табылмады', 'Invitation not found'))
     }
-    const tutorId = groups.find((g) => g.id === b.guest!.groupId)?.tutorId
-    if (user?.role !== 'admin' && tutorId !== user?.id) {
+    const tutorId = invitationOwner(b)
+    if (user?.role !== 'admin' && (user?.role !== 'tutor' || tutorId !== user.id)) {
       throw new ApiError(
         403,
         'FORBIDDEN',
@@ -216,17 +220,16 @@ const ACTIVITY_NAMES = { ru: appRu.spaces.activities, kz: appKz.spaces.activitie
  */
 export function mockBookingNotices(): AppNotification[] {
   const user = me()
-  if (!user || user.role === 'student') return []
+  if (!user || (user.role !== 'tutor' && user.role !== 'admin')) return []
   const locale = currentLocale()
   const what = (b: Booking) =>
     `${ACTIVITY_NAMES[locale][b.activity]}, ${formatDate(b.date, locale, { weekday: 'short', day: 'numeric', month: 'short' })}, ${b.start}–${b.end}`
   // the invited group's tutor answers on the tutor page; the administration has no such page, so it is not notified
-  const mine = (groupId: string) => groups.find((g) => g.id === groupId)?.tutorId === user.id
   const today = toISODate(clockNow())
   const out: AppNotification[] = []
   for (const b of bookings()) {
     // the same invitations the tutor page lists: still waiting and not in the past
-    if (b.guest?.status === 'pending' && b.date >= today && mine(b.guest.groupId)) {
+    if (b.guest?.status === 'pending' && b.date >= today && invitationOwner(b) === user.id) {
       out.push({
         id: `inv-${b.id}`,
         kind: 'invitation',
@@ -261,11 +264,17 @@ export function mockBookingNotices(): AppNotification[] {
  * The group of a joint event whose tutor has to confirm it: the one the booker does not tutor,
  * whichever order the groups were picked in. None when the booker tutors both.
  */
-export function jointGuest(groupIds: string[], userId: string | undefined, all: Group[]): Group | undefined {
+export function jointGuest(groupIds: string[], userId: string | undefined, all: Group[], gender?: Gender): Group | undefined {
   if (groupIds.length < 2) return undefined
-  const foreign = groupIds.filter((id) => all.find((g) => g.id === id)?.tutorId !== userId)
+  const foreign = groupIds.filter((id) => !assignedTo(all.find(g => g.id === id), { id: userId, role: 'tutor' }))
   if (!foreign.length) return undefined
-  return all.find((g) => g.id === (foreign.length === 1 ? foreign[0] : groupIds[1]))
+  const guest = all.find(g => g.id === (foreign.length === 1 ? foreign[0] : groupIds[1]))
+  const contact = gender && guest?.tutors?.[gender]
+  return guest && contact ? { ...guest, tutorId: contact.id, tutor: contact.name } : guest
+}
+
+function invitationOwner(b: Booking) {
+  return b.guest?.tutorId ?? groups.find(g => g.id === b.guest?.groupId)?.tutorId
 }
 
 /** mock only: a group got a new name in the new academic year */

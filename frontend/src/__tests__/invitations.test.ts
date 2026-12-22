@@ -27,7 +27,7 @@ async function run<T>(p: Promise<T>) {
   return r.v
 }
 
-// Wednesday 16 Dec 2026, noon; the demo teacher is the tutor of 3F-2 and 1F-2
+// Wednesday 16 Dec 2026, noon; the demo tutor is the tutor of 3F-2 and 1F-2
 const DAY = '2026-12-19'
 const joint = (groupIds: string[]) => ({
   spaceId: 'sp-mangal',
@@ -50,7 +50,7 @@ describe('joint events', () => {
   afterEach(() => vi.useRealTimers())
 
   it('inviting another tutor’s group waits for an answer; two own groups do not', async () => {
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const invited = await run(spacesService.createBooking(joint(['g-p222', 'g-is231'])))
     expect(invited.guest).toMatchObject({ groupName: '2D-1', tutor: 'Нурланова Г.', status: 'pending' })
     const own = await run(
@@ -66,9 +66,9 @@ describe('joint events', () => {
   })
 
   it('the invited tutor sees the invitation and accepts it', async () => {
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const b = await run(spacesService.createBooking(joint(['g-p222', 'g-is231'])))
-    signIn('teacher', 'female', 'u-tu-nur')
+    signIn('tutor', 'female', 'u-tu-nur')
     expect((await run(spacesService.getInvitations())).map((x) => x.id)).toContain(b.id)
     const r = await run(spacesService.respondInvitation(b.id, true))
     expect(r.guest?.status).toBe('accepted')
@@ -77,9 +77,9 @@ describe('joint events', () => {
   })
 
   it('declining takes the group out of the booking and frees its time', async () => {
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const b = await run(spacesService.createBooking(joint(['g-p222', 'g-is231'])))
-    signIn('teacher', 'female', 'u-tu-nur')
+    signIn('tutor', 'female', 'u-tu-nur')
     const r = await run(spacesService.respondInvitation(b.id, false))
     expect(r.groupIds).toEqual(['g-p222'])
     const busy = await run(spacesService.getGroupBusy({ groupIds: ['g-is231'], from: DAY, to: DAY }))
@@ -87,9 +87,9 @@ describe('joint events', () => {
   })
 
   it('only the invited group’s tutor (or administration) answers', async () => {
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const b = await run(spacesService.createBooking(joint(['g-p222', 'g-is231'])))
-    // the demo teacher is not the tutor of 2D-1
+    // the demo tutor is not the tutor of 2D-1
     await expect(run(spacesService.respondInvitation(b.id, true))).rejects.toMatchObject({ status: 403 })
     signIn('student', 'female')
     await expect(run(spacesService.respondInvitation(b.id, true))).rejects.toMatchObject({ status: 403 })
@@ -97,29 +97,29 @@ describe('joint events', () => {
     expect((await run(spacesService.respondInvitation(b.id, true))).guest?.status).toBe('accepted')
   })
 
-  it('the demo teacher has an invitation waiting from the start', async () => {
-    signIn('teacher', 'male')
+  it('the demo tutor has an invitation waiting from the start', async () => {
+    signIn('tutor', 'male')
     const list = await run(spacesService.getInvitations())
     expect(list.some((x) => x.guest?.groupName === '1F-2')).toBe(true)
   })
 
   it('the other tutor is asked whichever group was picked first', async () => {
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const b = await run(spacesService.createBooking(joint(['g-is231', 'g-p222'])))
     expect(b.guest).toMatchObject({ groupName: '2D-1', status: 'pending' })
     expect(b.groupNames).toEqual(['3F-2', '2D-1'])
   })
 
   it('the invited tutor is notified, and the inviter hears the answer', async () => {
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const b = await run(spacesService.createBooking(joint(['g-p222', 'g-is231'])))
-    signIn('teacher', 'female', 'u-tu-nur')
+    signIn('tutor', 'female', 'u-tu-nur')
     const invite = (await run(contentService.getNotifications())).find((n) => n.id === `inv-${b.id}`)
     expect(invite).toMatchObject({ kind: 'invitation', link: '/app/tutor', read: false })
     expect(invite?.text).toContain('3F-2 приглашает 2D-1')
     await run(spacesService.respondInvitation(b.id, false))
     expect((await run(contentService.getNotifications())).some((n) => n.id === `inv-${b.id}`)).toBe(false)
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const answer = (await run(contentService.getNotifications())).find((n) => n.id === `ans-${b.id}`)
     expect(answer).toMatchObject({ title: '2D-1 отказались', link: '/app/spaces' })
     await run(contentService.markNotificationsRead())
@@ -129,13 +129,13 @@ describe('joint events', () => {
   it('the administration gets no invitation notices, and past invitations leave the bell', async () => {
     signIn('admin', 'female')
     expect((await run(contentService.getNotifications())).some((n) => n.kind === 'invitation')).toBe(false)
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     vi.setSystemTime(new Date(2027, 0, 20, 12, 0))
     expect((await run(contentService.getNotifications())).some((n) => n.id === 'inv-bk-14')).toBe(false)
   })
 
   it('students get no invitation notices; staff do not get a student’s grade notices', async () => {
-    signIn('teacher', 'male')
+    signIn('tutor', 'male')
     const teacher = await run(contentService.getNotifications())
     expect(teacher.some((n) => n.id === 'inv-bk-14')).toBe(true)
     expect(teacher.every((n) => n.kind === 'invitation')).toBe(true)

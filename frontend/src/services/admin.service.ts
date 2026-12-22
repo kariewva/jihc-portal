@@ -2,7 +2,7 @@ import { localizeDemo, withDemoLanguage } from '@/mocks/demoI18n'
 import type { AdminOverview, AdminUserRow, Group, Role, Subject } from '@/types'
 import { api } from './api/client'
 import { USE_MOCKS } from './config'
-import { groups, studentsByGroup, studentSubjects, subjects } from '@/mocks/data'
+import { demoUsers, femaleTutor, groups, studentsByGroup, studentSubjects, subjects } from '@/mocks/data'
 import { addDays, sleep, startOfWeek, toISODate } from '@/utils'
 
 export interface AdminService {
@@ -39,6 +39,11 @@ const teachers: AdminUserRow[] = [
   role: 'teacher',
   status: i === 7 ? 'invited' : 'active',
   lastSeen: new Date(Date.now() - i * 5400000).toISOString(),
+}))
+
+const tutors: AdminUserRow[] = [demoUsers.tutor, femaleTutor].map(u => ({
+  id: u.id, fullName: u.lastName + ' ' + u.firstName, role: 'tutor', email: u.email, status: 'active',
+  group: groups.filter(g => g.tutors?.[u.gender!].id === u.id).map(g => g.name).join(', '),
 }))
 
 const allStudents: AdminUserRow[] = Object.values(studentsByGroup)
@@ -83,7 +88,7 @@ const mockAdmin: AdminService = {
     await sleep(350)
     const s = search?.trim().toLowerCase()
     // search what the user reads: names in the current language
-    return localizeDemo([...teachers, ...allStudents])
+    return localizeDemo([...teachers, ...tutors, ...allStudents])
       .filter((u) => role === 'all' || u.role === role)
       .filter((u) => !s || u.fullName.toLowerCase().includes(s) || u.email.includes(s))
   },

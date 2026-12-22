@@ -150,8 +150,8 @@ const DICT: Record<string, Pair> = {
   'Подготовка к контрольной по алгоритмам': ['Алгоритмдер бойынша бақылау жұмысына дайындық', 'Getting ready for the algorithms test'],
   'Снэки берём с собой': ['Снектерді өзімізбен аламыз', 'Bring your own snacks'],
   // JIHC Life
-  'Red Flag · КТК': ['КТК · Red Flag', 'Red Flag · KTK'],
-  'Команда Red Flag на афише группы A. Игру назначили на 24 ноября.': ['А тобының афишасында Red Flag командасы. Ойын 24 қарашаға жоспарланған.', 'Red Flag features on the Group A poster for the November 24 game.'],
+  'КТК: пять команд группы A': ['КТК: А тобының бес командасы', 'KTK: the five teams of Group A'],
+  'Red Flag, Cachback, Madagascar, Kharizma v Kredit и 6 Qaraqshy снялись для афиши. Их игру назначили на 24 ноября, 19:30.': ['Red Flag, Cachback, Madagascar, Kharizma v Kredit және 6 Qaraqshy афишаға түсті. Олардың ойыны 24 қараша, сағат 19:30-ға белгіленді.', 'Red Flag, Cachback, Madagascar, Kharizma v Kredit and 6 Qaraqshy posed for the poster. Their game was set for November 24 at 19:30.'],
   'КТК открывает сезон': ['КТК маусымашары', 'KTK season opener'],
   'В фотоальбоме JIHC Life — команды первой игры сезона. За кого болеешь?': ['JIHC Life фотоальбомында маусымның алғашқы ойынына қатысатын командалар бар. Кімге жанкүйерсің?', 'Meet the teams in the JIHC Life photo album for the season opener. Who are you rooting for?'],
   'На 27 сентября ReadX запланировал встречу на аллее Жастар в Таразе. В программе две сессии чтения на свежем воздухе и перерыв для знакомства.': ['ReadX 27 қыркүйекте Тараздағы Жастар аллеясында кездесу өткізуді жоспарлады. Бағдарламада ашық аспан астында екі рет кітап оқу және танысуға арналған үзіліс бар.', 'ReadX scheduled two outdoor reading sessions with a break to meet fellow readers on September 27 at Zhastar Alley in Taraz.'],

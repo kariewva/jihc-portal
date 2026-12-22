@@ -20,7 +20,7 @@ export function Modal({
   description?: ReactNode
   children: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
 }) {
   const { t } = useI18n()
   const heading = useId()
@@ -79,7 +79,7 @@ export function Modal({
             aria-modal="true"
             className={cn(
               'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[22px] bg-surface shadow-pop sm:rounded-[22px]',
-              { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl' }[size],
+              { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size],
             )}
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

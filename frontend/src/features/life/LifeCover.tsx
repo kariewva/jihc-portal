@@ -16,12 +16,14 @@ const covers: Record<Topic, [string, LucideIcon, string]> = {
   events: ['1511578314322-379afb476865', Users, 'from-blue-900 to-violet-500'],
 }
 
-export function LifeCover({ topic, photo, className, featured = false, small = false }: {
+export function LifeCover({ topic, photo, className, featured = false, small = false, whole = false }: {
   topic: Topic; photo?: string; className: string; featured?: boolean; small?: boolean
+  /** show the college's own photo uncropped over its blurred copy */
+  whole?: boolean
 }) {
   const [id, Icon, color] = covers[topic]
   const src = photo || 'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=' + (small ? 320 : featured ? 1280 : 800) + '&q=80'
-  const poster = photo?.startsWith('/life/')
+  const poster = whole && !!photo
   const [failed, setFailed] = useState('')
   return <div aria-hidden className={cn('relative grid place-items-center overflow-hidden bg-gradient-to-br', color, className)}>
     <Icon className="size-1/3 text-white/70" strokeWidth={1.3} />

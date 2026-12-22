@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Check, Download, MapPin, Users, ExternalLink } from 'lucide-react'
+import { CalendarDays, Check, Download, Users, ExternalLink } from 'lucide-react'
 import type { CollegeEvent, User } from '@/types'
 import { useI18n } from '@/locales'
 import { useAsync } from '@/hooks/useAsync'
@@ -38,6 +38,7 @@ export function LifeAgenda({ student }: { student: User }) {
   }, [])
   const list = (events.data ?? []).filter(e => Date.parse(e.date + 'T' + e.time + ':00+05:00') > Date.now())
   const sorted = agenda(list, list.map(e => e.id))
+  const days = [...new Set(sorted.map(e => e.date))]
   const joined = (e: CollegeEvent) => !!bookings[e.id]?.includes(student.id)
   const personal = sorted.filter(joined)
   const date = (e: CollegeEvent) => formatDate(e.date, locale, { day: 'numeric', month: 'short' })
@@ -59,25 +60,27 @@ export function LifeAgenda({ student }: { student: User }) {
   return <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
     <Card className="min-w-0 p-4 sm:p-6">
       <h2 className="text-lg font-semibold">{title}</h2>
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
-        {['', ...new Set(sorted.map(e => e.date))].map(d =>
+      {/* a short list needs no date filter */}
+      {days.length > 6 && <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
+        {['', ...days].map(d =>
           <button type="button" key={d} aria-pressed={day === d} onClick={() => setDay(d)}
             className={cn('shrink-0 rounded-xl px-3 py-2 text-sm font-medium', day === d ? 'bg-primary text-white' : 'bg-ice text-deep')}>
             {d ? date(sorted.find(e => e.date === d)!) : all}
           </button>)}
-      </div>
+      </div>}
       {!sorted.length && <p className="py-4 text-muted">{none}</p>}
       <ul className="divide-y divide-line-soft">
         {sorted.filter(e => !day || day === e.date).map(e => {
           const { capacity, occupied, left } = seats(e.id, bookings)
           const booked = joined(e)
           return <li key={e.id} className="flex flex-wrap items-center gap-4 py-5">
-            <div className="w-20 rounded-xl bg-ice py-3 text-center text-sm font-semibold text-deep">
-              {date(e)}<div className="mt-1 text-xs">{e.time}</div>
+            <div className="w-20 shrink-0">
+              <span className="tabular block text-[40px] leading-none font-semibold tracking-[-0.04em]">{Number(e.date.slice(8))}</span>
+              <span className="mt-1.5 block text-[13px] text-muted">{formatDate(e.date, locale, { day: 'numeric', month: 'short' }).replace(/\d+\s*/, '')} · {formatDate(e.date, locale, { weekday: 'short' })}</span>
             </div>
             <div className="min-w-[150px] flex-1">
-              <h3 className="font-semibold">{e.title}</h3>
-              <p className="mt-1 flex items-center gap-1 text-sm text-muted"><MapPin className="size-4" />{e.place}</p>
+              <h3 className="text-[17px] leading-snug font-semibold tracking-[-0.015em]">{e.title}</h3>
+              <p className="mt-1 text-sm text-muted">{e.time} · {e.place}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
                 <Users className="size-4" />{taken} {occupied}/{capacity}
                 <span className={cn('font-medium', left ? 'text-primary' : 'text-error')}>{left ? free + ' · ' + left : full}</span>

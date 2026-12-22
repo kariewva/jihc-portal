@@ -26,8 +26,8 @@ export function seedLife(): LifePost[] {
     {
       id: 'lp-1',
       gallery: [2, 3, 4, 5].map(i => '/life/red-' + i + '.jpg'),
-      title: 'Red Flag · КТК',
-      text: 'Команда Red Flag на афише группы A. Игру назначили на 24 ноября.',
+      title: 'КТК: пять команд группы A',
+      text: 'Red Flag, Cachback, Madagascar, Kharizma v Kredit и 6 Qaraqshy снялись для афиши. Их игру назначили на 24 ноября, 19:30.',
       category: 'culture',
       publishedAt: '2026-11-19T12:00:00+05:00',
       author: '@jihc.life',

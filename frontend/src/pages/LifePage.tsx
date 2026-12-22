@@ -1,34 +1,24 @@
-import { PostMedia } from '@/features/life/PostMedia'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ArrowDown, Camera, ExternalLink, Plus } from 'lucide-react'
+import type { LifeCategory } from '@/types'
 import { LifeAgenda } from '@/features/life/LifeAgenda'
-import { BookOpen, Medal, Users, Camera, ExternalLink, Home, Music, Plus, Trash2, Trophy, CalendarHeart, type LucideIcon } from 'lucide-react'
-import type { LifeCategory, LifePost } from '@/types'
+import { LifeChronicle } from '@/features/life/LifeChronicle'
+import { LifeHero } from '@/features/life/LifeHero'
+import { StoryViewer, type OpenStory } from '@/features/life/StoryViewer'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, isInstagramLink, lifeService } from '@/services/life.service'
 import { USE_MOCKS } from '@/services/config'
-import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, Select, Textarea } from '@/components/ui/Input'
-import { Tabs } from '@/components/ui/Tabs'
 import { Modal } from '@/components/ui/Modal'
-import { EmptyState, SkeletonRows } from '@/components/ui/Feedback'
+import { EmptyState, ErrorState } from '@/components/ui/Feedback'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/locales'
 import { cn, fmt } from '@/utils'
 
 type Cat = LifeCategory | 'all'
 const CATEGORIES: LifeCategory[] = ['achievement', 'council', 'events', 'sport', 'culture', 'study', 'dorm']
-
-const look: Record<LifeCategory, LucideIcon> = {
-  achievement: Medal,
-  council: Users,
-  events: CalendarHeart,
-  sport: Trophy,
-  culture: Music,
-  study: BookOpen,
-  dorm: Home,
-}
 
 const empty = { cover: '', title: '', text: '', category: 'events' as LifeCategory, instagramUrl: '' }
 
@@ -136,139 +126,120 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
   )
 }
 
-function PostCard({ p, canEdit, onDeleted, featured }: { featured: boolean; p: LifePost; canEdit: boolean; onDeleted: () => void }) {
-  const { t, locale } = useI18n()
-  const toast = useToast()
-  const [asking, setAsking] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const date = new Intl.DateTimeFormat(locale === 'kz' ? 'kk' : locale, {
-    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Almaty',
-  }).format(new Date(p.publishedAt))
-
-  const remove = async () => {
-    setBusy(true)
-    try {
-      await lifeService.deletePost(p.id)
-      toast({ kind: 'info', title: t.life.deleted, text: p.title })
-      onDeleted()
-    } catch (e) {
-      toast({ kind: 'error', title: e instanceof Error ? e.message : String(e) })
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Card className="flex min-w-0 flex-col overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ice text-sm font-bold text-deep">
-          {p.author.replace('@','').slice(0,2).toUpperCase()}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{p.author}</p>
-          <time className="text-xs text-muted" dateTime={p.publishedAt}>{date}</time>
-        </div>
-        <span className="rounded-lg bg-ice px-2 py-1 text-xs font-medium text-deep">{t.life.categories[p.category]}</span>
-      </div>
-      <PostMedia post={p} featured={featured} />
-      <div className="flex flex-1 flex-col gap-2 p-4">
-      <h3 className="text-base font-semibold">{p.title}</h3>
-      <p className="text-[14px] leading-relaxed text-muted">{p.text}</p>
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-        {p.instagramUrl && (
-          <a
-            href={p.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline"
-          >
-            <Camera className="size-4" /> {t.life.toInstagram} <ExternalLink className="size-3.5" />
-          </a>
-        )}
-        {canEdit &&
-          (asking ? (
-            <span className="ml-auto flex items-center gap-2 text-[13px]">
-              {t.life.confirmDelete}
-              <Button size="sm" variant="danger" loading={busy} onClick={remove}>
-                {t.life.delete}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>
-                {t.common.cancel}
-              </Button>
-            </span>
-          ) : (
-            <Button size="sm" variant="ghost" className="ml-auto" icon={<Trash2 className="size-4" />} onClick={() => setAsking(true)}>
-              {t.life.delete}
-            </Button>
-          ))}
-      </div>
-      </div>
-    </Card>
-  )
-}
-
 export default function LifePage() {
   const { t } = useI18n()
   const { user } = useAuth()
-  const [section, setSection] = useState<'feed' | 'agenda'>(USE_MOCKS && user?.role === 'student' ? 'agenda' : 'feed')
   const [cat, setCat] = useState<Cat>('all')
   const [creating, setCreating] = useState(false)
+  const [story, setStory] = useState<OpenStory | null>(null)
+  const agenda = useRef<HTMLDivElement>(null)
   const isAdmin = user?.role === 'admin'
+  const showAgenda = USE_MOCKS && user?.role === 'student'
   const posts = useAsync(() => lifeService.getPosts('all'), [])
-  const available = CATEGORIES.filter(c => posts.data?.some(p => p.category === c))
+  const [lead, ...rest] = posts.data ?? []
+  const available = CATEGORIES.filter((c) => posts.data?.some((p) => p.category === c))
   const filter = cat !== 'all' && available.includes(cat) ? cat : 'all'
-  const filtered = posts.data?.filter(p => filter === 'all' || p.category === filter)
+  // the newest story is already on the stage, so the full list starts from the next one
+  const chronicle = filter === 'all' ? rest : (posts.data ?? []).filter((p) => p.category === filter)
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {USE_MOCKS && user?.role === 'student' && <Tabs<'feed' | 'agenda'> value={section} onChange={setSection}
-          items={[{ value: 'agenda', label: t.life.agenda }, { value: 'feed', label: t.life.feed }]} />}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-line bg-surface px-4 text-sm font-medium hover:bg-ice/60"
-          >
-            <Camera className="size-4" /> {INSTAGRAM_HANDLE} <ExternalLink className="size-4" />
-          </a>
-          {isAdmin && (
-            <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
-              {t.life.newPost}
-            </Button>
-          )}
+    <div className="space-y-12">
+      {isAdmin && (
+        <div className="mb-5 flex justify-end">
+          <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+            {t.life.newPost}
+          </Button>
         </div>
-      </div>
-      {section === 'agenda' && user ? <LifeAgenda key={user.id} student={user} /> : <>
+      )}
 
-      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-        {(['all', ...available] as Cat[]).map(c => {
-          const Icon = c === 'all' ? null : look[c]
-          return <button type="button" key={c} aria-pressed={filter === c} onClick={() => setCat(c)}
-            className={cn('flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium',
-              filter === c ? 'bg-primary text-white' : 'bg-surface text-muted hover:text-primary')}>
-            {Icon && <Icon className="size-4" />}
-            {c === 'all' ? t.life.all : t.life.categories[c]}
-          </button>
-        })}
-      </div>
-      {posts.loading && !posts.data ? (
-        <Card className="p-5">
-          <SkeletonRows rows={4} />
-        </Card>
-      ) : filtered?.length ? (
-        <div className="grid gap-5 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] [&>*]:max-w-lg">
-          {filtered.map((p, index) => (
-            <PostCard featured={index === 0} key={p.id} p={p} canEdit={isAdmin} onDeleted={posts.reload} />
-          ))}
-        </div>
+      {posts.error ? (
+        <ErrorState message={t.common.error} onRetry={posts.reload} />
+      ) : !posts.data ? (
+        <div className="skeleton h-[min(70vh,500px)] rounded-[22px]" />
+      ) : lead ? (
+        <LifeHero
+          key={lead.id}
+          post={lead}
+          onOpen={(photo) => setStory({ post: lead, photo })}
+          action={
+            showAgenda && (
+              <Button
+                variant="ghost"
+                className="border border-white/30 text-white hover:bg-white/10 hover:text-white"
+                iconRight={<ArrowDown className="size-4" />}
+                onClick={() => agenda.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+              >
+                {t.life.categories.events}
+              </Button>
+            )
+          }
+        />
       ) : (
         <EmptyState icon={<Camera />} title={t.life.empty} text={t.life.emptyText} />
       )}
 
-      {USE_MOCKS && <p className="text-xs text-muted">{t.life.demoNote}</p>}
-      </>}
-      <NewPost open={creating} onClose={() => setCreating(false)} onCreated={() => { setCat('all'); posts.reload() }} />
+      {showAgenda && user && (
+        <div ref={agenda} className="scroll-mt-24">
+          <LifeAgenda key={user.id} student={user} />
+        </div>
+      )}
+
+      {rest.length > 0 && (
+        <section aria-labelledby="life-chronicle" className="space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <h2 id="life-chronicle" className="text-lg font-semibold">
+              {t.life.chronicle}
+            </h2>
+            <div className="no-scrollbar flex gap-1 overflow-x-auto">
+              {(['all', ...available] as Cat[]).map((c) => (
+                <button
+                  type="button"
+                  key={c}
+                  aria-pressed={filter === c}
+                  onClick={() => setCat(c)}
+                  className={cn(
+                    'h-10 shrink-0 rounded-[10px] px-3.5 text-sm font-medium transition-colors',
+                    filter === c ? 'bg-ink text-white' : 'text-muted hover:bg-ice hover:text-ink',
+                  )}
+                >
+                  {c === 'all' ? t.life.all : t.life.categories[c]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <LifeChronicle posts={chronicle} onOpen={(post) => setStory({ post, photo: 0 })} />
+        </section>
+      )}
+
+      <a
+        href={INSTAGRAM_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-line pt-8"
+      >
+        <span className="text-[15px] text-muted">{t.life.moreInstagram}</span>
+        <span className="flex items-center gap-2 text-[clamp(1.5rem,4vw,2.25rem)] font-semibold tracking-[-0.03em] group-hover:text-primary">
+          {INSTAGRAM_HANDLE} <ExternalLink className="size-6" strokeWidth={1.8} />
+        </span>
+      </a>
+
+      <StoryViewer
+        story={story}
+        canEdit={isAdmin}
+        onClose={() => setStory(null)}
+        onDeleted={() => {
+          setStory(null)
+          posts.reload()
+        }}
+      />
+      <NewPost
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={() => {
+          setCat('all')
+          posts.reload()
+        }}
+      />
     </div>
   )
 }

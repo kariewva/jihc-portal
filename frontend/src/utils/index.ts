@@ -2,6 +2,7 @@ import { demoScale } from '@/pages/teacher/gradeScale'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import type { Locale } from '@/types'
+import { formatKzDate, formatKzRelative } from './kzDate'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -57,7 +58,7 @@ export function formatDate(
   opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' },
 ) {
   const d = typeof date === 'string' ? (date.length === 10 ? fromISODate(date) : new Date(date)) : date
-  return new Intl.DateTimeFormat(intlLocale[locale], opts).format(d)
+  return locale === 'kz' ? formatKzDate(d, opts) : new Intl.DateTimeFormat(intlLocale[locale], opts).format(d)
 }
 
 export function formatTime(date: string | Date, locale: Locale) {
@@ -67,7 +68,7 @@ export function formatTime(date: string | Date, locale: Locale) {
 
 export function relativeTime(iso: string, locale: Locale) {
   const diff = (new Date(iso).getTime() - Date.now()) / 1000
-  const rtf = new Intl.RelativeTimeFormat(intlLocale[locale], { numeric: 'auto' })
+  const rtf = locale === 'kz' ? { format: formatKzRelative } : new Intl.RelativeTimeFormat(intlLocale[locale], { numeric: 'auto' })
   const abs = Math.abs(diff)
   if (abs < 60) return rtf.format(Math.round(diff), 'second')
   if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute')

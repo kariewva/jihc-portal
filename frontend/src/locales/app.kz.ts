@@ -379,7 +379,11 @@ const appKz: AppDictionary = {
     emptyText: 'Жаңа жарияланымдар осында шығады.',
     demoNote: 'Демо-жарияланымдар: олар демо-деректердегі оқиғаларды баяндайды.',
     all: 'Барлығы',
-    categories: { events: 'Іс-шаралар', sport: 'Спорт', culture: 'Шығармашылық', study: 'Оқу', dorm: 'Жатақхана' },
+    feed: 'Жаңалықтар',
+    agenda: 'Афиша және күнтізбе',
+    cover: 'Мұқаба',
+    photos: 'Көрнекі суреттер · Unsplash',
+    categories: { achievement: 'Жетістіктер', council: 'Студенттік кеңес', events: 'Іс-шаралар', sport: 'Спорт', culture: 'Шығармашылық', study: 'Оқу', dorm: 'Жатақхана' },
   },
   year: {
     title: '{year} оқу жылына көшу',

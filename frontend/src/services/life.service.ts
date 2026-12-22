@@ -76,6 +76,7 @@ const mockLife: LifeService = {
       title: input.title.trim(),
       text: input.text.trim(),
       category: input.category,
+      cover: input.cover,
       instagramUrl: input.instagramUrl?.trim() || undefined,
       publishedAt: new Date().toISOString(),
       author: me()?.name ?? '',

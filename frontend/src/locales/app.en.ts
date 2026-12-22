@@ -379,7 +379,11 @@ const appEn: AppDictionary = {
     emptyText: 'New posts will appear here.',
     demoNote: 'Demo posts: they retell events from the demo data.',
     all: 'All',
-    categories: { events: 'Events', sport: 'Sport', culture: 'Creative', study: 'Study', dorm: 'Dorm' },
+    feed: 'Stories',
+    agenda: 'Events & calendar',
+    cover: 'Cover',
+    photos: 'Illustrative photos · Unsplash',
+    categories: { achievement: 'Achievements', council: 'Student council', events: 'Events', sport: 'Sport', culture: 'Creative', study: 'Study', dorm: 'Dorm' },
   },
   year: {
     title: 'Moving to the {year} academic year',

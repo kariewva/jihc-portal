@@ -387,7 +387,11 @@ const appRu = {
     emptyText: 'Новые публикации появятся здесь.',
     demoNote: 'Демо-публикации: они пересказывают события из демо-данных.',
     all: 'Все',
-    categories: { events: 'События', sport: 'Спорт', culture: 'Творчество', study: 'Учёба', dorm: 'Общежитие' },
+    feed: 'Лента',
+    agenda: 'Афиша и календарь',
+    cover: 'Обложка',
+    photos: 'Фото для иллюстрации · Unsplash',
+    categories: { achievement: 'Достижения', council: 'Студсовет', events: 'События', sport: 'Спорт', culture: 'Творчество', study: 'Учёба', dorm: 'Общежитие' },
   },
   year: {
     title: 'Переход на {year} учебный год',

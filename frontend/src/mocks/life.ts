@@ -10,6 +10,22 @@ export function seedLife(): LifePost[] {
   const ago = (d: number) => addDays(clockNow(), -d).toISOString()
   return [
     {
+      id: 'lp-council',
+      title: 'Каким будет следующий киновечер?',
+      text: 'Студсовет собирает предложения для киновечера. Принеси на встречу название фильма и пару слов о том, почему его стоит посмотреть вместе.',
+      category: 'council',
+      publishedAt: ago(2),
+      author: 'JIHC Student Council',
+    },
+    {
+      id: 'lp-achievement',
+      title: 'От первой строчки кода до работающего проекта',
+      text: 'Команда студентов показала свой первый прототип на встрече разработчиков. Теперь ребята собирают отзывы и готовят следующую версию.',
+      category: 'achievement',
+      publishedAt: ago(3),
+      author: 'JIHC Life',
+    },
+    {
       id: 'lp-1',
       title: 'Готовимся к новогоднему концерту',
       text: 'Репетиции идут в актовом зале. Кто хочет выступить с номером, подойдите к организаторам концерта.',

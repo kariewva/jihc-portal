@@ -1,3 +1,4 @@
+import { LifeCover } from './LifeCover'
 import { useState } from 'react'
 import { CalendarPlus, Check, Download, ExternalLink, MapPin } from 'lucide-react'
 import { useI18n } from '@/locales'
@@ -56,6 +57,7 @@ export function LifeAgenda({ student }: { student: string }) {
         {visible.map(e => {
           const joined = ids.includes(e.id)
           return <li key={e.id} className="flex flex-wrap items-center gap-3 py-4">
+            <LifeCover topic={e.category} small className="hidden h-16 w-24 rounded-xl sm:grid" />
             <div className="w-20 rounded-xl bg-ice py-3 text-center text-sm font-semibold text-deep">
               {formatDate(e.date, locale, { day: 'numeric', month: 'short' })}
               <div className="mt-1 text-xs font-medium">{e.time}</div>

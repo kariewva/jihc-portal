@@ -1,6 +1,7 @@
+import { LifeCover } from '@/features/life/LifeCover'
 import { useState } from 'react'
 import { LifeAgenda } from '@/features/life/LifeAgenda'
-import { BookOpen, Camera, ExternalLink, Home, Music, Plus, Trash2, Trophy, CalendarHeart, type LucideIcon } from 'lucide-react'
+import { BookOpen, Medal, Users, Camera, ExternalLink, Home, Music, Plus, Trash2, Trophy, CalendarHeart, type LucideIcon } from 'lucide-react'
 import type { LifeCategory, LifePost } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
@@ -18,9 +19,11 @@ import { useI18n } from '@/locales'
 import { cn, fmt, relativeTime } from '@/utils'
 
 type Cat = LifeCategory | 'all'
-const CATEGORIES: LifeCategory[] = ['events', 'sport', 'culture', 'study', 'dorm']
+const CATEGORIES: LifeCategory[] = ['achievement', 'council', 'events', 'sport', 'culture', 'study', 'dorm']
 
 const look: Record<LifeCategory, { icon: LucideIcon; tone: string }> = {
+  achievement: { icon: Medal, tone: 'bg-warning-soft text-warning' },
+  council: { icon: Users, tone: 'bg-ice text-deep' },
   events: { icon: CalendarHeart, tone: 'bg-ice text-deep' },
   sport: { icon: Trophy, tone: 'bg-success-soft text-success' },
   culture: { icon: Music, tone: 'bg-[#f3e8ff] text-[#7c3aed]' },
@@ -28,7 +31,7 @@ const look: Record<LifeCategory, { icon: LucideIcon; tone: string }> = {
   dorm: { icon: Home, tone: 'bg-[#fde7ef] text-[#be185d]' },
 }
 
-const empty = { title: '', text: '', category: 'events' as LifeCategory, instagramUrl: '' }
+const empty = { cover: '', title: '', text: '', category: 'events' as LifeCategory, instagramUrl: '' }
 
 function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
   const { t } = useI18n()
@@ -36,8 +39,9 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
   const [draft, setDraft] = useState(empty)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [reading, setReading] = useState(false)
   const badLink = !!draft.instagramUrl.trim() && !isInstagramLink(draft.instagramUrl)
-  const ready = draft.title.trim().length >= 5 && draft.text.trim().length >= 20 && !badLink
+  const ready = !reading && draft.title.trim().length >= 5 && draft.text.trim().length >= 20 && !badLink
 
   const submit = async () => {
     setSaving(true)
@@ -73,6 +77,29 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
       }
     >
       <div className="grid gap-4">
+        {USE_MOCKS && <Field label={t.life.cover + ' · JPG, PNG, WebP ≤ 5 MB'} htmlFor="lp-cover">
+          <input id="lp-cover" type="file" accept="image/jpeg,image/png,image/webp" className="w-full text-sm file:mr-3 file:rounded-xl file:bg-ice file:px-3 file:py-2 file:text-deep"
+            disabled={reading || saving} onChange={e => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                setError('JPG, PNG, WebP ≤ 5 MB')
+                return
+              }
+              setError(null)
+              setReading(true)
+              const reader = new FileReader()
+              reader.onload = () => setDraft(prev => ({ ...prev, cover: String(reader.result) }))
+              reader.onerror = () => setError(t.common.error)
+              reader.onloadend = () => setReading(false)
+              reader.readAsDataURL(file)
+            }} />
+          {draft.cover && <div className="mt-2">
+            <img className="h-36 w-full rounded-xl object-cover" src={draft.cover} alt={t.life.cover} />
+            <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, cover: '' })}>{t.life.delete}</Button>
+          </div>}
+        </Field>}
         <Field label={t.life.title} htmlFor="lp-title">
           <Input id="lp-title" value={draft.title} maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </Field>
@@ -110,7 +137,7 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
   )
 }
 
-function PostCard({ p, canEdit, onDeleted }: { p: LifePost; canEdit: boolean; onDeleted: () => void }) {
+function PostCard({ p, canEdit, onDeleted, featured }: { featured: boolean; p: LifePost; canEdit: boolean; onDeleted: () => void }) {
   const { t, locale } = useI18n()
   const toast = useToast()
   const [asking, setAsking] = useState(false)
@@ -130,7 +157,9 @@ function PostCard({ p, canEdit, onDeleted }: { p: LifePost; canEdit: boolean; on
   }
 
   return (
-    <Card className="flex flex-col gap-3 p-5">
+    <Card className={cn('group flex flex-col overflow-hidden', featured && 'md:col-span-2 md:grid md:grid-cols-[1.25fr_1fr]')}>
+      <LifeCover topic={p.category} photo={p.cover} featured={featured} className={cn('aspect-[16/9] w-full', featured && 'md:aspect-auto md:h-full md:min-h-72')} />
+      <div className="flex flex-1 flex-col justify-center gap-3 p-5 md:p-6">
       <div className="flex items-center gap-3">
         <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', L.tone)}>
           <L.icon className="size-5" strokeWidth={1.8} />
@@ -142,7 +171,7 @@ function PostCard({ p, canEdit, onDeleted }: { p: LifePost; canEdit: boolean; on
           </p>
         </div>
       </div>
-      <h3 className="text-[17px] leading-snug font-semibold text-balance">{p.title}</h3>
+      <h3 className={cn('font-semibold leading-snug text-balance tracking-tight', featured ? 'text-2xl lg:text-3xl' : 'text-xl')}>{p.title}</h3>
       <p className="text-[14px] leading-relaxed text-muted">{p.text}</p>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {p.instagramUrl && (
@@ -172,6 +201,7 @@ function PostCard({ p, canEdit, onDeleted }: { p: LifePost; canEdit: boolean; on
             </Button>
           ))}
       </div>
+      </div>
     </Card>
   )
 }
@@ -179,6 +209,7 @@ function PostCard({ p, canEdit, onDeleted }: { p: LifePost; canEdit: boolean; on
 export default function LifePage() {
   const { t } = useI18n()
   const { user } = useAuth()
+  const [section, setSection] = useState<'feed' | 'agenda'>('feed')
   const [cat, setCat] = useState<Cat>('all')
   const [creating, setCreating] = useState(false)
   const isAdmin = user?.role === 'admin'
@@ -211,14 +242,18 @@ export default function LifePage() {
         </div>
       </Card>
 
-      {USE_MOCKS && user?.role === 'student' && <LifeAgenda key={user.id} student={user.id} />}
+
+      {USE_MOCKS && user?.role === 'student' && <Tabs<'feed' | 'agenda'> value={section} onChange={setSection}
+        items={[{ value: 'feed', label: t.life.feed }, { value: 'agenda', label: t.life.agenda }]} />}
+      {section === 'agenda' && user ? <LifeAgenda key={user.id} student={user.id} /> : <>
+
       <Tabs<Cat>
         value={cat}
         onChange={setCat}
         items={[{ value: 'all', label: t.life.all }, ...CATEGORIES.map((c) => ({ value: c as Cat, label: t.life.categories[c] }))]}
       />
 
-      {USE_MOCKS && <p className="text-[12.5px] text-muted">{t.life.demoNote}</p>}
+      {USE_MOCKS && <p className="text-[12.5px] text-muted">{t.life.demoNote} {t.life.photos}</p>}
 
       {posts.loading && !posts.data ? (
         <Card className="p-5">
@@ -226,15 +261,16 @@ export default function LifePage() {
         </Card>
       ) : posts.data?.length ? (
         <div className="grid gap-4 md:grid-cols-2">
-          {posts.data.map((p) => (
-            <PostCard key={p.id} p={p} canEdit={isAdmin} onDeleted={posts.reload} />
+          {posts.data.map((p, index) => (
+            <PostCard featured={index === 0} key={p.id} p={p} canEdit={isAdmin} onDeleted={posts.reload} />
           ))}
         </div>
       ) : (
         <EmptyState icon={<Camera />} title={t.life.empty} text={t.life.emptyText} />
       )}
 
-      <NewPost open={creating} onClose={() => setCreating(false)} onCreated={posts.reload} />
+      </>}
+      <NewPost open={creating} onClose={() => setCreating(false)} onCreated={() => { setCat('all'); posts.reload() }} />
     </div>
   )
 }

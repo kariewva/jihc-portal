@@ -249,11 +249,11 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
     </div>
     {channel === 'campus' && USE_MOCKS && user && <a href="#life-upcoming" className="flex items-center gap-2 rounded-xl bg-ice px-4 py-3 text-sm font-medium text-deep lg:hidden"><CalendarHeart className="size-4" />{labels.upcoming}</a>}
     {!!highlights.length && <div className="no-scrollbar flex gap-4 overflow-x-auto pt-1 pb-2 sm:gap-5">
-      {highlights.map(p => <button key={p.id} onClick={() => jump(p.id)} className="group flex w-[70px] shrink-0 flex-col items-center gap-2 sm:w-[78px]" aria-label={p.title}>
+      {highlights.map(p => <button key={p.id} onClick={() => jump(p.id)} className="group flex w-[80px] shrink-0 flex-col items-center gap-2 sm:w-[88px]" aria-label={p.title}>
         <span className="rounded-full border-2 border-primary p-[3px] transition-colors group-hover:border-deep">
           <img src={p.cover} alt="" loading="lazy" className="size-[58px] rounded-full object-cover sm:size-[66px]" />
         </span>
-        <span className="w-full truncate text-center text-[12px] text-muted group-hover:text-primary">{short[p.id] ?? p.title}</span>
+        <span className="w-full truncate text-center text-[11px] text-muted group-hover:text-primary">{short[p.id] ?? p.title}</span>
       </button>)}
     </div>}
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.48fr)_minmax(16rem,1fr)] lg:items-start">

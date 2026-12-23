@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Check, Download, Users, ExternalLink } from 'lucide-react'
+import { CalendarDays, Check, Download, ExternalLink } from 'lucide-react'
 import type { CollegeEvent, User } from '@/types'
 import { useI18n } from '@/locales'
 import { useAsync } from '@/hooks/useAsync'
@@ -63,22 +63,19 @@ export function LifeAgenda({ student }: { student: User }) {
         {sorted.map(e => {
           const { capacity, occupied, left } = seats(e.id, bookings)
           const booked = joined(e)
-          return <li key={e.id} className="space-y-2 py-4">
+          return <li key={e.id} className="space-y-1.5 py-3">
             <p className="text-xs font-medium text-primary">{date(e)} · {e.time} · {e.place}</p>
-            <div className="min-w-[150px] flex-1">
-              <h3 className="font-semibold">{e.title}</h3>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
-                <Users className="size-4" />{taken} {occupied}/{capacity}
-                <span className={cn('font-medium', left ? 'text-primary' : 'text-error')}>{left ? free + ' · ' + left : full}</span>
+            <h3 className="text-sm font-semibold leading-snug">{e.title}</h3>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <div className="text-xs leading-snug text-muted">
+                <p>{taken} {occupied}/{capacity}</p>
+                <p className={cn('font-medium', left ? 'text-primary' : 'text-error')}>{left ? free + ' · ' + left : full}</p>
               </div>
-              <div className="mt-2 h-1.5 max-w-56 overflow-hidden rounded-full bg-line-soft">
-                <div className={cn('h-full rounded-full', left ? 'bg-primary' : 'bg-muted')} style={{width: occupied / capacity * 100 + '%'}} />
-              </div>
+              {student.role === 'student' && <Button variant={booked ? 'outline' : 'secondary'} size="sm"
+                disabled={!booked && !left} onClick={() => select(e)} aria-label={(booked ? cancel : left ? join : full) + ' · ' + e.title}>
+                {booked ? cancel : left ? join : full}
+              </Button>}
             </div>
-            {student.role === 'student' && <Button className="mt-1" variant={booked ? 'outline' : 'secondary'} size="sm"
-              disabled={!booked && !left} onClick={() => select(e)} aria-label={(booked ? cancel : left ? join : full) + ' · ' + e.title}>
-              {booked ? cancel : left ? join : full}
-            </Button>}
           </li>
         })}
       </ul>

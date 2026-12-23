@@ -55,7 +55,7 @@ const en: Dictionary = {
     schedule: 'Schedule',
     grades: 'Grades',
     attendance: 'Attendance',
-    announcements: 'Announcements',
+    announcements: 'Academic announcements',
     journal: 'Gradebook',
     gradeSync: 'Grade Sync',
     integrations: 'Integrations',

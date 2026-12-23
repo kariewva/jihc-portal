@@ -47,6 +47,8 @@ export function navFor(role: Role, t: Dictionary): { main: NavItem[]; secondary:
         { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
         { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
         { to: '/app/life', label: t.nav.life, icon: Camera },
+        { to: '/app/boys', label: 'JIHC Boys', icon: Users },
+        { to: '/app/girls', label: 'JIHC Girls', icon: Users2 },
       ],
       secondary,
     }
@@ -59,6 +61,8 @@ export function navFor(role: Role, t: Dictionary): { main: NavItem[]; secondary:
         { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
         { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
         { to: '/app/life', label: t.nav.life, icon: Camera },
+        { to: '/app/boys', label: 'JIHC Boys', icon: Users },
+        { to: '/app/girls', label: 'JIHC Girls', icon: Users2 },
       ],
       secondary,
     }
@@ -90,6 +94,8 @@ export function navFor(role: Role, t: Dictionary): { main: NavItem[]; secondary:
       { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
       { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
       { to: '/app/life', label: t.nav.life, icon: Camera },
+        { to: '/app/boys', label: 'JIHC Boys', icon: Users },
+        { to: '/app/girls', label: 'JIHC Girls', icon: Users2 },
     ],
     secondary,
   }

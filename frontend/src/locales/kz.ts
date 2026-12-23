@@ -55,7 +55,7 @@ const kz: Dictionary = {
     schedule: 'Кесте',
     grades: 'Бағалар',
     attendance: 'Қатысу',
-    announcements: 'Хабарландырулар',
+    announcements: 'Оқу хабарландырулары',
     journal: 'Электрондық журнал',
     gradeSync: 'Grade Sync',
     integrations: 'Интеграциялар',

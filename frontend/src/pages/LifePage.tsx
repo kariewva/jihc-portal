@@ -1,28 +1,29 @@
+import { PostMedia } from '@/features/life/PostMedia'
 import { useState } from 'react'
-import { Camera, Plus } from 'lucide-react'
-import type { LifeCategory } from '@/types'
+import { Link } from 'react-router-dom'
 import { LifeAgenda } from '@/features/life/LifeAgenda'
-import { PhotoWall } from '@/features/life/PhotoWall'
-import { StoryViewer, type OpenStory } from '@/features/life/StoryViewer'
+import { Bookmark, Camera, ExternalLink, Home, Plus, Trash2, Trophy, CalendarHeart } from 'lucide-react'
+import type { LifeCategory, LifeChannel, LifePost } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
-import { INSTAGRAM_HANDLE, isInstagramLink, lifeService } from '@/services/life.service'
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, isInstagramLink, lifeService, canPublishLife } from '@/services/life.service'
 import { USE_MOCKS } from '@/services/config'
+import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, Select, Textarea } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
-import { EmptyState, ErrorState } from '@/components/ui/Feedback'
+import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/Feedback'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/locales'
-import { cn, fmt } from '@/utils'
+import { cn, fmt, formatDate } from '@/utils'
 
-type Cat = LifeCategory | 'all'
 const CATEGORIES: LifeCategory[] = ['achievement', 'council', 'events', 'sport', 'culture', 'study', 'dorm']
+
 
 const empty = { cover: '', title: '', text: '', category: 'events' as LifeCategory, instagramUrl: '' }
 
-function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
-  const { t } = useI18n()
+function NewPost({ channel, open, onClose, onCreated }: { channel: LifeChannel; open: boolean; onClose: () => void; onCreated: () => void }) {
+  const { t, locale } = useI18n()
   const toast = useToast()
   const [draft, setDraft] = useState(empty)
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +36,7 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
     setSaving(true)
     setError(null)
     try {
-      await lifeService.createPost({ ...draft, instagramUrl: draft.instagramUrl.trim() || undefined })
+      await lifeService.createPost({ ...draft, channel, instagramUrl: draft.instagramUrl.trim() || undefined })
       toast({ kind: 'success', title: t.life.published, text: draft.title })
       setDraft(empty)
       onCreated()
@@ -52,7 +53,7 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
       open={open}
       onClose={onClose}
       title={t.life.newPost}
-      description={t.life.newPostText}
+      description={channel === 'campus' ? t.life.newPostText : feedLabels[locale].dorm}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -65,47 +66,35 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
       }
     >
       <div className="grid gap-4">
-        {USE_MOCKS && (
-          <Field label={t.life.cover + ' · JPG, PNG, WebP ≤ 5 MB'} htmlFor="lp-cover">
-            <input
-              id="lp-cover"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="w-full text-sm file:mr-3 file:rounded-xl file:bg-ice file:px-3 file:py-2 file:text-deep"
-              disabled={reading || saving}
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                if (!file) return
-                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-                  setError('JPG, PNG, WebP ≤ 5 MB')
-                  return
-                }
-                setError(null)
-                setReading(true)
-                const reader = new FileReader()
-                reader.onload = () => setDraft((prev) => ({ ...prev, cover: String(reader.result) }))
-                reader.onerror = () => setError(t.common.error)
-                reader.onloadend = () => setReading(false)
-                reader.readAsDataURL(file)
-              }}
-            />
-            {draft.cover && (
-              <div className="mt-2">
-                <img className="h-36 w-full rounded-xl object-cover" src={draft.cover} alt={t.life.cover} />
-                <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, cover: '' })}>
-                  {t.life.delete}
-                </Button>
-              </div>
-            )}
-          </Field>
-        )}
+        {USE_MOCKS && <Field label={t.life.cover + ' · JPG, PNG, WebP ≤ 5 MB'} htmlFor="lp-cover">
+          <input id="lp-cover" type="file" accept="image/jpeg,image/png,image/webp" className="w-full text-sm file:mr-3 file:rounded-xl file:bg-ice file:px-3 file:py-2 file:text-deep"
+            disabled={reading || saving} onChange={e => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                setError('JPG, PNG, WebP ≤ 5 MB')
+                return
+              }
+              setError(null)
+              setReading(true)
+              const reader = new FileReader()
+              reader.onload = () => setDraft(prev => ({ ...prev, cover: String(reader.result) }))
+              reader.onerror = () => setError(t.common.error)
+              reader.onloadend = () => setReading(false)
+              reader.readAsDataURL(file)
+            }} />
+          {draft.cover && <div className="mt-2">
+            <img className="h-36 w-full rounded-xl object-cover" src={draft.cover} alt={t.life.cover} />
+            <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, cover: '' })}>{t.life.delete}</Button>
+          </div>}
+        </Field>}
         <Field label={t.life.title} htmlFor="lp-title">
           <Input id="lp-title" value={draft.title} maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </Field>
         <Field label={t.life.category} htmlFor="lp-cat">
-          <Select id="lp-cat" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as LifeCategory })}>
-            {CATEGORIES.map((c) => (
+          <Select id="lp-cat" value={channel === 'campus' ? draft.category : 'dorm'} onChange={(e) => setDraft({ ...draft, category: e.target.value as LifeCategory })}>
+            {(channel === 'campus' ? CATEGORIES.filter(c => c !== 'dorm') : ['dorm'] as LifeCategory[]).map((c) => (
               <option key={c} value={c}>
                 {t.life.categories[c]}
               </option>
@@ -137,76 +126,161 @@ function NewPost({ open, onClose, onCreated }: { open: boolean; onClose: () => v
   )
 }
 
-export default function LifePage() {
-  const { t } = useI18n()
-  const { user } = useAuth()
-  const [cat, setCat] = useState<Cat>('all')
-  const [creating, setCreating] = useState(false)
-  const [story, setStory] = useState<OpenStory | null>(null)
-  const isAdmin = user?.role === 'admin'
-  const showAgenda = USE_MOCKS && user?.role === 'student'
-  const posts = useAsync(() => lifeService.getPosts('all'), [])
-  const available = CATEGORIES.filter((c) => posts.data?.some((p) => p.category === c))
-  const filter = cat !== 'all' && available.includes(cat) ? cat : 'all'
-  const shown = (posts.data ?? []).filter((p) => filter === 'all' || p.category === filter)
+function PostCard({ p, canEdit, onDeleted, featured, saved, onSave }: { saved: boolean; onSave: () => void; featured: boolean; p: LifePost; canEdit: boolean; onDeleted: () => void }) {
+  const { t, locale } = useI18n()
+  const toast = useToast()
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const date = formatDate(p.publishedAt, locale, {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Almaty',
+  })
+
+  const remove = async () => {
+    setBusy(true)
+    try {
+      await lifeService.deletePost(p.id)
+      toast({ kind: 'info', title: t.life.deleted, text: p.title })
+      onDeleted()
+    } catch (e) {
+      toast({ kind: 'error', title: e instanceof Error ? e.message : String(e) })
+      setBusy(false)
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      {showAgenda && user && <LifeAgenda key={user.id} student={user} />}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {available.length > 1 && (
-          <div className="no-scrollbar flex gap-1 overflow-x-auto">
-            {(['all', ...available] as Cat[]).map((c) => (
-              <button
-                type="button"
-                key={c}
-                aria-pressed={filter === c}
-                onClick={() => setCat(c)}
-                className={cn(
-                  'h-10 shrink-0 rounded-[10px] px-3.5 text-sm font-medium transition-colors',
-                  filter === c ? 'bg-primary text-white' : 'text-muted hover:bg-ice hover:text-ink',
-                )}
-              >
-                {c === 'all' ? t.life.all : t.life.categories[c]}
-              </button>
-            ))}
-          </div>
-        )}
-        {isAdmin && (
-          <Button className="ml-auto" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
-            {t.life.newPost}
-          </Button>
-        )}
+    <Card className="flex min-w-0 flex-col overflow-hidden">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ice text-sm font-bold text-deep">
+          {p.author.replace('@','').slice(0,2).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{p.author}</p>
+          <time className="text-xs text-muted" dateTime={p.publishedAt}>{date}</time>
+        </div>
+        <span className="rounded-lg bg-ice px-2 py-1 text-xs font-medium text-deep">{p.demo ? feedLabels[locale].demo : t.life.categories[p.category]}</span>
       </div>
-
-      {posts.error ? (
-        <ErrorState message={t.common.error} onRetry={posts.reload} />
-      ) : !posts.data ? (
-        <div className="skeleton h-[min(70vh,500px)] rounded-[14px]" />
-      ) : shown.length ? (
-        <PhotoWall key={filter} posts={shown} onOpen={(post, photo) => setStory({ post, photo })} />
-      ) : (
-        <EmptyState icon={<Camera />} title={t.life.empty} text={t.life.emptyText} />
-      )}
-
-      <StoryViewer
-        story={story}
-        canEdit={isAdmin}
-        onClose={() => setStory(null)}
-        onDeleted={() => {
-          setStory(null)
-          posts.reload()
-        }}
-      />
-      <NewPost
-        open={creating}
-        onClose={() => setCreating(false)}
-        onCreated={() => {
-          setCat('all')
-          posts.reload()
-        }}
-      />
-    </div>
+      {(p.cover || p.instagramUrl) && <PostMedia post={p} featured={featured} />}
+      <div className="flex flex-1 flex-col gap-2 p-4">
+      <h3 className="text-base font-semibold">{p.title}</h3>
+      <p className="text-[14px] leading-relaxed text-muted">{p.text}</p>
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+        {p.instagramUrl && (
+          <a
+            href={p.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline"
+          >
+            <Camera className="size-4" /> {t.life.toInstagram} <ExternalLink className="size-3.5" />
+          </a>
+        )}
+        <button type="button" aria-pressed={saved} aria-label={saved ? feedLabels[locale].remove : feedLabels[locale].save} title={saved ? feedLabels[locale].remove : feedLabels[locale].save} onClick={onSave} className="ml-auto rounded-lg p-2 text-primary hover:bg-ice"><Bookmark className={cn("size-5", saved && "fill-current")} /></button>
+        {canEdit &&
+          (asking ? (
+            <span className="ml-auto flex items-center gap-2 text-[13px]">
+              {t.life.confirmDelete}
+              <Button size="sm" variant="danger" loading={busy} onClick={remove}>
+                {t.life.delete}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>
+                {t.common.cancel}
+              </Button>
+            </span>
+          ) : (
+            <Button size="sm" variant="ghost" className="ml-auto" icon={<Trash2 className="size-4" />} onClick={() => setAsking(true)}>
+              {t.life.delete}
+            </Button>
+          ))}
+      </div>
+      </div>
+    </Card>
   )
+}
+
+
+const feedLabels = {
+  ru: { upcoming: 'Ближайшие события', saved: 'Сохранённые', save: 'Сохранить', remove: 'Убрать из сохранённых', my: 'Моя активность', goal: 'Сохрани три интересные публикации', complete: 'Цель выполнена', progress: 'Публикации в закладках', demo: 'Демо', info: 'Новости общежития', dorm: 'Вечерние активности, события и объявления тьюторов.', plan: 'План активностей', spaces: 'Помещения', empty: 'Пока ничего не сохранено' },
+  kz: { upcoming: 'Алдағы іс-шаралар', saved: 'Сақталғандар', save: 'Сақтау', remove: 'Сақталғандардан жою', my: 'Менің белсенділігім', goal: 'Үш қызықты жарияланымды сақта', complete: 'Мақсат орындалды', progress: 'Сақталған жарияланымдар', demo: 'Демо', info: 'Жатақхана жаңалықтары', dorm: 'Кешкі іс-шаралар мен тьютор хабарландырулары.', plan: 'Іс-шаралар жоспары', spaces: 'Бөлмелер', empty: 'Әзірге ештеңе сақталмаған' },
+  en: { upcoming: 'Upcoming events', saved: 'Saved', save: 'Save', remove: 'Remove from saved', my: 'My activity', goal: 'Save three interesting posts', complete: 'Goal completed', progress: 'Bookmarked posts', demo: 'Demo', info: 'Dorm news', dorm: 'Evening activities, events and tutor updates.', plan: 'Activity plan', spaces: 'Spaces', empty: 'Nothing saved yet' },
+}
+
+export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel }) {
+  const { t, locale } = useI18n()
+  const { user } = useAuth()
+  const labels = feedLabels[locale]
+  const [creating, setCreating] = useState(false)
+  const [onlySaved, setOnlySaved] = useState(false)
+  const key = 'jihc:life:saved:' + user?.id
+  const [saved, setSaved] = useState<string[]>(() => {
+    try { const value = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [] } catch { return [] }
+  })
+  const canPublish = canPublishLife(user?.role, user?.gender, channel)
+  const posts = useAsync(() => lifeService.getPosts('all', channel), [channel])
+  const all = posts.data ?? []
+  const visible = onlySaved ? all.filter(p => saved.includes(p.id)) : all
+  const highlights = all.filter(p => p.cover && !p.demo)
+  const localSaved = all.filter(p => saved.includes(p.id)).length
+  function toggle(id: string) {
+    const next = saved.includes(id) ? saved.filter(s => s !== id) : [...saved, id]
+    setSaved(next)
+    try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* keep current view usable */ }
+  }
+  function jump(id: string) {
+    setOnlySaved(false)
+    requestAnimationFrame(() => {
+      const target = document.getElementById('life-' + id)
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+    })
+  }
+  const short: Record<string, string> = { 'lp-1': 'КТК', 'life-ktk-reel': locale === 'en' ? 'Opening' : locale === 'kz' ? 'Ашылу' : 'Открытие', 'lp-2': 'Маусымашар', 'life-clubs-reel': 'Club Fair', 'lp-3': 'ReadX', 'lp-4': 'Autumn Cup' }
+  return <div className="mx-auto max-w-[1060px] space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      {channel !== 'campus' && <p className="text-sm text-muted">{labels.dorm}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setOnlySaved(false)} aria-pressed={!onlySaved} className={cn('rounded-xl px-3 py-2 text-sm font-semibold', !onlySaved ? 'bg-ice text-deep' : 'text-muted')}>{t.life.feed}</button>
+        <button type="button" onClick={() => setOnlySaved(true)} aria-pressed={onlySaved} className={cn('flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold', onlySaved ? 'bg-ice text-deep' : 'text-muted')}><Bookmark className="size-4" />{labels.saved}</button>
+      </div>
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        {channel === 'campus' && <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-medium"><Camera className="size-4 text-primary" /> {INSTAGRAM_HANDLE} <ExternalLink className="size-3.5" /></a>}
+        {canPublish && <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>{t.life.newPost}</Button>}
+      </div>
+    </div>
+    {channel === 'campus' && USE_MOCKS && user && <a href="#life-upcoming" className="flex items-center gap-2 rounded-xl bg-ice px-4 py-3 text-sm font-medium text-deep lg:hidden"><CalendarHeart className="size-4" />{labels.upcoming}</a>}
+    {!!highlights.length && <div className="no-scrollbar flex gap-4 overflow-x-auto pt-1 pb-2 sm:gap-5">
+      {highlights.map(p => <button key={p.id} onClick={() => jump(p.id)} className="group flex w-[70px] shrink-0 flex-col items-center gap-2 sm:w-[78px]" aria-label={p.title}>
+        <span className="rounded-full border-2 border-primary p-[3px] transition-colors group-hover:border-deep">
+          <img src={p.cover} alt="" loading="lazy" className="size-[58px] rounded-full object-cover sm:size-[66px]" />
+        </span>
+        <span className="w-full truncate text-center text-[12px] text-muted group-hover:text-primary">{short[p.id] ?? p.title}</span>
+      </button>)}
+    </div>}
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.48fr)_minmax(16rem,1fr)] lg:items-start">
+      <section className="min-w-0 space-y-5">
+        {posts.loading && !posts.data ? <Card className="p-5"><SkeletonRows rows={4} /></Card> :
+          posts.error ? <ErrorState message={t.common.error} onRetry={posts.reload} /> :
+          visible.length ? visible.map((p,index) => <article key={p.id} id={'life-'+p.id} tabIndex={-1} className="scroll-mt-24 outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[18px]">
+            <PostCard p={p} featured={!index} canEdit={user?.role === 'admin' || (canPublish && !!p.authorId && p.authorId === user?.id)}
+              onDeleted={posts.reload} saved={saved.includes(p.id)} onSave={() => toggle(p.id)} />
+          </article>) : <EmptyState icon={onlySaved ? <Bookmark /> : <Camera />} title={onlySaved ? labels.empty : t.life.empty} text={onlySaved ? '' : t.life.emptyText} />}
+        {USE_MOCKS && channel === 'campus' && <p className="text-xs text-muted">{t.life.demoNote}</p>}
+      </section>
+      <aside id="life-upcoming" className="scroll-mt-24 space-y-4">
+        {channel === 'campus' && USE_MOCKS && user && <LifeAgenda key={user.id} student={user} />}
+        {channel !== 'campus' && <Card className="space-y-3 p-5"><h2 className="font-semibold">{labels.info}</h2>
+          <Link to="/app/activities" className="flex items-center gap-2 rounded-xl bg-ice p-3 text-sm font-medium text-deep"><CalendarHeart className="size-4" />{labels.plan}</Link>
+          <Link to="/app/spaces" className="flex items-center gap-2 rounded-xl bg-ice p-3 text-sm font-medium text-deep"><Home className="size-4" />{labels.spaces}</Link>
+        </Card>}
+        {channel === 'campus' && user?.role === 'student' && <Card className="space-y-3 p-5">
+          <h2 className="flex items-center gap-2 font-semibold"><Trophy className="size-5 text-primary" />{labels.my}</h2>
+          <p className="text-sm text-muted">{localSaved >= 3 ? labels.complete : labels.goal}</p>
+          <div className="flex items-center justify-between text-xs text-muted"><span>{labels.progress}</span><strong className="text-deep">{Math.min(localSaved,3)}/3</strong></div>
+          <div className="h-2 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-primary transition-[width]" style={{width: Math.min(localSaved / 3,1)*100 + '%'}} /></div>
+          {localSaved >= 3 && <p className="text-sm font-medium text-success">{labels.complete}</p>}
+        </Card>}
+      </aside>
+    </div>
+    <NewPost key={channel} channel={channel} open={creating} onClose={() => setCreating(false)} onCreated={() => {setOnlySaved(false); posts.reload()}} />
+  </div>
 }

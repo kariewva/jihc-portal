@@ -26,7 +26,7 @@ import { cn, fmt, formatDate, relativeTime } from '@/utils'
 import type { Dictionary } from '@/locales/ru'
 
 type Cat = AnnouncementCategory | 'all'
-const cats: Cat[] = ['all', 'important', 'academic', 'group', 'event', 'news']
+const cats: Cat[] = ['all', 'important', 'academic', 'group']
 const catTone = { important: 'error', news: 'primary', group: 'warning', academic: 'neutral', event: 'success' } as const
 
 function Meta({ a }: { a: Announcement }) {
@@ -63,7 +63,7 @@ const makeSchema = (t: Dictionary) =>
   z.object({
     title: z.string().trim().min(5, fmt(t.announcements.minChars, { n: 5 })).max(120),
     body: z.string().trim().min(20, fmt(t.announcements.minChars, { n: 20 })),
-    category: z.enum(['important', 'news', 'group', 'academic', 'event']),
+    category: z.enum(['important', 'group', 'academic']),
     audience: z.string().min(1),
     pinned: z.boolean(),
   })
@@ -152,7 +152,7 @@ export default function AnnouncementsPage() {
   const [q, setQ] = useState(params.get('q') ?? '')
   const [debounced, setDebounced] = useState(q)
   const [creating, setCreating] = useState(params.get('new') === '1')
-  const canCreate = user?.role !== 'student'
+  const canCreate = user?.role === 'teacher' || user?.role === 'admin'
 
   useEffect(() => {
     const id = setTimeout(() => setDebounced(q), 250)

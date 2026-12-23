@@ -7,7 +7,7 @@ import { LifeCover } from './LifeCover'
 import { photosOf, reelOf } from './story'
 
 /** Photos or the video of one story, whole and uncropped */
-export function PostMedia({ post, start = 0, className }: { post: LifePost; start?: number; className?: string }) {
+export function PostMedia({ post, start = 0, className = 'aspect-[4/5] w-full', featured = false }: { post: LifePost; start?: number; className?: string; featured?: boolean }) {
   const { t } = useI18n()
   const [active, setActive] = useState(start)
   const [playing, setPlaying] = useState(false)
@@ -60,6 +60,7 @@ export function PostMedia({ post, start = 0, className }: { post: LifePost; star
                 key={url}
                 src={url}
                 alt={`${post.title} · ${i + 1}`}
+                loading={featured && i === 0 ? 'eager' : 'lazy'}
                 className="size-full shrink-0 snap-center snap-always object-contain"
               />
             ))}
@@ -79,7 +80,7 @@ export function PostMedia({ post, start = 0, className }: { post: LifePost; star
           )}
         </>
       ) : (
-        <LifeCover topic={post.category} photo={post.cover} featured whole className="size-full" />
+        <LifeCover topic={post.category} photo={post.cover} featured={featured} whole className="size-full" />
       )}
       {reel && (
         <button

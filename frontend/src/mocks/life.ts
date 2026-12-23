@@ -1,7 +1,9 @@
+import { announcements } from './data'
 import type { LifePost } from '@/types'
 
 // Publication dates in Taraz. Instagram only shows the day, so use local noon.
 export function seedLife(): LifePost[] {
+  const openDay = announcements.find(a => a.id === 'a-6')!
   return [
     {
       id: 'life-ktk-reel',
@@ -65,5 +67,15 @@ export function seedLife(): LifePost[] {
       cover: '/life/cup.jpg',
       instagramUrl: 'https://www.instagram.com/p/DdWnpWQtVh5/',
     },
+    { id: 'demo-open-day', title: openDay.title, text: openDay.body, category: 'events',
+      demo: true, publishedAt: '2026-09-01T12:00:00+05:00', author: 'JIHC Portal' },
+    ...(['boys', 'girls'] as const).flatMap(channel => [
+      { id: channel + '-guide', channel, category: 'dorm' as const, demo: true,
+        title: 'Вечер в общежитии', text: 'Проверь план вечерних активностей своей группы. Тьютор сообщает о занятиях и бронирует помещения.',
+        publishedAt: '2026-09-01T12:00:00+05:00', author: channel === 'boys' ? 'JIHC Boys' : 'JIHC Girls' },
+      { id: channel + '-rooms', channel, category: 'dorm' as const, demo: true,
+        title: 'Свободные помещения', text: 'В разделе «Помещения» можно посмотреть доступные комнаты и площадки. Если хочешь провести активити, обратись к тьютору.',
+        publishedAt: '2026-08-31T12:00:00+05:00', author: 'JIHC Portal' },
+    ]),
   ]
 }

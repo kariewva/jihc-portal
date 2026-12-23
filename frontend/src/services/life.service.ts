@@ -3,7 +3,7 @@
  * The administration publishes; everyone reads.
  */
 import { withDemoLanguage } from '@/mocks/demoI18n'
-import type { LifeCategory, LifePost, LifePostInput } from '@/types'
+import type { LifeCategory, LifeChannel, LifePost, LifePostInput } from '@/types'
 import { api, ApiError } from './api/client'
 import { USE_MOCKS } from './config'
 import { seedLife } from '@/mocks/life'
@@ -22,13 +22,13 @@ export const isInstagramLink = (url: string) =>
   /^https:\/\/(www\.)?instagram\.com\/((jihc\.life\/)?(p|reels?)\/[\w-]+|jihc\.life)\/?(\?.*)?$/.test(url.trim())
 
 export interface LifeService {
-  getPosts(category?: LifeCategory | 'all'): Promise<LifePost[]>
+  getPosts(category?: LifeCategory | 'all', channel?: LifeChannel): Promise<LifePost[]>
   createPost(input: LifePostInput): Promise<LifePost>
   deletePost(id: string): Promise<void>
 }
 
 const httpLife: LifeService = {
-  getPosts: (category) => api.get('/life/posts', { category: category === 'all' ? undefined : category }),
+  getPosts: (category, channel = 'campus') => api.get('/life/posts', { category: category === 'all' ? undefined : category, channel }),
   createPost: (input) => api.post('/life/posts', input),
   deletePost: (id) => api.delete(`/life/posts/${id}`),
 }
@@ -41,22 +41,29 @@ export function resetMockLife() {
   store = null
 }
 
-function adminOnly() {
-  if (me()?.role !== 'admin') {
-    throw new ApiError(403, 'FORBIDDEN', msg('Публикует администрация', 'Әкімшілік жариялайды', 'Only the administration publishes'))
+export function canPublishLife(role: string | undefined, gender: string | undefined, channel: LifeChannel) {
+  return role === 'admin' || (role === 'tutor' && channel !== 'campus' && channel === (gender === 'male' ? 'boys' : gender === 'female' ? 'girls' : undefined))
+}
+
+function requirePublish(channel: LifeChannel) {
+  const actor = me()
+  if (!canPublishLife(actor?.role, actor?.gender, channel)) {
+    throw new ApiError(403, 'FORBIDDEN', msg('Нет права публиковать в этом разделе', 'Әкімшілік жариялайды', 'You cannot publish in this channel'))
   }
 }
 
 const mockLife: LifeService = {
-  async getPosts(category) {
+  async getPosts(category, channel = 'campus') {
     await sleep(300)
+    if (channel !== 'campus' && !['student', 'tutor', 'admin'].includes(me()?.role ?? '')) throw new ApiError(403, 'FORBIDDEN', 'Dorm community access required')
     return posts()
+      .filter(p => (p.channel ?? 'campus') === channel)
       .filter((p) => !category || category === 'all' || p.category === category)
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   },
   async createPost(input) {
     await sleep(400)
-    adminOnly()
+    requirePublish(input.channel ?? 'campus')
     if (input.title.trim().length < 5 || input.text.trim().length < 20) {
       throw new ApiError(
         422,
@@ -75,7 +82,9 @@ const mockLife: LifeService = {
       id: `lp-${Date.now()}`,
       title: input.title.trim(),
       text: input.text.trim(),
-      category: input.category,
+      category: input.channel && input.channel !== 'campus' ? 'dorm' : input.category,
+      channel: input.channel,
+      authorId: me()?.id,
       cover: input.cover,
       instagramUrl: input.instagramUrl?.trim() || undefined,
       publishedAt: new Date().toISOString(),
@@ -86,9 +95,10 @@ const mockLife: LifeService = {
   },
   async deletePost(id) {
     await sleep(250)
-    adminOnly()
     const i = posts().findIndex((p) => p.id === id)
     if (i < 0) throw new ApiError(404, 'NOT_FOUND', msg('Публикация не найдена', 'Жарияланым табылмады', 'Post not found'))
+    requirePublish(posts()[i].channel ?? 'campus')
+    if (me()?.role !== 'admin' && posts()[i].authorId !== me()?.id) throw new ApiError(403, 'FORBIDDEN', 'Only the author may delete this post')
     posts().splice(i, 1)
   },
 }

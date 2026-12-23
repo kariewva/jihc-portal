@@ -1,4 +1,3 @@
-import { tutorService } from './tutor.service'
 /**
  * Announcements, events and notifications.
  */
@@ -36,7 +35,7 @@ const httpContent: ContentService = {
   markNotificationsRead: () => api.post('/me/notifications/read-all'),
 }
 
-const store = [...announcements]
+const store = announcements.filter(a => ['important', 'academic', 'group'].includes(a.category))
 function feed() {
   const user = me()
   const items = mockBookingNotices()
@@ -84,8 +83,8 @@ const mockContent: ContentService = {
   async createAnnouncement(input) {
     await sleep(500)
     const actor = me()
-    if (actor?.role === 'tutor' && !(await tutorService.getTutorGroups()).some(g => g.name === input.audience)) {
-      throw new Error('Outside tutor assignment')
+    if (!actor || !['teacher', 'admin'].includes(actor.role) || !['important', 'academic', 'group'].includes(input.category)) {
+      throw new Error('Academic announcements require teaching or administration access')
     }
     const a: Announcement = {
       ...input,

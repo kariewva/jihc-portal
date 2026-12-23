@@ -76,7 +76,9 @@ export function AppRouter() {
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="spaces" element={<SpacesPage />} />
             <Route path="activities" element={<RequireAuth roles={['student', 'tutor', 'admin']}><ActivitiesPage /></RequireAuth>} />
-            <Route path="life" element={<LifePage />} />
+            <Route path="life" element={<LifePage key="campus" />} />
+            <Route path="boys" element={<RequireAuth roles={['student', 'tutor', 'admin']}><LifePage key="boys" channel="boys" /></RequireAuth>} />
+            <Route path="girls" element={<RequireAuth roles={['student', 'tutor', 'admin']}><LifePage key="girls" channel="girls" /></RequireAuth>} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
             {/* teacher */}

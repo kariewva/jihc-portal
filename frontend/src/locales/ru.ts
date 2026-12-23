@@ -55,7 +55,7 @@ const ru = {
     schedule: 'Расписание',
     grades: 'Оценки',
     attendance: 'Посещаемость',
-    announcements: 'Объявления',
+    announcements: 'Учебные объявления',
     journal: 'Электронный журнал',
     gradeSync: 'Grade Sync',
     integrations: 'Интеграции',

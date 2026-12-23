@@ -361,6 +361,8 @@ const appEn: AppDictionary = {
     today: 'Today',
   },
   life: {
+    feed: 'Feed',
+    demoNote: 'Announcement archive · Publication dates',
     newPost: 'New post',
     newPostText: 'Every student and teacher will see the story.',
     title: 'Title',

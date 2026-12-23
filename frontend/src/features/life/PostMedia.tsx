@@ -5,15 +5,27 @@ import { useI18n } from '@/locales'
 import { cn } from '@/utils'
 import { LifeCover } from './LifeCover'
 import { photosOf, reelOf } from './story'
+import { HeartBurst, type Burst } from './HeartBurst'
 
 /** Photos or the video of one story, whole and uncropped */
-export function PostMedia({ post, start = 0, className = 'aspect-[4/5] w-full', featured = false }: { post: LifePost; start?: number; className?: string; featured?: boolean }) {
+export function PostMedia({ post, start = 0, className = 'aspect-[4/5] w-full', featured = false, onLike }: { post: LifePost; start?: number; className?: string; featured?: boolean; onLike?: () => void }) {
   const { t } = useI18n()
   const [active, setActive] = useState(start)
   const [playing, setPlaying] = useState(false)
   const track = useRef<HTMLDivElement>(null)
+  const [bursts, setBursts] = useState<Burst[]>([])
+  const nextId = useRef(0)
+  const touch = useRef<{ x: number; y: number; time: number } | null>(null)
+  const down = useRef<{ x: number; y: number } | null>(null)
+  const lastTouchBurst = useRef(0)
   const reel = reelOf(post)
   const photos = photosOf(post)
+  function burst(el: HTMLElement, x: number, y: number) {
+    if (!onLike) return
+    const r = el.getBoundingClientRect()
+    setBursts(b => [...b.slice(-3), { id: nextId.current++, x: x - r.left, y: y - r.top }])
+    onLike()
+  }
   const scroll = (index: number, behavior?: ScrollBehavior) => {
     const el = track.current
     el?.scrollTo?.({ left: index * el.clientWidth, behavior })
@@ -35,7 +47,21 @@ export function PostMedia({ post, start = 0, className = 'aspect-[4/5] w-full', 
   const arrow =
     'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-pop transition-transform hover:scale-105'
   return (
-    <div className={cn('relative overflow-hidden bg-[#050505]', className)}>
+    <div className={cn('relative touch-manipulation overflow-hidden bg-[#050505]', className)}
+      onDoubleClick={e => { if (!reel && Date.now() - lastTouchBurst.current > 500 && !(e.target as HTMLElement).closest('button')) burst(e.currentTarget, e.clientX, e.clientY) }}
+      onPointerDown={e => { if (e.pointerType === 'touch' && !(e.target as HTMLElement).closest('button')) down.current = { x: e.clientX, y: e.clientY } }}
+      onPointerCancel={() => { down.current = null; touch.current = null }}
+      onPointerUp={e => {
+        if (!onLike || reel || e.pointerType !== 'touch' || !down.current) return
+        const origin = down.current
+        down.current = null
+        if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 16) { touch.current = null; return }
+        const previous = touch.current
+        const now = Date.now()
+        if (previous && now - previous.time < 350 && Math.hypot(previous.x - e.clientX, previous.y - e.clientY) < 40) {
+          burst(e.currentTarget, e.clientX, e.clientY); touch.current = null; lastTouchBurst.current = now
+        } else touch.current = { x: e.clientX, y: e.clientY, time: now }
+      }}>
       {photos.length > 1 ? (
         <>
           <div
@@ -94,6 +120,7 @@ export function PostMedia({ post, start = 0, className = 'aspect-[4/5] w-full', 
           </span>
         </button>
       )}
+      {bursts.map(b => <HeartBurst key={b.id} {...b} onDone={() => setBursts(items => items.filter(item => item.id !== b.id))} />)}
     </div>
   )
 }

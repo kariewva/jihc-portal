@@ -34,11 +34,28 @@ const httpLife: LifeService = {
 }
 
 let store: LifePost[] | null = null
-const posts = () => (store ??= seedLife())
+const archiveKey = 'jihc:life:archive:v1'
+function loadArchive(): LifePost[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(archiveKey) ?? 'null')
+    if (Array.isArray(saved) && saved.every(p => p && typeof p.id === 'string' && typeof p.publishedAt === 'string')) return saved
+  } catch { /* use source archive if storage is unavailable */ }
+  return seedLife()
+}
+const posts = () => (store ??= loadArchive())
+function saveArchive(next: LifePost[]) {
+  try {
+    localStorage.setItem(archiveKey, JSON.stringify(next))
+    store = next
+  } catch {
+    throw new ApiError(507, 'LIFE_STORAGE', msg('Не удалось сохранить публикацию в браузере. Попробуйте файл меньшего размера.', 'Жарияланымды сақтау мүмкін болмады. Файл көлемін азайтыңыз.', 'Could not save the post in this browser. Try a smaller file.'))
+  }
+}
 
 /** for tests */
 export function resetMockLife() {
   store = null
+  localStorage.removeItem(archiveKey)
 }
 
 export function canPublishLife(role: string | undefined, gender: string | undefined, channel: LifeChannel) {
@@ -90,7 +107,7 @@ const mockLife: LifeService = {
       publishedAt: new Date().toISOString(),
       author: me()?.name ?? '',
     }
-    posts().unshift(post)
+    saveArchive([post, ...posts()])
     return post
   },
   async deletePost(id) {
@@ -99,7 +116,7 @@ const mockLife: LifeService = {
     if (i < 0) throw new ApiError(404, 'NOT_FOUND', msg('Публикация не найдена', 'Жарияланым табылмады', 'Post not found'))
     requirePublish(posts()[i].channel ?? 'campus')
     if (me()?.role !== 'admin' && posts()[i].authorId !== me()?.id) throw new ApiError(403, 'FORBIDDEN', 'Only the author may delete this post')
-    posts().splice(i, 1)
+    saveArchive(posts().filter(p => p.id !== id))
   },
 }
 

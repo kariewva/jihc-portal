@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Check, Download, ExternalLink } from 'lucide-react'
+import { CalendarDays, Check, Download, ExternalLink, MapPin, Clock, Code2, Music2, Volleyball, BriefcaseBusiness } from 'lucide-react'
 import type { CollegeEvent, User } from '@/types'
 import { useI18n } from '@/locales'
 import { useAsync } from '@/hooks/useAsync'
@@ -18,13 +18,22 @@ const labels = {
   en: ['Upcoming events','My calendar','Register','Cancel registration','All dates','Demo · Sample events and counts. Reservations stay in this browser and do not reach organizers.','Download .ics','No upcoming events','Could not save registration','No seats left','Available','Limited seats','Participant','Group','I confirm my attendance','Registered','Booked','Confirm cancellation','Your registrations will appear here'],
 }
 
-export function LifeAgenda({ student }: { student: User }) {
+const categoryIcon = { academic: Code2, culture: Music2, sport: Volleyball, career: BriefcaseBusiness }
+const agendaCopy = {
+  ru: { title: 'Афиша JIHC', upcoming: 'Предстоящие мероприятия', details: 'Подробнее и регистрация', registered: 'Место забронировано', description: 'Выбери событие, проверь свободные места и добавь его в свой календарь.' },
+  kz: { title: 'JIHC афишасы', upcoming: 'Алдағы іс-шаралар', details: 'Толығырақ және тіркелу', registered: 'Орын брондалды', description: 'Іс-шараны таңдап, бос орындарды тексер және күнтізбеңе қос.' },
+  en: { title: 'JIHC events', upcoming: 'Upcoming events', details: 'Details and registration', registered: 'Spot reserved', description: 'Choose an event, check available seats and add it to your calendar.' },
+}
+
+export function LifeAgenda({ student, expanded = false }: { student: User; expanded?: boolean }) {
   const { locale, t } = useI18n()
   const [title, mine, join, cancel, , note, download, none, error, full, free, limited, name, group, confirm, done, taken, undo, empty] = labels[locale]
   const [bookings, setBookings] = useState<Bookings>({})
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState<CollegeEvent>()
+  const copy = agendaCopy[locale]
+  const [registration, setRegistration] = useState<string | null>(null)
   const events = useAsync(() => contentService.getEvents(), [])
   useEffect(() => {
     function sync(e?: StorageEvent) {
@@ -49,13 +58,57 @@ export function LifeAgenda({ student }: { student: User }) {
       const result = await reserve(selected, student.id, !cancelling)
       setBookings(result.bookings)
       setFailed(false)
-      if (!result.full) select(undefined)
+      if (!result.full) { setRegistration(cancelling ? null : selected.title); select(undefined) }
     } catch { setFailed(true) } finally { setBusy(false) }
   }
 
   if (events.loading) return <Card className="p-6"><SkeletonRows rows={4} /></Card>
   if (events.error) return <ErrorState message={t.common.error} onRetry={events.reload} />
   return <div className="space-y-4">
+    {expanded && <>
+      <header className="overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-ice via-surface to-light p-6 sm:p-8">
+        <div className="flex items-center gap-4">
+          <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-primary text-white"><CalendarDays className="size-8" /></span>
+          <div><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h2><p className="mt-1 max-w-lg text-sm text-muted">{copy.description}</p></div>
+        </div>
+      </header>
+      {registration && <div role="status" className="flex items-center gap-2 rounded-2xl bg-ice p-4 text-sm text-deep"><Check className="size-5 shrink-0" /><span><strong>{copy.registered}:</strong> {registration}</span></div>}
+      <h2 className="text-lg font-semibold">{copy.upcoming}</h2>
+      {!sorted.length && <Card className="p-5 text-muted">{none}</Card>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {sorted.map(e => {
+          const { capacity, occupied, left } = seats(e.id, bookings)
+          const booked = joined(e)
+          const Icon = categoryIcon[e.category]
+          return <Card key={e.id} className="flex min-w-0 flex-col overflow-hidden">
+            <div className="relative flex min-h-28 items-center justify-between gap-3 overflow-hidden bg-gradient-to-br from-light to-ice px-5 py-4">
+              <div className="relative z-10 rounded-2xl bg-surface px-4 py-2 text-center text-deep shadow-sm">
+                <p className="text-3xl font-bold tabular-nums">{Number(e.date.slice(8))}</p>
+                <p className="text-xs font-medium">{formatDate(e.date, locale, {month: 'long'})}</p>
+              </div>
+              <Icon className="size-20 rotate-[-8deg] text-primary/40" strokeWidth={1.4} />
+            </div>
+            <div className="flex flex-1 flex-col gap-3 p-5">
+              <h3 className="text-lg font-semibold leading-snug">{e.title}</h3>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                <span className="flex items-center gap-1.5"><Clock className="size-4" />{e.time}</span>
+                <span className="flex items-center gap-1.5"><MapPin className="size-4" />{e.place}</span>
+              </div>
+              <div className="mt-auto space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted"><span>{taken} {occupied}/{capacity}</span><strong className={left ? 'text-primary' : 'text-error'}>{left ? free + ' · ' + left : full}</strong></div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-line-soft"><div className={cn('h-full rounded-full', left ? 'bg-primary' : 'bg-muted')} style={{width: Math.min(100, occupied / capacity * 100) + '%'}} /></div>
+              </div>
+              {student.role === 'student' && <Button className="w-full" variant={booked ? 'outline' : 'primary'} disabled={!booked && !left}
+                onClick={() => select(e)} aria-label={(booked ? cancel : left ? join : full) + ' · ' + e.title}>
+                {booked ? cancel : left ? copy.details : full}
+              </Button>}
+            </div>
+          </Card>
+        })}
+      </div>
+      <p className="text-xs leading-relaxed text-muted">{note}</p>
+    </>}
+    {!expanded &&
     <Card className="min-w-0 p-4 sm:p-5">
       <h2 className="text-lg font-semibold">{title}</h2>
       {!sorted.length && <p className="py-4 text-muted">{none}</p>}
@@ -82,6 +135,7 @@ export function LifeAgenda({ student }: { student: User }) {
       <p className="border-t border-line-soft pt-4 text-xs leading-relaxed text-muted">{note}</p>
       {failed && !selected && <p role="alert">{error}</p>}
     </Card>
+    }
     {student.role === 'student' && <Card className="space-y-4 p-5">
       <h2 className="flex items-center gap-2 font-semibold"><CalendarDays className="size-5 text-primary" />{mine}</h2>
       {!personal.length && <p className="text-sm text-muted">{empty}</p>}
@@ -93,12 +147,13 @@ export function LifeAgenda({ student }: { student: User }) {
         className="flex items-center gap-2 text-sm font-semibold text-primary"><Download className="size-4" />{download}</a>}
       <a className="flex items-center gap-2 border-t border-line pt-4 text-sm font-medium text-primary" href="https://jihclubs.kz" target="_blank" rel="noopener noreferrer">JIHC Clubs <ExternalLink className="size-4" /></a>
     </Card>}
-    <Modal open={!!selected} onClose={() => !busy && select(undefined)} title={cancelling ? cancel : join}>
+    <Modal open={!!selected} onClose={() => !busy && select(undefined)} title={cancelling ? cancel : join} size="lg">
       {selected && count && <form className="space-y-4 text-sm" onSubmit={e => { e.preventDefault(); void submit() }}>
-        <div className="space-y-1 rounded-xl bg-ice p-4 text-deep">
-          <h3 className="text-lg font-semibold">{selected.title}</h3>
-          <p>{date(selected)} · {selected.time} · {selected.place}</p>
-          <p>{limited} · {count.left ? free + ' ' + count.left + ' / ' + count.capacity : full}</p>
+        <div className="space-y-3 rounded-2xl bg-gradient-to-br from-ice to-light p-5 text-deep">
+          <CalendarDays className="size-7 text-primary" />
+          <h3 className="text-xl font-semibold">{selected.title}</h3>
+          <p className="flex flex-wrap items-center gap-2"><Clock className="size-4" />{date(selected)} · {selected.time}<MapPin className="ml-1 size-4" />{selected.place}</p>
+          <p className="font-medium">{limited} · {count.left ? free + ' ' + count.left + ' / ' + count.capacity : full}</p>
         </div>
         {cancelling || count.left ? <>
           <dl className="grid grid-cols-[auto_1fr] gap-3">

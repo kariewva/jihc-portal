@@ -1,8 +1,11 @@
 import { PostMedia } from '@/features/life/PostMedia'
+import { StoryRail } from '@/features/life/StoryRail'
+import { usePostReactions } from '@/features/life/reactions'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LifeAgenda } from '@/features/life/LifeAgenda'
-import { Bookmark, Camera, ExternalLink, Home, Plus, Trash2, Trophy, CalendarHeart } from 'lucide-react'
+import { Bookmark, Camera, ExternalLink, Home, Plus, Trash2, Trophy, CalendarHeart, Heart, ArrowRight } from 'lucide-react'
 import type { LifeCategory, LifeChannel, LifePost } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
@@ -126,11 +129,19 @@ function NewPost({ channel, open, onClose, onCreated }: { channel: LifeChannel; 
   )
 }
 
-function PostCard({ p, canEdit, onDeleted, featured, saved, onSave }: { saved: boolean; onSave: () => void; featured: boolean; p: LifePost; canEdit: boolean; onDeleted: () => void }) {
+const socialCopy = {
+  ru: { like: 'Нравится', unlike: 'Убрать лайк', likes: 'Лайки в демо', agenda: 'Афиша', allEvents: 'Смотреть всю афишу', eventText: 'Найди мероприятие и забронируй место', eventTitle: 'Ближайшие мероприятия' },
+  kz: { like: 'Ұнайды', unlike: 'Лайкты алып тастау', likes: 'Демо лайктар', agenda: 'Афиша', allEvents: 'Барлық іс-шаралар', eventText: 'Іс-шараны таңдап, орын бронда', eventTitle: 'Алдағы іс-шаралар' },
+  en: { like: 'Like', unlike: 'Unlike', likes: 'Demo likes', agenda: 'Events', allEvents: 'View all events', eventText: 'Find an event and reserve your spot', eventTitle: 'Upcoming events' },
+}
+
+function PostCard({ p, canEdit, onDeleted, featured, saved, onSave, liked, likes, onLike }: { saved: boolean; onSave: () => void; featured: boolean; p: LifePost; canEdit: boolean; onDeleted: () => void; liked: boolean; likes: number; onLike: (value: boolean) => void }) {
   const { t, locale } = useI18n()
   const toast = useToast()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
+  const reduced = useReducedMotion()
+  const social = socialCopy[locale]
   const date = formatDate(p.publishedAt, locale, {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Almaty',
   })
@@ -159,8 +170,21 @@ function PostCard({ p, canEdit, onDeleted, featured, saved, onSave }: { saved: b
         </div>
         <span className="rounded-lg bg-ice px-2 py-1 text-xs font-medium text-deep">{p.demo ? feedLabels[locale].demo : t.life.categories[p.category]}</span>
       </div>
-      {(p.cover || p.instagramUrl) && <PostMedia post={p} featured={featured} />}
+      {(p.cover || p.instagramUrl) && <PostMedia post={p} featured={featured} onLike={() => onLike(true)} />}
       <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex items-center gap-2">
+        <motion.button type="button" aria-pressed={liked} aria-label={liked ? social.unlike : social.like}
+          onClick={() => onLike(!liked)} whileTap={reduced ? undefined : { scale: .85 }}
+          animate={liked && !reduced ? { scale: [1, 1.3, 1] } : {scale: 1}}
+          transition={{ type: 'spring', stiffness: 540, damping: 20 }} className="grid size-9 place-items-center rounded-full hover:bg-ice">
+          <Heart className={cn('size-6 transition-colors', liked ? 'fill-primary text-primary' : 'text-muted')} />
+        </motion.button>
+        <span className="inline-flex items-center gap-1 text-xs text-muted" title={social.likes}>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span key={likes} className="font-semibold tabular-nums text-ink" initial={reduced ? false : { y: 7, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -7, opacity: 0 }} transition={{ duration: .18 }}>{likes}</motion.span>
+          </AnimatePresence>
+        </span>
+      </div>
       <h3 className="text-base font-semibold">{p.title}</h3>
       <p className="text-[14px] leading-relaxed text-muted">{p.text}</p>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
@@ -208,8 +232,11 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
   const { t, locale } = useI18n()
   const { user } = useAuth()
   const labels = feedLabels[locale]
+  const social = socialCopy[locale]
+  const reactions = usePostReactions(user?.id)
   const [creating, setCreating] = useState(false)
   const [onlySaved, setOnlySaved] = useState(false)
+  const [showAgenda, setShowAgenda] = useState(false)
   const key = 'jihc:life:saved:' + user?.id
   const [saved, setSaved] = useState<string[]>(() => {
     try { const value = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [] } catch { return [] }
@@ -218,28 +245,20 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
   const posts = useAsync(() => lifeService.getPosts('all', channel), [channel])
   const all = posts.data ?? []
   const visible = onlySaved ? all.filter(p => saved.includes(p.id)) : all
-  const highlights = all.filter(p => p.cover && !p.demo)
   const localSaved = all.filter(p => saved.includes(p.id)).length
   function toggle(id: string) {
     const next = saved.includes(id) ? saved.filter(s => s !== id) : [...saved, id]
     setSaved(next)
     try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* keep current view usable */ }
   }
-  function jump(id: string) {
-    setOnlySaved(false)
-    requestAnimationFrame(() => {
-      const target = document.getElementById('life-' + id)
-      target?.focus({ preventScroll: true })
-      target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
-    })
-  }
-  const short: Record<string, string> = { 'lp-1': 'КТК', 'life-ktk-reel': locale === 'en' ? 'Opening' : locale === 'kz' ? 'Ашылу' : 'Открытие', 'lp-2': 'Маусымашар', 'life-clubs-reel': 'Club Fair', 'lp-3': 'ReadX', 'lp-4': 'Autumn Cup' }
+  const hasAgenda = channel === 'campus' && USE_MOCKS && !!user
   return <div className="mx-auto max-w-[1060px] space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       {channel !== 'campus' && <p className="text-sm text-muted">{labels.dorm}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setOnlySaved(false)} aria-pressed={!onlySaved} className={cn('rounded-xl px-3 py-2 text-sm font-semibold', !onlySaved ? 'bg-ice text-deep' : 'text-muted')}>{t.life.feed}</button>
-        <button type="button" onClick={() => setOnlySaved(true)} aria-pressed={onlySaved} className={cn('flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold', onlySaved ? 'bg-ice text-deep' : 'text-muted')}><Bookmark className="size-4" />{labels.saved}</button>
+        <button type="button" onClick={() => {setOnlySaved(false); setShowAgenda(false)}} aria-pressed={!onlySaved && !showAgenda} className={cn('rounded-xl px-3 py-2 text-sm font-semibold', !onlySaved && !showAgenda ? 'bg-ice text-deep' : 'text-muted')}>{t.life.feed}</button>
+        {hasAgenda && <button type="button" onClick={() => setShowAgenda(true)} aria-pressed={showAgenda} className={cn('flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold', showAgenda ? 'bg-ice text-deep' : 'text-muted')}><CalendarHeart className="size-4" />{social.agenda}</button>}
+        <button type="button" onClick={() => {setOnlySaved(true); setShowAgenda(false)}} aria-pressed={onlySaved && !showAgenda} className={cn('flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold', onlySaved && !showAgenda ? 'bg-ice text-deep' : 'text-muted')}><Bookmark className="size-4" />{labels.saved}</button>
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {channel === 'campus' && <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"
@@ -247,22 +266,21 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
         {canPublish && <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>{t.life.newPost}</Button>}
       </div>
     </div>
-    {channel === 'campus' && USE_MOCKS && user && <a href="#life-upcoming" className="flex items-center gap-2 rounded-xl bg-ice px-4 py-3 text-sm font-medium text-deep lg:hidden"><CalendarHeart className="size-4" />{labels.upcoming}</a>}
-    {!!highlights.length && <div className="no-scrollbar flex gap-4 overflow-x-auto pt-1 pb-2 sm:gap-5">
-      {highlights.map(p => <button key={p.id} onClick={() => jump(p.id)} className="group flex w-[80px] shrink-0 flex-col items-center gap-2 sm:w-[88px]" aria-label={p.title}>
-        <span className="rounded-full border-2 border-primary p-[3px] transition-colors group-hover:border-deep">
-          <img src={p.cover} alt="" loading="lazy" className="size-[58px] rounded-full object-cover sm:size-[66px]" />
-        </span>
-        <span className="w-full truncate text-center text-[11px] text-muted group-hover:text-primary">{short[p.id] ?? p.title}</span>
-      </button>)}
-    </div>}
+    {showAgenda && hasAgenda && user ? <LifeAgenda key={user.id} student={user} expanded /> : <>
+    {!onlySaved && posts.data && user && <StoryRail key={user.id + channel} posts={all} userId={user.id} onLike={id => reactions.setLiked(id, true)} />}
+    {hasAgenda && !onlySaved && <button type="button" onClick={() => setShowAgenda(true)} className="flex w-full flex-wrap items-center gap-3 rounded-2xl border border-primary/15 bg-gradient-to-r from-ice to-surface px-4 py-4 text-left hover:border-primary/40 sm:px-5">
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-white"><CalendarHeart className="size-6" /></span>
+      <span className="min-w-0 flex-1"><strong className="block text-base text-ink">{social.eventTitle}</strong><span className="text-sm text-muted">{social.eventText}</span></span>
+      <span className="flex items-center gap-2 text-sm font-semibold text-primary">{social.allEvents}<ArrowRight className="size-4" /></span>
+    </button>}
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.48fr)_minmax(16rem,1fr)] lg:items-start">
       <section className="min-w-0 space-y-5">
         {posts.loading && !posts.data ? <Card className="p-5"><SkeletonRows rows={4} /></Card> :
           posts.error ? <ErrorState message={t.common.error} onRetry={posts.reload} /> :
           visible.length ? visible.map((p,index) => <article key={p.id} id={'life-'+p.id} tabIndex={-1} className="scroll-mt-24 outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[18px]">
             <PostCard p={p} featured={!index} canEdit={user?.role === 'admin' || (canPublish && !!p.authorId && p.authorId === user?.id)}
-              onDeleted={posts.reload} saved={saved.includes(p.id)} onSave={() => toggle(p.id)} />
+              onDeleted={posts.reload} saved={saved.includes(p.id)} onSave={() => toggle(p.id)}
+              liked={reactions.liked(p.id)} likes={reactions.count(p.id)} onLike={value => reactions.setLiked(p.id, value)} />
           </article>) : <EmptyState icon={onlySaved ? <Bookmark /> : <Camera />} title={onlySaved ? labels.empty : t.life.empty} text={onlySaved ? '' : t.life.emptyText} />}
         {USE_MOCKS && channel === 'campus' && <p className="text-xs text-muted">{t.life.demoNote}</p>}
       </section>
@@ -281,6 +299,7 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
         </Card>}
       </aside>
     </div>
+    </>}
     <NewPost key={channel} channel={channel} open={creating} onClose={() => setCreating(false)} onCreated={() => {setOnlySaved(false); posts.reload()}} />
   </div>
 }

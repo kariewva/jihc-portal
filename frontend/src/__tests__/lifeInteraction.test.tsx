@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderScreen, signInDemo } from '@/test/renderScreen'
 import { lifeService, resetMockLife } from '@/services/life.service'
-import { recentStories } from '@/features/life/story'
+import { recentStories, storyEntries } from '@/features/life/story'
 import type { LifePost } from '@/types'
 import LifePage from '@/pages/LifePage'
 
@@ -16,6 +16,27 @@ it('expires stories while preserving the original posts', () => {
   expect(recentStories(all, now).map(p => p.id)).toEqual(['recent'])
   expect(all).toHaveLength(3)
 })
+
+it('only re-shares archive photos as explicitly labelled demo stories with their own 30-day expiry', () => {
+  const now = Date.parse('2026-12-23T12:00:00Z')
+  const archived: LifePost = { id: 'lp-1', title: 'Archive', text: 'Old event', cover: '/life/red-flag.jpg', category: 'culture', author: 'JIHC', publishedAt: '2026-10-01T12:00:00Z' }
+  const demo = new Date(now - 1000).toISOString()
+  expect(storyEntries([archived], demo, now)).toEqual([{ id: 'demo-story-lp-1', post: archived, publishedAt: demo, demo: true }])
+  expect(storyEntries([archived], demo, now + 31 * 86400000)).toEqual([])
+  expect(archived.publishedAt).toBe('2026-10-01T12:00:00Z')
+})
+
+it('keeps the familiar circles and opens their individual photo frames', async () => {
+  signInDemo('student')
+  renderScreen(<LifePage />, { locale: 'en' })
+  await userEvent.click(await screen.findByRole('button', { name: /five teams/i }))
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getByText('1 / 5')).toBeInTheDocument()
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Next frame' }))
+  expect(within(dialog).getByText('2 / 5')).toBeInTheDocument()
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Previous frame' }))
+  expect(within(dialog).getByText('1 / 5')).toBeInTheDocument()
+}, 15000)
 
 it('likes a photo on double tap without inflating the local count, and opens the dedicated agenda', async () => {
   signInDemo('student')
@@ -41,7 +62,7 @@ it('opens a new publication as a story and keeps it in the archive', async () =>
   await userEvent.click(story)
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).getByRole('heading', { name: post.title })).toBeInTheDocument()
-  expect(within(dialog).getByRole('button', { name: 'Next story' })).toBeDisabled()
+  expect(within(dialog).getByText('1 / 1')).toBeInTheDocument()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
   expect(await screen.findByRole('button', { name: post.title + ' · Viewed' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: post.title, level: 3 })).toBeInTheDocument()

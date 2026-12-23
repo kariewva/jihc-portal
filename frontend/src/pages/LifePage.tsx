@@ -267,7 +267,7 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
       </div>
     </div>
     {showAgenda && hasAgenda && user ? <LifeAgenda key={user.id} student={user} expanded /> : <>
-    {!onlySaved && posts.data && user && <StoryRail key={user.id + channel} posts={all} userId={user.id} onLike={id => reactions.setLiked(id, true)} />}
+    {!onlySaved && posts.data && user && <StoryRail key={user.id + channel} posts={all} userId={user.id} />}
     {hasAgenda && !onlySaved && <button type="button" onClick={() => setShowAgenda(true)} className="flex w-full flex-wrap items-center gap-3 rounded-2xl border border-primary/15 bg-gradient-to-r from-ice to-surface px-4 py-4 text-left hover:border-primary/40 sm:px-5">
       <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-white"><CalendarHeart className="size-6" /></span>
       <span className="min-w-0 flex-1"><strong className="block text-base text-ink">{social.eventTitle}</strong><span className="text-sm text-muted">{social.eventText}</span></span>

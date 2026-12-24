@@ -198,7 +198,7 @@ function subjectTeacher(id: string) {
   return studentSubjects.find((s) => s.id === id)?.teacher ?? 'Жумабеков Е.С.'
 }
 
-export function buildLessons(role: 'student' | 'teacher', from: Date, days: number): Lesson[] {
+export function buildLessons(role: 'student' | 'teacher', from: Date, days: number, regular = false): Lesson[] {
   const out: Lesson[] = []
   for (let i = 0; i < days; i++) {
     const d = addDays(from, i)
@@ -229,19 +229,47 @@ export function buildLessons(role: 'student' | 'teacher', from: Date, days: numb
         groupName: groups.find((g) => g.id === gid)?.name ?? '3F-1',
       }
       // deterministic substitution: Wednesday's DB lab and every 2nd Friday lesson
-      if (role === 'student' && ((wd === 2 && idx === 2) || (wd === 4 && idx === 0))) {
+      if (!regular && role === 'student' && ((wd === 2 && idx === 2) || (wd === 4 && idx === 0))) {
         lesson.substitution = {
           originalTeacher: lesson.teacher,
           note: 'Замена преподавателя',
         }
         lesson.teacher = 'Ахметов Б.К.'
       }
-      if (role === 'student' && wd === 3 && idx === 2) {
+      if (!regular && role === 'student' && wd === 3 && idx === 2) {
         lesson.room = '204'
         lesson.substitution = { note: 'Перенос в другую аудиторию' }
       }
       out.push(lesson)
     })
+  }
+  return out
+}
+
+/** Public-facing prototype uses the real group codes but synthetic lessons.
+ * Keep the existing mock directory and group IDs intact for other modules. */
+export function buildGroupLessons(groupName: string, from: Date, days: number): Lesson[] {
+  const existing = groups.find(g => g.name === groupName)
+  const course = (Number(groupName[0]) || 2) as Course
+  const gid = existing?.id ?? `schedule-${groupName}`
+  const shift = Number(groupName.slice(-1)) - 1
+  const template = existing ? groupWeek(existing.id) :
+    (groupName.includes('D') ? accountingWeek : studentWeek).slice(0, 5).map((_, i, w) => w[(i + shift) % 5])
+  const out: Lesson[] = []
+  for (let i = 0; i < days; i++) {
+    const d = addDays(from, i)
+    const wd = (d.getDay() + 6) % 7
+    if (wd >= 5) continue
+    const date = toISODate(d)
+    for (const [pair, sid, type, room] of template[wd] ?? []) {
+      const bell = bellsFor(course)[pair - 1]
+      out.push({
+        id: `${gid}-${date}-${pair}`, date, pair, start: bell.start, end: bell.end,
+        halves: bell.halves, lunch: bell.lunch, course, subjectId: sid, subject: subjectName(sid),
+        type, room, teacher: accountingSubjects.find(s => s.id === sid)?.teacher ?? subjectTeacher(sid),
+        groupId: gid, groupName,
+      })
+    }
   }
   return out
 }

@@ -12,13 +12,17 @@ import type {
 } from '@/types'
 import { api } from './api/client'
 import { USE_MOCKS } from './config'
-import { buildLessons } from '@/mocks/data'
+import { buildGroupLessons, buildLessons } from '@/mocks/data'
+import { SCHEDULE_GROUPS } from '@/features/schedule/catalog'
 import { buildAttendance, buildStudentGrades } from './mock/grades.mock'
 import { fromISODate, round1, sleep } from '@/utils'
 
 export interface ScheduleQuery {
   from: string // YYYY-MM-DD
   to: string // YYYY-MM-DD inclusive
+  groupName?: string
+  allGroups?: boolean
+  regular?: boolean
 }
 
 export interface AcademicService {
@@ -62,11 +66,16 @@ function currentRole(): 'student' | 'teacher' {
 }
 
 const mockAcademic: AcademicService = {
-  async getSchedule({ from, to }) {
+  async getSchedule({ from, to, groupName, allGroups, regular }) {
     await sleep(350)
     const start = fromISODate(from)
     const days = Math.round((fromISODate(to).getTime() - start.getTime()) / 86400000) + 1
-    return buildLessons(currentRole(), start, days)
+    const groupLessons = (name: string) => name === '3F-1'
+      ? buildLessons('student', start, days, regular)
+      : buildGroupLessons(name, start, days)
+    return allGroups ? SCHEDULE_GROUPS.flatMap(groupLessons)
+      : groupName ? groupLessons(groupName)
+      : buildLessons(currentRole(), start, days, regular)
   },
   async getSemesters() {
     await sleep(150)

@@ -9,6 +9,54 @@ import { currentLocale } from '@/services/config'
 type Pair = [kz: string, en: string]
 
 const DICT: Record<string, Pair> = {
+  // services of the college
+  'Системный администратор': ['Жүйелік әкімші', 'System administrator'],
+  Родитель: ['Ата-ана', 'Parent'],
+  Абитуриент: ['Талапкер', 'Applicant'],
+  'Приёмная комиссия': ['Қабылдау комиссиясы', 'Admissions office'],
+  'Руководитель хозчасти': ['Шаруашылық бөлімінің жетекшісі', 'Head of facilities'],
+  Бухгалтер: ['Бухгалтер', 'Accountant'],
+  Психолог: ['Психолог', 'Psychologist'],
+  Медработник: ['Медицина қызметкері', 'Medical worker'],
+  Библиотекарь: ['Кітапханашы', 'Librarian'],
+  Директор: ['Директор', 'Director'],
+  'Завуч по учебной работе': ['Оқу ісінің меңгерушісі', 'Deputy director for studies'],
+  Казахстан: ['Қазақстан', 'Kazakhstan'],
+  Школа: ['Мектеп', 'School'],
+  'Не указано': ['Көрсетілмеген', 'Not given'],
+  'Общежитие, декабрь': ['Жатақхана, желтоқсан', 'Dormitory, December'],
+  'Обучение, 1 семестр': ['Оқу ақысы, 1 семестр', 'Tuition, semester 1'],
+  'Обучение, 2 семестр': ['Оқу ақысы, 2 семестр', 'Tuition, semester 2'],
+  'День рождения бабушки': ['Әжемнің туған күні', 'Grandmother’s birthday'],
+  'Семейные обстоятельства': ['Отбасы жағдайы', 'Family matters'],
+  'Поездка домой': ['Үйге бару', 'A trip home'],
+  'Приём у врача': ['Дәрігер қабылдауы', 'Doctor’s appointment'],
+  'Не работает проектор, третий день пары идут без экрана.': ['Проектор істемейді, үшінші күн сабақ экрансыз өтіп жатыр.', 'The projector is broken: three days of lessons without a screen.'],
+  'Не работает проектор': ['Проектор істемейді', 'The projector is broken'],
+  'Можно ли пересдать рубежный контроль по математике?': ['Математикадан аралық бақылауды қайта тапсыруға бола ма?', 'Can I retake the maths midterm?'],
+  'Да, подойдите к преподавателю до конца недели.': ['Иә, апта соңына дейін оқытушыға барыңыз.', 'Yes, see the teacher before the end of the week.'],
+  'Сломан замок двери': ['Есік құлпы сынған', 'Broken door lock'],
+  'Нужен HDMI-кабель': ['HDMI кабелі керек', 'An HDMI cable is needed'],
+  'Не работает кондиционер': ['Кондиционер істемейді', 'The air conditioner is broken'],
+  'Настроить Wi-Fi': ['Wi-Fi баптау', 'Set up Wi-Fi'],
+  'Заменить лампы': ['Шамдарды ауыстыру', 'Replace the lamps'],
+  'Дверь не закрывается на ключ.': ['Есік кілтпен жабылмайды.', 'The door does not lock.'],
+  'По месту требования': ['Талап етілген жерге', 'Where required'],
+  'Приложите фото 3×4': ['3×4 фото тіркеңіз', 'Attach a 3×4 photo'],
+  'Чистый код': ['Таза код', 'Clean Code'],
+  Алгоритмы: ['Алгоритмдер', 'Algorithms'],
+  Учебник: ['Оқулық', 'Textbook'],
+  'Учебное пособие': ['Оқу құралы', 'Study guide'],
+  'Р. Мартин': ['Р. Мартин', 'R. Martin'],
+  'Демонстрационная запись. Настоящих сведений здесь нет.': ['Демонстрациялық жазба. Мұнда нақты мәлімет жоқ.', 'A demonstration record. There is no real information here.'],
+  Командировка: ['Іссапар', 'Business trip'],
+  'Репетиция концерта': ['Концерт дайындығы', 'Concert rehearsal'],
+  Хор: ['Хор', 'Choir'],
+  'Пропуски больше 15%': ['15%-дан артық босату', 'Absences above 15%'],
+  'Отстающие студенты': ['Үлгермейтін студенттер', 'Students falling behind'],
+  'Должники по оплате': ['Төлем бойынша қарызы барлар', 'Payments due'],
+  'Заявки старше недели': ['Бір аптадан асқан өтінімдер', 'Requests older than a week'],
+
   // groups and staff
   'Информационные технологии': ['Ақпараттық технологиялар', 'Information technology'],
   'Учёт и аудит': ['Есеп және аудит', 'Accounting and audit'],
@@ -191,6 +239,8 @@ const DICT: Record<string, Pair> = {
 
 /** Strings with a number inside */
 const RULES: [RegExp, (m: RegExpMatchArray, kz: boolean) => string][] = [
+  [/^Тараз, ул\. (Демонстрационная|Примерная), (\d+)$/, (m, kz) => (kz ? `Тараз, ${m[1] === 'Примерная' ? 'Үлгі' : 'Демо'} көшесі, ${m[2]}` : `Taraz, ${m[1] === 'Примерная' ? 'Sample' : 'Demo'} St, ${m[2]}`)],
+  [/^(\S+ \S\.): (.+)$/, (m, kz) => (kz ? `${m[1]}: ${word(m[2], 0)}` : `${toLatin(m[1])}: ${word(m[2], 1)}`)],
   [/^Лаб\. (\d+)$/, (m, kz) => (kz ? `Зертх. ${m[1]}` : `Lab ${m[1]}`)],
   [/^(\d+) нед\.$/, (m, kz) => (kz ? `${m[1]} апта` : `Wk ${m[1]}`)],
   [/^(\d{4}–\d{4}), (I+) семестр$/, (m, kz) => (kz ? `${m[1]}, ${m[2]} семестр` : `${m[1]}, semester ${m[2]}`)],
@@ -214,6 +264,17 @@ const NAME_KEYS = new Set([
   'curator',
   'studentName',
   'author',
+  'authorName',
+  'actorName',
+  'byName',
+  'recordedBy',
+  'createdBy',
+  'confirmedBy',
+  'assignee',
+  'responsible',
+  'deputy',
+  'parentName',
+  'children',
 ])
 
 const LATIN: Record<string, string> = {
@@ -283,15 +344,30 @@ export function translateDemo(s: string, locale: 'kz' | 'en', key?: string): str
   }
   // a person (Ахметова А.) or a combined label (Жумабеков Е. · 3F-1) in English
   if (locale === 'en' && key && NAME_KEYS.has(key)) return toLatin(s)
-  return s
+  // a name with an initial inside a sentence that is already in English
+  return locale === 'en' ? s.replace(/[\u0400-\u04FF]+ [\u0400-\u04FF]\./g, toLatin) : s
 }
 
 function deep(v: unknown, locale: 'kz' | 'en', key?: string): unknown {
-  if (typeof v === 'string') return translateDemo(v, locale, key)
+  if (typeof v === 'string') {
+    const out = translateDemo(v, locale, key)
+    if (out !== v) originals.set(out, v)
+    return out
+  }
   if (Array.isArray(v)) return v.map((x) => deep(x, locale, key))
   if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x, locale, k)]))
   }
+  return v
+}
+
+/** what the screens were given, back to the stored Russian: a room picked as «Lab 2» is saved as «Лаб. 2» */
+const originals = new Map<string, string>()
+export function demoOriginal<T>(v: T): T {
+  if (currentLocale() === 'ru') return v
+  if (typeof v === 'string') return (originals.get(v) ?? v) as T
+  if (Array.isArray(v)) return v.map(demoOriginal) as T
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, demoOriginal(x)])) as T
   return v
 }
 

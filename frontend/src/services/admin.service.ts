@@ -1,13 +1,12 @@
-import { localizeDemo, withDemoLanguage } from '@/mocks/demoI18n'
-import type { AdminOverview, AdminUserRow, Group, Role, Subject } from '@/types'
+import { withDemoLanguage } from '@/mocks/demoI18n'
+import type { AdminOverview, Group, Subject } from '@/types'
 import { api } from './api/client'
 import { USE_MOCKS } from './config'
-import { demoUsers, femaleTutor, groups, studentsByGroup, studentSubjects, subjects } from '@/mocks/data'
+import { groups, studentsByGroup, studentSubjects, subjects } from '@/mocks/data'
 import { addDays, sleep, startOfWeek, toISODate } from '@/utils'
 
 export interface AdminService {
   getOverview(): Promise<AdminOverview>
-  getUsers(q: { role?: Role | 'all'; search?: string }): Promise<AdminUserRow[]>
   getActivity(): Promise<{ date: string; students: number; teachers: number }[]>
   getPerformanceByGroup(): Promise<{ group: string; average: number; attendance: number }[]>
   getGroups(): Promise<Group[]>
@@ -16,47 +15,13 @@ export interface AdminService {
 
 const httpAdmin: AdminService = {
   getOverview: () => api.get('/admin/overview'),
-  getUsers: (q) => api.get('/admin/users', { role: q.role, search: q.search }),
   getActivity: () => api.get('/admin/analytics/activity'),
   getPerformanceByGroup: () => api.get('/admin/analytics/groups'),
   getGroups: () => api.get('/groups'),
   getSubjects: () => api.get('/subjects'),
 }
 
-const teachers: AdminUserRow[] = [
-  'Жумабеков Ерлан',
-  'Касымова Айгуль',
-  'Омаров Нурлан',
-  'Ли Елена',
-  'Нурланова Гульнара',
-  'Беков Руслан',
-  'Сатыбалдиев Канат',
-  'Ахметов Бауыржан',
-].map((n, i) => ({
-  id: `t-${i}`,
-  fullName: n,
-  email: `teacher${i + 1}@demo.jihc.kz`,
-  role: 'teacher',
-  status: i === 7 ? 'invited' : 'active',
-  lastSeen: new Date(Date.now() - i * 5400000).toISOString(),
-}))
-
-const tutors: AdminUserRow[] = [demoUsers.tutor, femaleTutor].map(u => ({
-  id: u.id, fullName: u.lastName + ' ' + u.firstName, role: 'tutor', email: u.email, status: 'active',
-  group: groups.filter(g => g.tutors?.[u.gender!].id === u.id).map(g => g.name).join(', '),
-}))
-
-const allStudents: AdminUserRow[] = Object.values(studentsByGroup)
-  .flat()
-  .map((s, i) => ({
-    id: s.id,
-    fullName: s.fullName,
-    email: s.email,
-    role: 'student',
-    group: groups.find((g) => g.id === s.groupId)?.name,
-    status: i % 29 === 5 ? 'blocked' : i % 17 === 3 ? 'invited' : 'active',
-    lastSeen: new Date(Date.now() - ((i * 7919) % 200) * 3600000).toISOString(),
-  }))
+const allStudents = Object.values(studentsByGroup).flat()
 
 /** every discipline of the demo college, with its teacher */
 const allSubjects: Subject[] = [
@@ -77,20 +42,11 @@ const mockAdmin: AdminService = {
     await sleep(350)
     return {
       students: allStudents.length,
-      teachers: teachers.length,
+      teachers: new Set(allSubjects.map((s) => s.teacher)).size,
       groups: groups.length,
       subjects: allSubjects.length,
       activeToday: Math.round(allStudents.length * 0.72),
-      syncsThisWeek: 14,
     }
-  },
-  async getUsers({ role = 'all', search }) {
-    await sleep(350)
-    const s = search?.trim().toLowerCase()
-    // search what the user reads: names in the current language
-    return localizeDemo([...teachers, ...tutors, ...allStudents])
-      .filter((u) => role === 'all' || u.role === role)
-      .filter((u) => !s || u.fullName.toLowerCase().includes(s) || u.email.includes(s))
   },
   async getActivity() {
     await sleep(300)

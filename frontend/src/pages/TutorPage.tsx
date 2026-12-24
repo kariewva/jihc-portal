@@ -1,5 +1,4 @@
-import { RollCall } from '@/features/tutor/RollCall'
-import { USE_MOCKS } from '@/services/config'
+import { DormTonight } from '@/features/tutor/DormTonight'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarRange, CalendarX2, DoorOpen, MapPin, Moon, Plus, Sparkles } from 'lucide-react'
 import type { Booking, Group, GroupBusy, PlannedActivity, Space } from '@/types'
@@ -92,7 +91,7 @@ export default function TutorPage() {
     <div className="space-y-5">
       <p className="max-w-2xl text-[14px] text-muted">{t.tutor.intro}</p>
 
-      {USE_MOCKS && user && d && <RollCall groups={d.groups} user={user} today={today} />}
+      <DormTonight />
 
       <InvitationsCard spaces={d?.spaces} onAnswered={desk.reload} />
 

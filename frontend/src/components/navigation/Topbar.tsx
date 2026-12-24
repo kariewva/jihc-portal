@@ -10,6 +10,7 @@ import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
 import { USE_MOCKS } from '@/services/config'
+import { call } from '@/services/core.service'
 import { contentService, markDemoRead } from '@/services/content.service'
 import { useI18n } from '@/locales'
 import { cn, relativeTime } from '@/utils'
@@ -33,8 +34,9 @@ function Notifications() {
   const visible = only ? data.filter(n => !n.read) : data
   const openItem = (n: AppNotification, close: () => void) => {
     if (!n.link) return
-    if (USE_MOCKS && !n.read) {
-      markDemoRead([n.id])
+    if (!n.read) {
+      if (USE_MOCKS) markDemoRead([n.id])
+      void call('readNotices', { ids: [n.id] })
       setData(list => (list ?? []).map(item => item.id === n.id ? { ...item, read: true } : item))
     }
     close()

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { Activity, BarChart3, GraduationCap, Layers, Presentation, RefreshCcw, Users } from 'lucide-react'
+import { Activity, BarChart3, GraduationCap, Layers, Presentation, DoorOpen, Users } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
+import { useOp } from '@/features/work/ui'
 import { adminService } from '@/services/admin.service'
 import { contentService } from '@/services/content.service'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -26,6 +27,7 @@ function Kpi({ icon, label, value, loading }: { icon: ReactNode; label: string; 
 export default function AdminDashboard() {
   const { t } = useI18n()
   const { user } = useAuth()
+  const rooms = useOp('rooms')
   const overview = useAsync(() => adminService.getOverview(), [])
   const activity = useAsync(() => adminService.getActivity(), [])
   const perf = useAsync(() => adminService.getPerformanceByGroup(), [])
@@ -54,7 +56,7 @@ export default function AdminDashboard() {
         [<Users key="g" />, t.ui.groups, o?.groups],
         [<Layers key="d" />, t.ui.subjects, o?.subjects],
         [<Activity key="a" />, t.admin.activeToday, o?.activeToday],
-        [<RefreshCcw key="r" />, t.admin.syncsWeek, o?.syncsThisWeek],
+        [<DoorOpen key="r" />, t.nav.rooms, rooms.data?.length],
       ].map(([icon, label, value]) => (
         <StaggerItem key={label as string} className="lg:col-span-2">
           <Kpi icon={icon} label={label as string} value={value as number | undefined} loading={overview.loading} />

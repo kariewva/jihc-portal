@@ -5,10 +5,12 @@ import { localizeDemo, withDemoLanguage } from '@/mocks/demoI18n'
 import type { Announcement, AnnouncementCategory, AppNotification, CollegeEvent } from '@/types'
 import { api } from './api/client'
 import { USE_MOCKS } from './config'
-import { announcements, events, notifications, buildLessons } from '@/mocks/data'
+import { announcements, events, notifications } from '@/mocks/data'
+import { academicService } from './academic.service'
+import { call } from './core.service'
 import { buildStudentGrades } from './mock/grades.mock'
 import { studentNotices } from './mock/studentNotices'
-import { sleep } from '@/utils'
+import { addDays, sleep, toISODate } from '@/utils'
 import { mockBookingNotices } from './spaces.service'
 import { sessionUser as me } from '@/mocks/mockSession'
 
@@ -36,11 +38,11 @@ const httpContent: ContentService = {
 }
 
 const store = announcements.filter(a => ['important', 'academic', 'group'].includes(a.category))
-function feed() {
+async function feed() {
   const user = me()
   const items = mockBookingNotices()
   if (user?.role === 'student') {
-    items.push(...studentNotices(user.groupName, store, buildStudentGrades('sem-1'), buildLessons('student', new Date(), 7)))
+    items.push(...studentNotices(user.groupName, store, buildStudentGrades('sem-1'), await academicService.getSchedule({ from: toISODate(new Date()), to: toISODate(addDays(new Date(), 6)) })))
     items.push(...notifications.filter(n => n.kind === 'attendance').map(n => ({ ...n, link: '/app/attendance' })))
   }
   return items
@@ -103,12 +105,28 @@ const mockContent: ContentService = {
   async getNotifications() {
     await sleep(200)
     const read = readIds()
-    return feed().map(n => ({ ...n, read: n.read || read.has(n.id) }))
+    return (await feed()).map(n => ({ ...n, read: n.read || read.has(n.id) }))
       .sort((a,b) => Number(a.read) - Number(b.read) || b.createdAt.localeCompare(a.createdAt))
   },
   async markNotificationsRead() {
-    markDemoRead(feed().map(n => n.id))
+    markDemoRead((await feed()).map(n => n.id))
   },
 }
 
-export const contentService: ContentService = USE_MOCKS ? withDemoLanguage(mockContent) : httpContent
+/** Notices of the college services stand in the same list as the news of studies */
+function withCoreNotices(base: ContentService): ContentService {
+  return {
+    ...base,
+    async getNotifications() {
+      const [own, core] = await Promise.all([base.getNotifications(), call('notices')])
+      return [
+        ...core.map((n): AppNotification => ({ id: n.id, kind: n.category === 'schedule' ? 'announcement' : 'system', title: n.title, text: n.text, createdAt: n.createdAt, read: !!n.readAt, link: n.link })),
+        ...own,
+      ].sort((a, b) => Number(a.read) - Number(b.read) || b.createdAt.localeCompare(a.createdAt))
+    },
+    async markNotificationsRead() {
+      await Promise.all([base.markNotificationsRead(), call('readNotices', {})])
+    },
+  }
+}
+export const contentService: ContentService = withCoreNotices(USE_MOCKS ? withDemoLanguage(mockContent) : httpContent)

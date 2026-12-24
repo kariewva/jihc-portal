@@ -1,0 +1,29 @@
+{
+  "name": "jihc-portal-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --import ./src/alias.ts src/server.ts",
+    "dev": "node --watch --import ./src/alias.ts src/server.ts",
+    "seed": "node --import ./src/alias.ts src/seed.ts",
+    "password": "node --import ./src/alias.ts src/password.ts",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fastify/cors": "^11.4.3",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

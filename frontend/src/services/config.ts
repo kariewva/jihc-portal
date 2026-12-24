@@ -10,8 +10,6 @@ export const STORAGE_KEYS = {
   session: 'jihc.session',
   locale: 'jihc.locale',
   sidebar: 'jihc.sidebar.collapsed',
-  gradeSyncDraft: 'jihc.gradeSync.draft',
-  gradeSyncHistory: 'jihc.gradeSync.history',
 } as const
 
 /** Interface language, sent to the backend as Accept-Language (kz → kk). */

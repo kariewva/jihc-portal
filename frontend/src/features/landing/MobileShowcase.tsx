@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Bell, CalendarDays, Check, Clock3, Home, MapPin, Megaphone, RefreshCcw, User } from 'lucide-react'
+import { Bell, CalendarDays, Check, Clock3, Home, MapPin, Megaphone, Wallet, User } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { LogoMark } from '@/components/shared/Logo'
 import { Reveal } from '@/components/shared/Reveal'
@@ -140,7 +140,7 @@ export function MobileShowcase() {
             delay={0.2}
           />
           <FloatChip
-            icon={<RefreshCcw />}
+            icon={<Wallet />}
             title={t.landing.mobileChips.sync[0]}
             text={t.landing.mobileChips.sync[1]}
             className="top-[8%] right-0 xl:right-[90px]"

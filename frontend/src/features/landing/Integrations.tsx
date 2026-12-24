@@ -1,16 +1,16 @@
 import { motion } from 'motion/react'
-import { CheckCircle2, Info, Send } from 'lucide-react'
+import { CheckCircle2, Copy, Info } from 'lucide-react'
 import { LogoMark } from '@/components/shared/Logo'
-import { DemoBadge } from '@/components/ui/Badge'
 import { Reveal } from '@/components/shared/Reveal'
 import { useI18n } from '@/locales'
 import { SectionHeading } from './Features'
 
+/** made-up values, in the shape the curator sees them */
 const rows = [
-  ['Абенов Д.', 92],
-  ['Ахметова А.', 87],
-  ['Байжанов А.', 78],
-  ['Бекова К.', 95],
+  ['iin', '000000 000017'],
+  ['name', 'Сапарова А.'],
+  ['group', '3F-1'],
+  ['phone', '+7 700 000 00 16'],
 ] as const
 
 function PortalCard() {
@@ -21,7 +21,7 @@ function PortalCard() {
         <LogoMark size={28} />
         <div>
           <p className="text-[14px] font-semibold">JIHC Portal</p>
-          <p className="text-[12px] text-muted">{t.showcase.web} · 3F-1</p>
+          <p className="text-[12px] text-muted">{t.showcase.package}</p>
         </div>
       </div>
       <div className="overflow-hidden rounded-[12px] border border-line-soft">
@@ -34,13 +34,13 @@ function PortalCard() {
             transition={{ delay: 0.2 + i * 0.08 }}
             className="flex items-center justify-between border-b border-line-soft px-3.5 py-2.5 text-[13px] last:border-0"
           >
-            <span className="text-ink">{n}</span>
-            <span className="tabular rounded-md bg-ice px-2 py-0.5 font-semibold text-deep">{v}</span>
+            <span className="text-muted">{t.showcase.fields[n]}</span>
+            <span className="tabular font-medium text-ink">{v}</span>
           </motion.div>
         ))}
       </div>
       <div className="mt-4 flex h-10 items-center justify-center gap-2 rounded-[11px] bg-accent text-[13px] font-medium text-white shadow-glow">
-        <Send className="size-4" /> {t.showcase.sendGrades}
+        <Copy className="size-4" /> {t.showcase.copyFields}
       </div>
     </div>
   )
@@ -60,10 +60,7 @@ function PlatformCard({ name, delay }: { name: string; delay: number }) {
         {name[0]}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="text-[15px] font-semibold">{name}</p>
-          <DemoBadge />
-        </div>
+        <p className="text-[15px] font-semibold">{name}</p>
         <p className="mt-0.5 flex items-center gap-1 text-[12.5px] font-medium text-success">
           <CheckCircle2 className="size-3.5" /> {t.showcase.accepted}
         </p>
@@ -132,7 +129,7 @@ export function Integrations() {
             <PortalCard />
             <Connector />
             <div className="flex w-full flex-col items-center gap-4 md:w-auto">
-              <PlatformCard name="EduPage" delay={0.3} />
+              <PlatformCard name="Balazhan" delay={0.3} />
               <PlatformCard name="SmartNation" delay={0.45} />
             </div>
           </Reveal>

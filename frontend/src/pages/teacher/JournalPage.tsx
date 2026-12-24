@@ -1,7 +1,7 @@
 import { GradeScalePicker } from '@/components/shared/GradeScalePicker'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ArrowDownUp, Search, Send } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowDownUp, Search } from 'lucide-react'
 import { filterJournal, journalThreshold } from './filterJournal'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
@@ -17,7 +17,6 @@ import { useAsync } from '@/hooks/useAsync'
 import { teacherService } from '@/services/teacher.service'
 import { Card } from '@/components/ui/Card'
 import { Checkbox, Input, Select } from '@/components/ui/Input'
-import { ButtonLink } from '@/components/ui/Button'
 import { Bar, EmptyState, Skeleton } from '@/components/ui/Feedback'
 import { useI18n } from '@/locales'
 import { cn, formatDate, scoreTone } from '@/utils'
@@ -74,7 +73,7 @@ export default function JournalPage() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[180px_220px_minmax(0,1fr)_auto] md:items-end">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[180px_220px_minmax(0,1fr)] md:items-end">
         <Select value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label={t.common.group}>
           {groups.data?.map((g) => (
             <option key={g.id} value={g.id}>
@@ -90,9 +89,6 @@ export default function JournalPage() {
           ))}
         </Select>
         <Input type="search" aria-label={t.journal.searchStudent} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.journal.searchStudent} icon={<Search />} />
-        <ButtonLink to="/app/teacher/grade-sync" icon={<Send className="size-4" />}>
-          {t.journal.putGrades}
-        </ButtonLink>
       </div>
 
       <div className="grid grid-cols-3 gap-3 md:max-w-xl">

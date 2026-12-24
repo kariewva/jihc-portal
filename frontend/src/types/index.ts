@@ -3,7 +3,9 @@
  * These mirror the contract proposed in API_REQUIREMENTS.md.
  * ------------------------------------------------------------------ */
 
-export type Role = 'tutor' | 'student' | 'teacher' | 'admin'
+export type Role =
+  | 'tutor' | 'student' | 'teacher' | 'admin' | 'parent' | 'applicant' | 'admission' | 'office' | 'facilities'
+  | 'accountant' | 'psychologist' | 'medic' | 'librarian' | 'director' | 'deputy'
 export type Locale = 'kz' | 'ru' | 'en'
 
 export interface User {
@@ -17,7 +19,8 @@ export interface User {
   /** student only */
   groupId?: string
   groupName?: string
-  /** teacher only */
+  /** teacher only: groups they are the curator of */
+  curatorOf?: string[]
   department?: string
   position?: string
   /** decides which dormitory rooms the user may see; the backend enforces it */
@@ -201,62 +204,6 @@ export interface Student {
   attendanceRate?: number
 }
 
-/* ---------------- Grade Sync (demo integrations) ---------------- */
-
-export type Platform = 'edupage' | 'smartnation'
-
-export interface GradeSyncParams {
-  groupId: string
-  subjectId: string
-  date: string
-  workType: WorkType
-  maxScore: number
-  title?: string
-}
-
-export interface GradeSyncRow {
-  studentId: string
-  fullName: string
-  score: number | null
-  comment: string
-}
-
-export interface GradeSyncRequest {
-  params: GradeSyncParams
-  rows: GradeSyncRow[]
-  platforms: Platform[]
-}
-
-export type PlatformSyncState = 'idle' | 'queued' | 'sending' | 'success' | 'error'
-
-export interface PlatformSyncResult {
-  platform: Platform
-  state: Exclude<PlatformSyncState, 'idle' | 'queued' | 'sending'>
-  sent: number
-  failed: number
-  message: string
-  finishedAt: string
-}
-
-export interface GradeSyncRecord {
-  id: string
-  createdAt: string
-  groupName: string
-  subjectName: string
-  workType: WorkType
-  date: string
-  studentsCount: number
-  results: PlatformSyncResult[]
-  demo: true
-}
-
-export interface IntegrationStatus {
-  platform: Platform
-  connected: boolean
-  mode: 'demo' | 'live'
-  lastSyncAt?: string
-}
-
 /* ---------------- Admin ---------------- */
 
 export interface AdminOverview {
@@ -265,17 +212,6 @@ export interface AdminOverview {
   groups: number
   subjects: number
   activeToday: number
-  syncsThisWeek: number
-}
-
-export interface AdminUserRow {
-  id: string
-  fullName: string
-  email: string
-  role: Role
-  group?: string
-  status: 'active' | 'invited' | 'blocked'
-  lastSeen?: string
 }
 
 /* ---------------- Common ---------------- */

@@ -1,21 +1,19 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, BookOpenCheck, ClipboardCheck, Layers, Megaphone, RefreshCcw, Send, Users } from 'lucide-react'
-import type { GradeSyncRecord, Group, IntegrationStatus, Subject } from '@/types'
+import { ArrowUpRight, BookOpenCheck, ClipboardCheck, Layers, Megaphone, Users, Users2, Wrench } from 'lucide-react'
+import type { Group, Subject } from '@/types'
 import { Card, CardHeader } from '@/components/ui/Card'
-import { DemoBadge } from '@/components/ui/Badge'
 import { SkeletonRows } from '@/components/ui/Feedback'
 import { ButtonLink } from '@/components/ui/Button'
-import { PlatformMark } from '@/features/integrations/gradeSync/StepPlatforms'
-import { platformLabel } from '@/services/integrations.service'
+import { useL, useOp } from '@/features/work/ui'
 import { useI18n } from '@/locales'
-import { fmt, relativeTime } from '@/utils'
+import { fmt } from '@/utils'
 
 export function QuickActions() {
   const { t } = useI18n()
   const actions = [
-    { to: '/app/teacher/journal', label: t.dashboard.openJournal, icon: BookOpenCheck },
+    { to: '/app/teacher/journal', label: t.dashboard.openJournal, icon: BookOpenCheck, accent: true },
     { to: '/app/teacher/attendance', label: t.dashboard.markAttendance, icon: ClipboardCheck },
-    { to: '/app/teacher/grade-sync', label: t.dashboard.syncGrades, icon: Send, accent: true },
+    { to: '/app/tickets', label: t.nav.tickets, icon: Wrench },
     { to: '/app/announcements?new=1', label: t.dashboard.newAnnouncement, icon: Megaphone },
   ]
   return (
@@ -45,39 +43,29 @@ export function QuickActions() {
   )
 }
 
-export function IntegrationCenter({ status, history }: { status?: IntegrationStatus[]; history?: GradeSyncRecord[] }) {
-  const { t, locale } = useI18n()
-  const last = history?.[0]
+/** What waits for the curator in their group */
+export function CuratorCard() {
+  const L = useL()
+  const appeals = useOp('appeals')
+  const excuses = useOp('excuses', {})
+  const group = useOp('curatorGroup')
+  const rows = [
+    [L('Обращения без ответа', 'Жауапсыз өтініштер', 'Unanswered requests'), appeals.data?.filter((a) => a.status === 'new').length],
+    [L('Причины пропусков', 'Сабақ босату себептері', 'Reasons for absences'), excuses.data?.filter((e) => e.status === 'pending').length],
+    [L('Нужно внимание', 'Назар аудару керек', 'Need attention'), group.data?.filter((s) => s.attention).length],
+  ] as const
   return (
-    <Card className="@container h-full">
-      <CardHeader icon={<RefreshCcw />} title={t.dashboard.integrationCenter} action={<DemoBadge />} />
-      <div className="space-y-2.5 px-5">
-        {(status ?? []).map((s) => (
-          <div key={s.platform} className="flex items-center gap-3 rounded-[13px] border border-line-soft p-3">
-            <PlatformMark p={s.platform} size={36} />
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-semibold">{platformLabel[s.platform]}</p>
-              <p className="text-[12px] text-muted">
-                {t.dashboard.lastSync}: {s.lastSyncAt ? relativeTime(s.lastSyncAt, locale) : t.dashboard.never}
-              </p>
-            </div>
-            {/* the card header already says Demo; in a narrow card keep only the status dot */}
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-success" title="Demo">
-              <span className="size-1.5 rounded-full bg-success" />
-              <span className="hidden @[20rem]:inline">Demo</span>
-            </span>
-          </div>
+    <Card className="flex h-full flex-col">
+      <CardHeader icon={<Users2 />} title={L('Группа под кураторством', 'Кураторлық тобым', 'The group I curate')} subtitle={group.data?.[0]?.groupName} />
+      <ul className="flex-1 px-5">
+        {rows.map(([label, n]) => (
+          <li key={label} className="flex items-center justify-between gap-3 border-b border-line-soft py-3 text-[14px] last:border-0">
+            {label} <b className="tabular text-[16px]">{n ?? '…'}</b>
+          </li>
         ))}
-      </div>
+      </ul>
       <div className="p-5">
-        {last && (
-          <p className="mb-3 truncate text-[12.5px] text-muted">
-            {fmt(t.sync.lastSyncLabel, { subject: last.subjectName, group: last.groupName })}
-          </p>
-        )}
-        <ButtonLink to="/app/teacher/grade-sync" className="w-full" icon={<Send className="size-4" />}>
-          {t.sync.openGradeSync}
-        </ButtonLink>
+        <ButtonLink to="/app/curator" variant="secondary" className="w-full">{L('Открыть группу', 'Топты ашу', 'Open the group')}</ButtonLink>
       </div>
     </Card>
   )

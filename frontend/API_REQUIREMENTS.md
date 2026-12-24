@@ -1,7 +1,8 @@
 # JIHC Portal — API requirements for the backend
 
-This document is from the frontend (agent 2) to the backend (agent 1).
-It lists every endpoint the UI calls today and the data shapes it expects.
+The backend in [`backend/`](../backend) serves everything described here. The full list of operations,
+with the services of the college (payments, dormitory, requests, admission and others), is the table in
+[`src/core/routes.ts`](src/core/routes.ts); this document explains the older sections.
 The source of truth for the shapes is [`src/types/index.ts`](src/types/index.ts).
 Each service in [`src/services/`](src/services) has an `http*` implementation
 (real API) and a `mock*` implementation. The UI only talks to services, never to mocks.
@@ -15,7 +16,7 @@ Each service in [`src/services/`](src/services) has an `http*` implementation
 | Format | JSON, `Content-Type: application/json`, UTF-8 (Kazakh letters must survive) |
 | Dates | `date` = `YYYY-MM-DD`, time = `HH:mm`, timestamps = ISO 8601 with timezone (`2026-12-18T10:35:00+05:00`) |
 | Auth | `Authorization: Bearer <accessToken>` on every request except `/auth/*` |
-| Language | every request sends `Accept-Language: kk`, `ru` or `en`; return error messages and `PlatformSyncResult.message` in that language |
+| Language | every request sends `Accept-Language: kk`, `ru` or `en`; return error messages in that language |
 | Identifiers | strings (UUID or slug, the frontend does not care) |
 | Scores | raw score + `maxValue`; averages on a 0–100 scale |
 | CORS | allow the Vite dev origin `http://localhost:5173` |
@@ -106,7 +107,7 @@ Without `from`/`to`, return the whole current academic year.
 ## 6. Announcements, events, notifications
 
 Announcements and notifications are separate on purpose:
-announcements are a college feed, notifications are personal events (new grade, absence, sync result).
+announcements are a college feed, notifications are personal events (new grade, absence).
 
 | Method | Path | Body / query | Response |
 | --- | --- | --- | --- |
@@ -120,46 +121,22 @@ announcements are a college feed, notifications are personal events (new grade, 
 Students only see announcements whose audience includes them. `imageUrl` is optional;
 without it the UI draws a brand illustration. `excerpt` is used in cards.
 
-`AppNotification.kind` is `grade | attendance | schedule | sync | system | invitation`. Optional `link`
+`AppNotification.kind` is `grade | attendance | schedule | system | invitation`. Optional `link`
 is an app path (`/app/tutor`, `/app/spaces`); a click on the notification opens it. Notifications are
 per user: a teacher never gets a student's grade notices.
 
-## 7. Grade Sync (EduPage / SmartNation)
+## 7. Data package for Balazhan and SmartNation
 
-**Current status: demo only.** There are no official APIs yet, so:
-- the frontend never sends grades to real systems;
-- the frontend never asks for or stores logins/passwords of third-party platforms;
-- every record carries `demo: true`, and the UI shows a "Demo" badge.
+There are no open APIs, so nothing is sent anywhere and no passwords are asked for. The curator opens a
+student of their own group, copies the fields and marks the transfer. If the data changes later, the student
+is shown again as "to update". Every opening of the data is written to the audit log.
 
-The backend should keep the same contract, so switching to real integrations later
-needs no frontend changes. The process is asynchronous (a job):
-
-| Method | Path | Body | Response |
-| --- | --- | --- | --- |
-| GET | `/integrations/status` | – | `IntegrationStatus[]` (`mode: "demo" \| "live"`) |
-| POST | `/integrations/grade-sync` | `GradeSyncRequest { params, rows, platforms }` | `{ jobId }` (202) |
-| GET | `/integrations/grade-sync/:jobId` | – | `SyncJob` |
-| GET | `/integrations/grade-sync/history` | – | `GradeSyncRecord[]` newest first |
-
-```ts
-SyncJob = {
-  id: string
-  status: 'running' | 'completed' | 'partial' | 'failed'
-  platforms: {
-    platform: 'edupage' | 'smartnation'
-    state: 'queued' | 'sending' | 'success' | 'error'
-    progress: number        // 0..100
-    result?: PlatformSyncResult
-  }[]
-}
-```
-
-- The UI polls `GET /integrations/grade-sync/:jobId` every ~500 ms until `status !== 'running'`.
-- Platforms are independent: one may fail while the other succeeds (`status: 'partial'`).
-- **Retry:** the UI sends a new `POST /integrations/grade-sync` with `platforms` containing
-  only the failed platform. The backend must not resend to platforms that already succeeded.
-- Rows with `score: null` are not sent. Validate `0 ≤ score ≤ params.maxScore` on the server too.
-- Error text in `PlatformSyncResult.message` is shown to the teacher as-is.
+| Method | Path | Meaning |
+| --- | --- | --- |
+| GET | `/gov/:system` | students of the curator's group and the state of the transfer |
+| GET | `/gov/:system/students/:id` | the fields of one student |
+| POST | `/gov/:system/export` | the whole group for a file |
+| POST | `/gov/:system/students/:id/transferred` | the curator has entered the data |
 
 ## 8. Administration
 

@@ -136,7 +136,7 @@ function Paper({ facts: f, onClose }: { facts: OpResult<'certificateFacts'>; onC
         <h3 className="text-center text-[20px] font-semibold">{title}</h3>
         <p>
           {T(`Выдана: ${f.fullName}, дата рождения ${born}. Обучается на ${f.course} курсе, группа ${f.groupName}, специальность «${f.specialty}», форма обучения ${f.funding === 'paid' ? 'платная' : 'по гранту'}.`,
-            `Берілді: ${f.fullName}, туған күні ${born}. ${f.course}-курста, ${f.groupName} тобында, «${f.specialty}» мамандығы бойынша ${f.funding === 'paid' ? 'ақылы негізде' : 'грантта'} оқиды.`,
+            `Берілді: ${f.fullName}, туған күні ${born} ${f.course}-курста, ${f.groupName} тобында, «${f.specialty}» мамандығы бойынша ${f.funding === 'paid' ? 'ақылы негізде' : 'грантта'} оқиды.`,
             `Issued to ${f.fullName}, born ${born}, a student of year ${f.course}, group ${f.groupName}, specialty “${f.specialty}”, ${f.funding === 'paid' ? 'fee-paying' : 'on a grant'}.`)}
         </p>
         {kind === 'transcript' && <p>{T(`Средний балл: ${f.average} из 100.`, `Орташа балл: 100-ден ${f.average}.`, `Average grade: ${f.average} of 100.`)}</p>}

@@ -1,3 +1,27 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
 @import './styles/base.css';
+
+/* a certificate is printed alone, without the portal around it */
+@media print {
+  body:has(.print-paper) * {
+    visibility: hidden;
+    transform: none !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  body:has(.print-paper) #root {
+    display: none;
+  }
+  .print-paper,
+  .print-paper * {
+    visibility: visible !important;
+  }
+  .print-paper {
+    position: fixed;
+    inset: 0;
+    padding: 20mm;
+    background: #fff;
+    color: #000;
+  }
+}

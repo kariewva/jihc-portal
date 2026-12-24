@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { ArrowRight, HeartHandshake, GraduationCap, Landmark, Loader2, Presentation } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarRange, ChartColumn, ChevronDown, FilePen, FileText, HeartHandshake, GraduationCap, Landmark, Loader2, Presentation, Stethoscope, UserCheck, Users, Wallet, Wrench } from 'lucide-react'
 import type { Gender, Role } from '@/types'
 import { DemoBadge } from '@/components/ui/Badge'
 import { useI18n } from '@/locales'
@@ -11,12 +11,27 @@ const icons: Record<Role, typeof GraduationCap> = {
   teacher: Presentation,
   tutor: HeartHandshake,
   admin: Landmark,
+  parent: Users,
+  applicant: FilePen,
+  admission: UserCheck,
+  office: FileText,
+  facilities: Wrench,
+  accountant: Wallet,
+  psychologist: HeartHandshake,
+  medic: Stethoscope,
+  librarian: BookOpen,
+  director: ChartColumn,
+  deputy: CalendarRange,
 }
+/** the roles people meet first stay on top, the services of the college are one click away */
+const MAIN: Role[] = ['student', 'parent', 'teacher', 'tutor', 'accountant', 'deputy', 'director', 'admin']
+const SERVICES: Role[] = ['applicant', 'admission', 'office', 'facilities', 'librarian', 'psychologist', 'medic']
 
 export function DemoAccess({ onPick, highlight }: { onPick: (r: Role, gender?: Gender) => Promise<void>; highlight?: boolean }) {
   const { t, locale } = useI18n()
   const [gender, setGender] = useState<Gender>('male')
   const labels = { ru: ['Юноши', 'Девушки'], kz: ['Ұлдар', 'Қыздар'], en: ['Boys', 'Girls'] }[locale]
+  const [more, setMore] = useState(false)
   const [busy, setBusy] = useState<Role | null>(null)
 
   const pick = async (r: Role) => {
@@ -44,7 +59,7 @@ export function DemoAccess({ onPick, highlight }: { onPick: (r: Role, gender?: G
       </div>
       <p className="mb-3.5 text-[12.5px] leading-relaxed text-muted">{t.auth.demoText}</p>
       <div className="grid gap-2">
-        {(['student', 'teacher', 'tutor', 'admin'] as Role[]).map((r) => {
+        {[...MAIN, ...(more ? SERVICES : [])].map((r) => {
           const Icon = icons[r]
           const [title, desc] = t.auth.roles[r]
           return (
@@ -82,6 +97,11 @@ export function DemoAccess({ onPick, highlight }: { onPick: (r: Role, gender?: G
           )
         })}
       </div>
+      <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)}
+        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-medium text-primary hover:bg-surface">
+        {more ? { ru: 'Скрыть службы', kz: 'Қызметтерді жасыру', en: 'Hide services' }[locale] : { ru: 'Приём и службы колледжа', kz: 'Қабылдау және колледж қызметтері', en: 'Admission and college services' }[locale]}
+        <ChevronDown className={cn('size-4 transition-transform', more && 'rotate-180')} />
+      </button>
     </motion.section>
   )
 }

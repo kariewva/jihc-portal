@@ -59,7 +59,7 @@ export function SidebarContent({
   const { user, logout } = useAuth()
   const { t } = useI18n()
   if (!user) return null
-  const nav = navFor(user.role, t)
+  const nav = navFor(user, t)
   const name = `${user.firstName} ${user.lastName}`
   const sub = user.role === 'student' ? `${t.common.group} ${user.groupName}` : t.auth.roles[user.role][0]
 

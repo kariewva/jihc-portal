@@ -4,6 +4,7 @@
  * ------------------------------------------------------------------ */
 import type {
   Announcement,
+  Role,
   CollegeEvent,
   Group,
   Lesson,
@@ -15,7 +16,7 @@ import type {
 } from '@/types'
 import { addDays, startOfWeek, toISODate } from '@/utils'
 
-export const demoUsers: Record<'tutor' | 'student' | 'teacher' | 'admin', User> = {
+export const demoUsers: Record<Role, User> = {
   student: {
     id: 'u-st-001',
     role: 'student',
@@ -40,6 +41,7 @@ export const demoUsers: Record<'tutor' | 'student' | 'teacher' | 'admin', User> 
     department: 'Информационные технологии',
     position: 'Преподаватель',
     gender: 'male',
+    curatorOf: ['g-p221'],
   },
   admin: {
     id: 'u-ad-001',
@@ -47,9 +49,20 @@ export const demoUsers: Record<'tutor' | 'student' | 'teacher' | 'admin', User> 
     firstName: 'Динара',
     lastName: 'Абдиева',
     email: 'dinara.abdieva@demo.jihc.kz',
-    position: 'Заместитель директора по учебной работе',
+    position: 'Системный администратор',
     gender: 'female',
   },
+  parent: { id: 'u-pa-001', role: 'parent', firstName: 'Ермек', lastName: 'Сапаров', email: 'parent@demo.jihc.kz', position: 'Родитель', gender: 'male' },
+  applicant: { id: 'u-ap-001', role: 'applicant', firstName: 'Тимур', lastName: 'Касымов', email: 'applicant@demo.jihc.kz', position: 'Абитуриент', gender: 'male' },
+  admission: { id: 'u-am-001', role: 'admission', firstName: 'Гульнара', lastName: 'Абенова', email: 'admission@demo.jihc.kz', position: 'Приёмная комиссия', gender: 'female' },
+  office: { id: 'u-of-001', role: 'office', firstName: 'Мадина', lastName: 'Оспанова', email: 'office@demo.jihc.kz', position: 'Учебная часть', gender: 'female' },
+  facilities: { id: 'u-fa-001', role: 'facilities', firstName: 'Марат', lastName: 'Жаксыбеков', email: 'facilities@demo.jihc.kz', position: 'Руководитель хозчасти', gender: 'male' },
+  accountant: { id: 'u-ac-001', role: 'accountant', firstName: 'Жанар', lastName: 'Смагулова', email: 'accountant@demo.jihc.kz', position: 'Бухгалтер', gender: 'female' },
+  psychologist: { id: 'u-ps-001', role: 'psychologist', firstName: 'Дана', lastName: 'Исаева', email: 'psychologist@demo.jihc.kz', position: 'Психолог', gender: 'female' },
+  medic: { id: 'u-me-001', role: 'medic', firstName: 'Роза', lastName: 'Кенжебаева', email: 'medic@demo.jihc.kz', position: 'Медработник', gender: 'female' },
+  librarian: { id: 'u-li-001', role: 'librarian', firstName: 'Алма', lastName: 'Сейтова', email: 'librarian@demo.jihc.kz', position: 'Библиотекарь', gender: 'female' },
+  director: { id: 'u-di-001', role: 'director', firstName: 'Марат', lastName: 'Тулегенов', email: 'director@demo.jihc.kz', position: 'Директор', gender: 'male' },
+  deputy: { id: 'u-de-001', role: 'deputy', firstName: 'Сауле', lastName: 'Ибраева', email: 'deputy@demo.jihc.kz', position: 'Завуч по учебной работе', gender: 'female' },
 }
 
 export const femaleTutor: User = {

@@ -49,7 +49,7 @@ export default function AppLayout() {
   }, [pageKey])
 
   if (!user) return null
-  const title = titleFor(pathname, user.role, t)
+  const title = titleFor(pathname, user, t)
 
   return (
     <div className="workspace min-h-dvh bg-bg" data-compact={collapsed}>

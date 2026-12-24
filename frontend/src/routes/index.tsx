@@ -17,9 +17,8 @@ const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
 const TeacherDashboard = lazy(() => import('@/pages/teacher/TeacherDashboard'))
 const JournalPage = lazy(() => import('@/pages/teacher/JournalPage'))
 const TeacherAttendancePage = lazy(() => import('@/pages/teacher/TeacherAttendancePage'))
-const GradeSyncPage = lazy(() => import('@/pages/teacher/GradeSyncPage'))
 const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'))
-const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'))
+const PeoplePage = lazy(() => import('@/pages/work/PeoplePage'))
 const AdminGroupsPage = lazy(() => import('@/pages/admin/AdminGroupsPage'))
 const AdminSubjectsPage = lazy(() => import('@/pages/admin/AdminSubjectsPage'))
 const SpacesPage = lazy(() => import('@/pages/SpacesPage'))
@@ -27,6 +26,27 @@ const ActivitiesPage = lazy(() => import('@/pages/ActivitiesPage'))
 const TutorPage = lazy(() => import('@/pages/TutorPage'))
 const AdminAnalyticsPage = lazy(() => import('@/pages/admin/AdminAnalyticsPage'))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
+const PaymentsPage = lazy(() => import('@/pages/work/PaymentsPage'))
+const MyPaymentsPage = lazy(() => import('@/pages/work/MyPaymentsPage'))
+const RequestsPage = lazy(() => import('@/pages/work/RequestsPage'))
+const CertificatesPage = lazy(() => import('@/pages/work/CertificatesPage'))
+const FamilyPage = lazy(() => import('@/pages/work/FamilyPage'))
+const CuratorPage = lazy(() => import('@/pages/work/CuratorPage'))
+const GovPage = lazy(() => import('@/pages/work/GovPage'))
+const DormPage = lazy(() => import('@/pages/work/DormPage'))
+const AdmissionPage = lazy(() => import('@/pages/work/AdmissionPage'))
+const ApplicationPage = lazy(() => import('@/pages/work/ApplicationPage'))
+const TicketsPage = lazy(() => import('@/pages/work/TicketsPage'))
+const LibraryPage = lazy(() => import('@/pages/work/LibraryPage'))
+const CarePage = lazy(() => import('@/pages/work/CarePage'))
+const WeekPage = lazy(() => import('@/pages/work/WeekPage'))
+const WorkloadPage = lazy(() => import('@/pages/work/WorkloadPage'))
+const DirectorPage = lazy(() => import('@/pages/work/DirectorPage'))
+const ReportsPage = lazy(() => import('@/pages/work/ReportsPage'))
+const RoomsPage = lazy(() => import('@/pages/work/RoomsPage'))
+const AuditPage = lazy(() => import('@/pages/work/AuditPage'))
+const CatalogsPage = lazy(() => import('@/pages/work/CatalogsPage'))
+const NotificationsPage = lazy(() => import('@/pages/work/NotificationsPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 
 function PageFallback() {
@@ -49,6 +69,12 @@ function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode 
 function AppHome() {
   const { user } = useAuth()
   return <Navigate to={user ? homeFor[user.role] : '/login'} replace />
+}
+
+/** the accountant and the director see the college, a student and a parent their own account */
+function PaymentsHome() {
+  const { user } = useAuth()
+  return user?.role === 'accountant' || user?.role === 'director' ? <PaymentsPage /> : <MyPaymentsPage />
 }
 
 export function AppRouter() {
@@ -85,11 +111,32 @@ export function AppRouter() {
             <Route path="teacher" element={<RequireAuth roles={['teacher']}><TeacherDashboard /></RequireAuth>} />
             <Route path="teacher/journal" element={<RequireAuth roles={['teacher']}><JournalPage /></RequireAuth>} />
             <Route path="teacher/attendance" element={<RequireAuth roles={['teacher']}><TeacherAttendancePage /></RequireAuth>} />
-            <Route path="teacher/grade-sync" element={<RequireAuth roles={['teacher']}><GradeSyncPage /></RequireAuth>} />
             <Route path="tutor" element={<RequireAuth roles={['tutor']}><TutorPage /></RequireAuth>} />
+            {/* services of the college */}
+            <Route path="payments" element={<RequireAuth roles={['accountant', 'director', 'student', 'parent']}><PaymentsHome /></RequireAuth>} />
+            <Route path="requests" element={<RequireAuth roles={['student']}><RequestsPage /></RequireAuth>} />
+            <Route path="certificates" element={<RequireAuth roles={['student', 'parent']}><CertificatesPage /></RequireAuth>} />
+            <Route path="office/certificates" element={<RequireAuth roles={['office']}><CertificatesPage /></RequireAuth>} />
+            <Route path="family" element={<RequireAuth roles={['parent']}><FamilyPage /></RequireAuth>} />
+            <Route path="curator" element={<RequireAuth roles={['teacher']}><CuratorPage /></RequireAuth>} />
+            <Route path="gov" element={<RequireAuth roles={['teacher']}><GovPage /></RequireAuth>} />
+            <Route path="dorm" element={<RequireAuth roles={['tutor']}><DormPage /></RequireAuth>} />
+            <Route path="admission" element={<RequireAuth roles={['admission']}><AdmissionPage /></RequireAuth>} />
+            <Route path="application" element={<RequireAuth roles={['applicant']}><ApplicationPage /></RequireAuth>} />
+            <Route path="tickets" element={<RequireAuth roles={['teacher', 'tutor', 'admin', 'deputy', 'director', 'office', 'accountant', 'admission', 'psychologist', 'medic', 'librarian', 'facilities']}><TicketsPage /></RequireAuth>} />
+            <Route path="library" element={<RequireAuth roles={['librarian', 'student']}><LibraryPage /></RequireAuth>} />
+            <Route path="care" element={<RequireAuth roles={['psychologist', 'medic']}><CarePage /></RequireAuth>} />
+            <Route path="week" element={<RequireAuth roles={['deputy', 'director', 'admin', 'office']}><WeekPage /></RequireAuth>} />
+            <Route path="workload" element={<RequireAuth roles={['deputy', 'director']}><WorkloadPage /></RequireAuth>} />
+            <Route path="director" element={<RequireAuth roles={['director']}><DirectorPage /></RequireAuth>} />
+            <Route path="reports" element={<RequireAuth roles={['teacher', 'tutor', 'deputy', 'director', 'accountant', 'facilities', 'librarian']}><ReportsPage /></RequireAuth>} />
+            <Route path="rooms" element={<RequireAuth roles={['student', 'teacher', 'tutor', 'admin', 'deputy', 'director', 'office', 'accountant', 'admission', 'psychologist', 'medic', 'librarian', 'facilities']}><RoomsPage /></RequireAuth>} />
+            <Route path="audit" element={<RequireAuth roles={['admin', 'director']}><AuditPage /></RequireAuth>} />
+            <Route path="catalogs" element={<RequireAuth roles={['admin', 'office']}><CatalogsPage /></RequireAuth>} />
+            <Route path="notifications" element={<NotificationsPage />} />
             {/* admin */}
             <Route path="admin" element={<RequireAuth roles={['admin']}><AdminDashboard /></RequireAuth>} />
-            <Route path="admin/users" element={<RequireAuth roles={['admin']}><AdminUsersPage /></RequireAuth>} />
+            <Route path="admin/users" element={<RequireAuth roles={['admin']}><PeoplePage /></RequireAuth>} />
             <Route path="admin/groups" element={<RequireAuth roles={['admin']}><AdminGroupsPage /></RequireAuth>} />
             <Route path="admin/subjects" element={<RequireAuth roles={['admin']}><AdminSubjectsPage /></RequireAuth>} />
             <Route path="admin/year" element={<RequireAuth roles={['admin']}><AdminYearPage /></RequireAuth>} />

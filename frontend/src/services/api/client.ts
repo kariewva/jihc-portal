@@ -1,18 +1,8 @@
 import type { ApiErrorBody } from '@/types'
+import { ApiError } from '@/core/errors'
 import { API_BASE_URL, STORAGE_KEYS, acceptLanguage } from '../config'
 
-export class ApiError extends Error {
-  status: number
-  code: string
-  details?: Record<string, string[]>
-
-  constructor(status: number, code: string, message: string, details?: Record<string, string[]>) {
-    super(message)
-    this.status = status
-    this.code = code
-    this.details = details
-  }
-}
+export { ApiError }
 
 function getToken(): string | null {
   try {

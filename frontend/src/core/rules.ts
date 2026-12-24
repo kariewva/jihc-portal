@@ -1,0 +1,213 @@
+/** Checks of the college rules. They run on the browser store and, in the backend, on PostgreSQL. */
+import { beforeEach, describe, expect, it } from 'vitest'
+import { demoUsers } from '@/mocks/data'
+import type { Role } from '@/types'
+import type { Ctx, Store } from './db'
+import { mondayOf, plusDays, today } from './kit'
+import { routes, type OpInput, type OpName, type OpResult } from './routes'
+import { DEMO_CODE, DEMO_STUDENT } from './seed'
+
+const now = new Date('2026-12-23T05:35:00Z') // Wednesday, 10:35 in Taraz
+
+export function coreRules(name: string, make: (now: Date) => Promise<Store>) {
+  describe(`rules of the college: ${name}`, () => {
+    let db: Store
+    beforeEach(async () => { db = await make(now) }, 60000)
+    const ctx = (role: Role, at = now): Ctx => {
+      const u = demoUsers[role]
+      return { db, now: at, locale: 'ru', actor: { id: u.id, role, name: `${u.lastName} ${u.firstName[0]}.`, gender: u.gender, permissions: role === 'teacher' ? ['books'] : [] } }
+    }
+    const as = <K extends OpName>(role: Role, op: K, input?: OpInput<K>) => (routes[op].run as (c: Ctx, i: unknown) => Promise<OpResult<K>>)(ctx(role), input ?? {})
+    const status = (p: Promise<unknown>) => p.then(() => 200, (e: { status?: number }) => e.status ?? String(e))
+    const d = (n: number) => plusDays(today(ctx('admin')), n)
+
+    it('takes a payment, refuses more than is due, returns the debt after a refund', async () => {
+      const before = await as('student', 'payMine')
+      const charge = before.charges.find((c) => c.left > 0)!
+      expect(await status(as('accountant', 'payRecord', { chargeId: charge.id, amount: charge.left + 1, method: 'cash', paidOn: d(0) }))).toBe(409)
+      expect(await status(as('student', 'payRecord', { chargeId: charge.id, amount: 1, method: 'cash', paidOn: d(0) }))).toBe(403)
+      const p = await as('accountant', 'payRecord', { chargeId: charge.id, amount: charge.left, method: 'cash', paidOn: d(0) })
+      expect((await as('student', 'payMine')).account.debt).toBe(before.account.debt - charge.left)
+      await as('accountant', 'payRefund', { id: p.id, reason: 'Ошибка кассы' })
+      expect((await as('student', 'payMine')).account.debt).toBe(before.account.debt)
+      expect(await status(as('accountant', 'payRefund', { id: p.id, reason: 'Ещё раз' }))).toBe(409)
+      expect((await as('admin', 'auditLog')).map((a) => a.action)).toEqual(expect.arrayContaining(['payment.create', 'payment.refund']))
+    })
+    it('loads the accounting file once: the second time nothing changes', async () => {
+      const accounts = await as('accountant', 'payList')
+      const [a, b] = accounts.filter((x) => x.contractNo && x.debt > 0)
+      const rows = [{ key: a.contractNo!, debt: 0 }, { key: b.contractNo!, debt: b.debt + 500 }, { key: 'нет такого', debt: 1 }]
+      const preview = await as('accountant', 'payImport', { fileName: 'долги.xlsx', rows })
+      expect(preview.changes).toHaveLength(2)
+      expect(preview.notFound).toEqual(['нет такого'])
+      expect((await as('accountant', 'payAccount', { id: a.studentId })).account.debt).toBe(a.debt)
+      await as('accountant', 'payImport', { fileName: 'долги.xlsx', rows, apply: true })
+      expect((await as('accountant', 'payAccount', { id: a.studentId })).account.debt).toBe(0)
+      expect((await as('accountant', 'payAccount', { id: b.studentId })).account.debt).toBe(b.debt + 500)
+      expect((await as('accountant', 'payImport', { fileName: 'долги.xlsx', rows })).changes).toEqual([])
+    })
+    it('charges tuition to fee-paying students only and reminds once a day', async () => {
+      const grant = (await as('accountant', 'payList')).find((x) => x.funding === 'grant')!
+      const input = { studentIds: [grant.studentId], kind: 'tuition' as const, title: 'Обучение', amount: 1000, dueDate: d(5) }
+      expect(await status(as('accountant', 'payAddCharges', input))).toBe(422)
+      expect(await status(as('accountant', 'payAddCharges', { ...input, kind: 'meals' }))).toBe(200)
+      expect((await as('accountant', 'payRemind')).sent).toBeGreaterThan(0)
+      expect(await status(as('accountant', 'payRemind'))).toBe(409)
+      expect((await as('parent', 'notices')).some((n) => n.category === 'payments')).toBe(true)
+    })
+    it('shows a parent only their own children', async () => {
+      const stranger = (await as('accountant', 'payList')).find((x) => x.studentId !== DEMO_STUDENT)!
+      expect(await status(as('parent', 'payMine', { studentId: stranger.studentId }))).toBe(404)
+      expect(await status(as('parent', 'childStudy', { studentId: stranger.studentId }))).toBe(404)
+      expect(await status(as('parent', 'careRecords'))).toBe(403)
+      expect(await status(as('parent', 'linkChild', { code: 'WRONG' }))).toBe(404)
+      await as('parent', 'linkChild', { code: DEMO_CODE })
+      expect(await as('parent', 'family')).toHaveLength(2)
+      expect(await status(as('parent', 'linkChild', { code: DEMO_CODE }))).toBe(404)
+    })
+    it('lets a resident go home only after the parent and the tutor agree', async () => {
+      const [l] = (await as('student', 'leaves', {})).filter((x) => x.consent === 'pending')
+      expect(await status(as('student', 'askLeave', { from: l.from, to: l.to, reason: 'Домой' }))).toBe(409)
+      expect(await status(as('student', 'consentLeave', { id: l.id, ok: true }))).toBe(403)
+      await as('parent', 'consentLeave', { id: l.id, ok: true })
+      expect(await status(as('parent', 'consentLeave', { id: l.id, ok: false }))).toBe(409)
+      // the demo tutor looks after boys: a girl's leave is not theirs
+      expect(await status(as('tutor', 'decideLeave', { id: l.id, ok: true }))).toBe(404)
+      const own = (await as('tutor', 'leaves', {})).find((x) => x.decision === 'pending')!
+      await as('tutor', 'decideLeave', { id: own.id, ok: true })
+      expect(await status(as('tutor', 'returned', { id: own.id }))).toBe(200)
+    })
+    it('keeps the evening mark of the dormitory', async () => {
+      const [first] = await as('tutor', 'dormDay', {})
+      await as('tutor', 'markDorm', { day: d(0), marks: [{ studentId: first.studentId, status: 'absent', reason: 'Не пришёл' }] })
+      await as('tutor', 'markDorm', { day: d(0), marks: [{ studentId: first.studentId, status: 'present' }] })
+      expect((await as('tutor', 'dormDay', {})).find((x) => x.studentId === first.studentId)).toMatchObject({ status: 'present' })
+      expect(await status(as('tutor', 'markDorm', { day: d(1), marks: [] }))).toBe(422)
+      expect(await status(as('tutor', 'markDorm', { day: d(0), marks: [{ studentId: DEMO_STUDENT, status: 'present' }] }))).toBe(404)
+    })
+    it('takes an appeal through the curator to the facilities office and closes it', async () => {
+      const a = (await as('teacher', 'appeals')).find((x) => x.status === 'new')!
+      await as('teacher', 'forwardAppeal', { id: a.id })
+      expect(await status(as('teacher', 'answerAppeal', { id: a.id, answer: 'Поздно' }))).toBe(409)
+      const t = (await as('facilities', 'tickets')).find((x) => x.fromStudent)!
+      expect(await status(as('teacher', 'moveTicket', { id: t.id, status: 'closed' }))).toBe(409)
+      await as('facilities', 'moveTicket', { id: t.id, status: 'work', assignee: 'Сейткали А.' })
+      await as('facilities', 'moveTicket', { id: t.id, status: 'done' })
+      await as('teacher', 'moveTicket', { id: t.id, status: 'closed' })
+      expect((await as('student', 'appeals')).find((x) => x.id === a.id)?.status).toBe('closed')
+    })
+    it('gives a certificate through the academic office', async () => {
+      expect(await status(as('student', 'orderCertificate', { kind: 'transcript', lang: 'en', copies: 1 }))).toBe(409)
+      const c = await as('parent', 'orderCertificate', { studentId: DEMO_STUDENT, kind: 'study', lang: 'kz', copies: 2 })
+      expect(await status(as('student', 'decideCertificate', { id: c.id, status: 'ready' }))).toBe(403)
+      expect(await status(as('office', 'decideCertificate', { id: c.id, status: 'issued' }))).toBe(409)
+      await as('office', 'decideCertificate', { id: c.id, status: 'ready' })
+      expect((await as('office', 'certificateFacts', { id: c.id })).groupName).toBe('3F-1')
+    })
+    it('opens only the curated group and notices data changed after the transfer', async () => {
+      const list = await as('teacher', 'curatorGroup')
+      expect(new Set(list.map((s) => s.groupName))).toEqual(new Set(['3F-1']))
+      expect(JSON.stringify(list)).not.toContain('Демонстрационная запись')
+      const id = list[0].studentId
+      await as('teacher', 'govMark', { system: 'balazhan', id })
+      const state = async () => (await as('teacher', 'govList', { system: 'balazhan' })).find((s) => s.studentId === id)!.state
+      expect(await state()).toBe('done')
+      await db.update('students', id, { address: 'Новый адрес, 1' })
+      expect(await state()).toBe('changed')
+      const other = (await as('accountant', 'payList')).find((x) => x.groupName !== '3F-1')!
+      expect(await status(as('teacher', 'govStudent', { system: 'balazhan', id: other.studentId }))).toBe(404)
+    })
+    it('enrols an applicant whose originals are all in place', async () => {
+      const file = await as('applicant', 'upload', { name: 'a.pdf', mime: 'application/pdf', data: 'JVBERi0=' })
+      await as('applicant', 'saveApplication', { fullName: 'Касымов Тимур', birthDate: '2011-04-05', gender: 'male', iin: '000009000099', phone: '+7 700 111 22 33', address: 'Тараз, 1', school: 'Школа №1', specialty: 'Информационные технологии', funding: 'paid', parentName: 'Касымов Асхат', parentPhone: '+7 700 111 22 34', consent: true })
+      expect(await status(as('applicant', 'submitApplication'))).toBe(422)
+      for (const kind of ['id', 'school', 'medical', 'photo'] as const) await as('applicant', 'attachDocument', { kind, fileId: file.id })
+      const a = await as('applicant', 'submitApplication')
+      expect(await status(as('applicant', 'saveApplication', { fullName: 'Другой Человек' }))).toBe(409)
+      expect(await status(as('admission', 'decideApplication', { id: a.id, status: 'accepted' }))).toBe(409)
+      for (const kind of ['id', 'school', 'medical', 'photo'] as const) await as('admission', 'markOriginal', { id: a.id, kind, original: true })
+      await as('admission', 'decideApplication', { id: a.id, status: 'accepted' })
+      const { placed } = await as('admission', 'enrol', { orderNo: '12' })
+      expect(placed.find((p) => p.fullName === 'Касымов Т.')?.groupName).toMatch(/^1F/)
+      expect((await db.get('users', demoUsers.applicant.id))?.role).toBe('student')
+    })
+    it('keeps the records of the psychologist and the medical office apart', async () => {
+      const [r] = await as('psychologist', 'careRecords')
+      expect(r).not.toHaveProperty('body')
+      expect(await status(as('medic', 'careRecord', { id: r.id }))).toBe(404)
+      expect(await status(as('director', 'careRecord', { id: r.id }))).toBe(403)
+      await as('psychologist', 'careRecord', { id: r.id })
+      expect((await as('admin', 'auditLog'))[0].action).toBe('care.open')
+      expect(JSON.stringify(await as('director', 'summary'))).not.toContain('Демонстрационная запись')
+    })
+    it('lends every copy once', async () => {
+      const [book] = (await as('librarian', 'books')).filter((b) => b.copies === 1)
+      expect(await status(as('librarian', 'issueBook', { bookId: book.id, studentId: DEMO_STUDENT, dueOn: d(14) }))).toBe(409)
+      const loan = (await as('librarian', 'loans', {})).find((l) => l.bookId === book.id && !l.returnedOn)!
+      await as('librarian', 'returnBook', { id: loan.id })
+      expect(await status(as('librarian', 'issueBook', { bookId: book.id, studentId: DEMO_STUDENT, dueOn: d(14) }))).toBe(200)
+      expect(await status(as('student', 'addBook', { title: 'x', author: 'y', year: 2020, copies: 1 }))).toBe(403)
+      expect(await status(as('teacher', 'addBook', { title: 'x', author: 'y', year: 2020, copies: 1 }))).toBe(200)
+    })
+    it('confirms a week after every gap is closed, and a lesson pushes a booking out', async () => {
+      const monday = plusDays(mondayOf(d(0)), 7)
+      let w = await as('deputy', 'week', { monday })
+      expect(w.blocking).toBeGreaterThan(0)
+      expect(w.issues.every((i) => i.kind === 'absent' || i.kind === 'hours')).toBe(true)
+      expect(await status(as('deputy', 'confirmWeek', { monday }))).toBe(409)
+      for (const i of w.issues) {
+        if (i.kind !== 'absent') continue
+        await as('deputy', 'changeLesson', { date: i.lesson.date, groupName: i.lesson.groupName, pair: i.lesson.pair, kind: 'substitute', teacher: i.free[0] })
+      }
+      w = await as('deputy', 'week', { monday })
+      expect(w.blocking).toBe(0)
+      await as('deputy', 'confirmWeek', { monday })
+      expect(await status(as('teacher', 'changeLesson', { date: monday, groupName: '3F-1', pair: 1, kind: 'cancel' }))).toBe(403)
+      const hall = (await as('student', 'rooms')).find((r) => r.name === 'Актовый зал')!
+      const lesson = w.lessons.find((l) => l.groupName === '3F-1')!
+      const b = await as('student', 'bookRoom', { roomId: hall.id, date: lesson.date, start: lesson.start, end: lesson.end, purpose: 'Репетиция' })
+      expect(b.status).toBe('pending')
+      await as('deputy', 'changeLesson', { date: lesson.date, groupName: lesson.groupName, pair: lesson.pair, kind: 'room', room: hall.name })
+      expect((await as('student', 'roomBookings')).mine.find((x) => x.date === lesson.date)?.status).toBe('rejected')
+      expect(await status(as('student', 'bookRoom', { roomId: hall.id, date: lesson.date, start: lesson.start, end: lesson.end, purpose: 'Репетиция' }))).toBe(409)
+    })
+    it('books a weekly series and skips taken dates', async () => {
+      const hall = (await as('teacher', 'rooms')).find((r) => r.name === 'Актовый зал')!
+      const r = await as('teacher', 'bookRoom', { roomId: hall.id, date: d(3), start: '15:00', end: '16:00', purpose: 'Клуб дебатов', until: d(17) })
+      expect(r.skipped).toEqual([d(3)])
+      expect(r.booked).toHaveLength(2)
+      expect(r.status).toBe('approved') // the demo teacher answers for the hall
+    })
+    it('sends the workload to the director and closes it while it waits', async () => {
+      await as('deputy', 'sendApproval', { kind: 'workload' })
+      const [line] = (await as('deputy', 'workload')).lines
+      expect(await status(as('deputy', 'dropWorkload', { id: line.id }))).toBe(409)
+      expect(await status(as('deputy', 'decideApproval', { kind: 'workload', ok: true }))).toBe(403)
+      expect(await status(as('director', 'decideApproval', { kind: 'workload', ok: false }))).toBe(422)
+      await as('director', 'decideApproval', { kind: 'workload', ok: false, note: 'Проверьте часы' })
+      expect(await status(as('deputy', 'dropWorkload', { id: line.id }))).toBe(200)
+    })
+    it('gives reports by role and scope', async () => {
+      expect(await status(as('teacher', 'runReport', { dataset: 'payments', min: 0 }))).toBe(403)
+      const own = await as('teacher', 'runReport', { dataset: 'grades', min: '100' })
+      expect(new Set(own.rows.map((r) => r.group))).toEqual(new Set(['3F-1']))
+      expect((await as('director', 'runReport', { dataset: 'payments', min: 1 })).rows.length).toBeGreaterThan(0)
+      expect((await as('librarian', 'reports')).every((r) => r.dataset === 'library')).toBe(true)
+    })
+    it('lets only the administrator give rights, never lock themself out', async () => {
+      const me = (await as('admin', 'people')).find((u) => u.id === demoUsers.admin.id)!
+      expect(await status(as('teacher', 'people'))).toBe(403)
+      expect(await status(as('admin', 'saveUser', { ...me, role: 'teacher' }))).toBe(409)
+      expect(await status(as('admin', 'saveUser', { ...me, id: undefined, email: 'new@demo.jihc.kz', role: 'librarian' }))).toBe(200)
+      expect(await status(as('admin', 'saveCatalogs', { scale: [{ min: 50, letter: 'A', five: 5, gpa: 4 }], controls: [{ name: 'Экзамен', weight: 1 }] }))).toBe(422)
+    })
+    it('reads a timetable file and refuses it whole when a row is wrong', async () => {
+      const good = { groupName: '3F-1', weekday: 0, pair: 1, subject: 'Алгоритмы', teacher: 'Иванов И.', room: '305' }
+      const bad = await as('office', 'importSlots', { rows: [good, { ...good, pair: 2, room: 'нет' }] })
+      expect(bad.errors).toMatchObject([{ row: 3, kind: 'room' }])
+      expect(await status(as('office', 'importSlots', { rows: [good, { ...good }], apply: true }))).toBe(409)
+      await as('office', 'importSlots', { rows: [good], apply: true })
+      expect(await db.list('slots', { groupName: '3F-1' })).toHaveLength(1)
+    })
+  })
+}

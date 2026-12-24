@@ -9,6 +9,8 @@ import { attendanceMessages, lessonKey, readMarks, type Marks } from './attendan
 import { CheckCheck, Save } from 'lucide-react'
 import type { AttendanceStatus } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
+import { ApiError } from '@/core/errors'
+import { academicService } from '@/services/academic.service'
 import { teacherService } from '@/services/teacher.service'
 import { bellsFor, pairTime, type Course } from '@/utils/bells'
 import { Card } from '@/components/ui/Card'
@@ -35,18 +37,25 @@ export default function TeacherAttendancePage() {
   const toast = useToast()
   const groups = useAsync(() => teacherService.getMyGroups(), [])
   const subjects = useAsync(() => teacherService.getMySubjects(), [])
-  const [groupId, setGroupId] = useState('g-p221')
+  const [picked, setGroupId] = useState(USE_MOCKS ? 'g-p221' : '')
+  const groupId = picked || (groups.data?.[0]?.id ?? '')
   const [subjectId, setSubjectId] = useState('s-web')
   const [date, setDate] = useState(toISODate(schoolDay(clockNow())))
-  const [pair, setPair] = useState(2)
-  const students = useAsync(() => teacherService.getGroupStudents(groupId), [groupId])
+  const [wanted, setPair] = useState(2)
+  const [version, setVersion] = useState(0)
+  const students = useAsync(async () => (groupId ? teacherService.getGroupStudents(groupId) : []), [groupId])
   const { user } = useAuth()
   const msg = attendanceMessages[locale]
   const [lessons, setLessons] = useState<Record<string, { values: Marks; dirty: boolean }>>({})
   const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
   const subject = available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
+  // the portal marks only lessons that stand in the timetable; the demo lets any pair be tried
+  const day = useAsync(async () => (USE_MOCKS || !groupId ? [] : academicService.getSchedule({ from: date, to: date })), [date, groupId])
+  const mine = day.data?.filter((l) => l.groupId === groupId && l.subjectId === subject && !l.cancelled).map((l) => l.pair) ?? []
+  const pair = USE_MOCKS || mine.includes(wanted) ? wanted : (mine[0] ?? wanted)
+  const marked = useAsync(async () => (USE_MOCKS || !available.length ? [] : teacherService.getLessonMarks(groupId, subject)), [groupId, subject, available.length, version])
   const key = lessonKey(user?.id, groupId, subject, date, pair)
-  const stored = useMemo(() => USE_MOCKS ? readMarks(key) : {}, [key])
+  const stored = useMemo(() => (USE_MOCKS ? readMarks(key) : (marked.data?.find((l) => l.date === date && l.pair === pair)?.marks ?? {})), [key, marked.data, date, pair])
   const overrides = lessons[key]?.values ?? stored
   const edit = (values: Marks) => setLessons(prev => ({ ...prev, [key]: { values, dirty: true } }))
   const [saving, setSaving] = useState(false)
@@ -57,7 +66,7 @@ export default function TeacherAttendancePage() {
   )
 
   const counts = statuses.map((s) => [s, Object.values(marks).filter((m) => m === s).length] as const)
-  const disabled = saving || !isSchoolDay(date) || !available.length || students.loading || !!students.error || !students.data?.length
+  const disabled = saving || (!USE_MOCKS && !mine.length) || !isSchoolDay(date) || !available.length || students.loading || !!students.error || !students.data?.length
 
   const save = async () => {
     if (disabled) return
@@ -69,9 +78,10 @@ export default function TeacherAttendancePage() {
       })
       if (USE_MOCKS) sessionStorage.setItem(key, JSON.stringify(marks))
       setLessons(prev => ({ ...prev, [key]: { values: marks, dirty: false } }))
+      setVersion((v) => v + 1)
       toast({ kind: 'success', title: t.markAttendance.saved, text: fmt(t.markAttendance.savedText, { n: Object.keys(marks).length }) })
-    } catch {
-      toast({ kind: 'error', title: msg.error })
+    } catch (e) {
+      toast({ kind: 'error', title: e instanceof ApiError ? e.message : msg.error })
     } finally {
       setSaving(false)
     }
@@ -105,7 +115,7 @@ export default function TeacherAttendancePage() {
         </Field>
         <Field label={t.markAttendance.pairLabel} htmlFor="ta-pair">
           <Select id="ta-pair" value={pair} onChange={(e) => setPair(Number(e.target.value))}>
-            {bellsFor((groups.data?.find((g) => g.id === groupId)?.course ?? 2) as Course).map((b) => (
+            {bellsFor((groups.data?.find((g) => g.id === groupId)?.course ?? 2) as Course).filter((b) => USE_MOCKS || !mine.length || mine.includes(b.pair)).map((b) => (
               <option key={b.pair} value={b.pair}>
                 {fmt(t.markAttendance.pairOption, { n: b.pair, time: pairTime(b) })}
               </option>
@@ -114,9 +124,10 @@ export default function TeacherAttendancePage() {
         </Field>
       </Card>
 
-      {USE_MOCKS && !students.loading && <AttendanceStats teacher={user?.id} group={groupId} subject={subject} students={students.data ?? []} date={date} />}
+      {!students.loading && <AttendanceStats version={version} teacher={user?.id} group={groupId} subject={subject} students={students.data ?? []} date={date} />}
       <div role="status" className="flex flex-wrap gap-3 text-sm text-muted">
         {USE_MOCKS && <span>{msg.demo}</span>}
+        {!USE_MOCKS && !day.loading && !mine.length && <span>{msg.none}</span>}
         {lessons[key]?.dirty && <span className="font-medium text-warning">{msg.dirty}</span>}
       </div>
       <Card className="overflow-hidden">

@@ -15,7 +15,7 @@ export function readMarks(key: string): Marks {
 }
 
 export const attendanceMessages = {
-  ru: { dirty: 'Есть несохранённые изменения', demo: 'Демо · Сохранение в этой вкладке', error: 'Не удалось сохранить отметки. Попробуйте ещё раз.' },
-  kz: { dirty: 'Сақталмаған өзгерістер бар', demo: 'Демо · Осы қойындыда сақталады', error: 'Белгілер сақталмады. Қайталап көріңіз.' },
-  en: { dirty: 'Unsaved changes', demo: 'Demo · Saved in this tab only', error: 'Could not save attendance. Please retry.' },
+  ru: { none: 'В этот день у группы нет вашего урока по этому предмету', dirty: 'Есть несохранённые изменения', demo: 'Демо · Сохранение в этой вкладке', error: 'Не удалось сохранить отметки. Попробуйте ещё раз.' },
+  kz: { none: 'Бұл күні топта осы пәннен сабағыңыз жоқ', dirty: 'Сақталмаған өзгерістер бар', demo: 'Демо · Осы қойындыда сақталады', error: 'Белгілер сақталмады. Қайталап көріңіз.' },
+  en: { none: 'The group has no lesson of yours in this subject that day', dirty: 'Unsaved changes', demo: 'Demo · Saved in this tab only', error: 'Could not save attendance. Please retry.' },
 }

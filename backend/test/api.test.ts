@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildSeed, DEMO_STUDENT } from '@/core/seed'
+import { DEMO_STUDENT } from '@/core/seed'
+import { buildFullSeed } from '@/core/seedStudy'
 import { routes } from '@/core/routes'
 import type { Role } from '@/types'
 import { buildApp } from '../src/app.ts'
@@ -12,7 +13,7 @@ let db: Database
 let app: Awaited<ReturnType<typeof buildApp>>
 beforeAll(async () => {
   db = await local()
-  await seedDemo(db, key, buildSeed(new Date()), 'demo1234')
+  await seedDemo(db, key, buildFullSeed(new Date()), 'demo1234')
   app = await buildApp({ db, key, origins: ['http://localhost:5173'], demoAccess: true })
 })
 afterAll(async () => { await app.close(); await db.close() })

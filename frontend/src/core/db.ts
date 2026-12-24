@@ -3,7 +3,7 @@
  * The rules in core/ops work with this contract only: the browser demo gives them an in-memory store,
  * the backend a PostgreSQL one, so every rule is written once.
  */
-import type { Gender, LessonType, Locale, Role } from '@/types'
+import type { ActivityKind, AnnouncementCategory, AttendanceStatus, CollegeEvent, Gender, InvitationStatus, LessonType, LifePost, Locale, Role, Space } from '@/types'
 
 export interface UserRow {
   id: string
@@ -28,6 +28,8 @@ export interface GroupRow {
   curator?: string
   tutorMaleId?: string
   tutorFemaleId?: string
+  /** 2026–2027: the group graduated in that year; it stays for the papers of its students */
+  archivedYear?: string
 }
 export type Funding = 'paid' | 'grant'
 export interface StudentRow {
@@ -226,7 +228,48 @@ export interface NoticeRow { id: string; userId: string; category: NoticeCategor
 export type NoticeCategory = 'schedule' | 'requests' | 'payments' | 'study'
 export interface SettingRow { id: string; value: unknown }
 
+/* ---------------- journal and announcements ---------------- */
+export type WorkKind = 'lesson' | 'quiz' | 'homework' | 'exam'
+export interface GradeRow { id: string; studentId: string; groupId: string; subjectId: string; subject: string; date: string; value: number; teacher: string }
+/** every grade and every correction of it, for good */
+export interface GradeChangeRow { id: string; studentId: string; groupId: string; subjectId: string; date: string; before?: number; score: number; reason?: string; byName: string; at: string }
+export interface WorkRow { id: string; groupId: string; subjectId: string; date: string; kind: WorkKind; weight: number }
+export interface AttendanceRow { id: string; studentId: string; groupId: string; subjectId: string; subject: string; date: string; pair: number; status: AttendanceStatus; note?: string; teacher: string }
+export interface AnnouncementRow { id: string; title: string; body: string; category: AnnouncementCategory; pinned: boolean; audience: string; authorId: string; authorName: string; authorPosition: string; publishedAt: string }
+/** who opened the portal on which day */
+export interface VisitRow { id: string; userId: string; date: string }
+
+/* ---------------- dormitory evenings ---------------- */
+export interface SpaceBookingRow {
+  id: string
+  spaceId: string
+  date: string
+  start: string
+  end: string
+  groupIds: string[]
+  activity: ActivityKind
+  note?: string
+  bookedById: string
+  bookedBy: string
+  createdAt: string
+  guestGroupId?: string
+  guestTutorId?: string
+  guestStatus?: InvitationStatus
+}
+export interface PlanRow { id: string; groupId: string; date: string; start: string; end: string; activity: ActivityKind; place: 'classroom' | 'space'; spaceId?: string; bookingId?: string; note?: string; plannedById: string; plannedBy: string }
+
 export interface Tables {
+  grades: GradeRow
+  gradeChanges: GradeChangeRow
+  works: WorkRow
+  attendance: AttendanceRow
+  announcements: AnnouncementRow
+  events: CollegeEvent
+  visits: VisitRow
+  spaces: Space
+  spaceBookings: SpaceBookingRow
+  plan: PlanRow
+  lifePosts: LifePost
   users: UserRow
   groups: GroupRow
   students: StudentRow

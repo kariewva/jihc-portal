@@ -33,8 +33,9 @@ const httpContent: ContentService = {
   getAnnouncement: (id) => api.get(`/announcements/${id}`),
   createAnnouncement: (input) => api.post('/announcements', input),
   getEvents: () => api.get('/events'),
-  getNotifications: () => api.get('/me/notifications'),
-  markNotificationsRead: () => api.post('/me/notifications/read-all'),
+  // everything the backend tells comes with the notices of the college, see withCoreNotices
+  getNotifications: async () => [],
+  markNotificationsRead: async () => {},
 }
 
 const store = announcements.filter(a => ['important', 'academic', 'group'].includes(a.category))

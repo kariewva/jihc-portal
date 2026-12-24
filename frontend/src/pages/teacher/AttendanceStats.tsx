@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Card } from '@/components/ui/Card'
 import { StudentName } from './StudentCard'
+import { useAsync } from '@/hooks/useAsync'
 import { useI18n } from '@/locales'
 import { attendanceLabel } from '@/locales/enums'
 import { addDays, formatDate, fromISODate, startOfWeek } from '@/utils'
-import { savedLessons, summarize, type Period } from './attendanceReport'
+import { loadLessons, summarize, type Period } from './attendanceReport'
 
 const copy = {
   ru: ['Аналитика посещаемости', 'Неделя', 'Месяц', 'Всё время', 'Сохраните отметки за занятие, чтобы увидеть статистику за этот период.', 'Посещаемость', 'Сохранено занятий', 'Опоздания входят в посещения. Оба вида пропусков снижают процент.'],
@@ -12,8 +13,9 @@ const copy = {
   en: ['Attendance analytics', 'Week', 'Month', 'All time', 'Save attendance for a lesson in this period to see statistics.', 'Attendance', 'Saved lessons', 'Late arrivals count as attended. Both types of absence lower the rate.'],
 }
 
-export function AttendanceStats({ teacher, group, subject, students, date }: {
-  teacher?: string; group: string; subject: string; students: { id: string; fullName: string }[]; date: string
+export function AttendanceStats({ teacher, group, subject, students, date, version = 0 }: {
+  /** changes after a save, so the numbers are read again */
+  version?: number; teacher?: string; group: string; subject: string; students: { id: string; fullName: string }[]; date: string
 }) {
   const { locale, t } = useI18n()
   const [period, setPeriod] = useState<Period>('week')
@@ -23,7 +25,7 @@ export function AttendanceStats({ teacher, group, subject, students, date }: {
   const labels = attendanceLabel[locale]
   const dates = period === 'week' ? formatDate(first, locale) + ' – ' + formatDate(addDays(first, 4), locale)
     : period === 'month' ? formatDate(date, locale, { month: 'long', year: 'numeric' }) : ''
-  const lessons = open ? savedLessons(sessionStorage, teacher, group, subject, date, period) : []
+  const { data: lessons = [] } = useAsync(async () => (open ? loadLessons(teacher, group, subject, date, period) : []), [open, teacher, group, subject, date, period, version])
   return <Card className="p-4 text-sm">
     <details onToggle={e => setOpen(e.currentTarget.open)}>
       <summary className="cursor-pointer font-semibold text-deep">{title}</summary>

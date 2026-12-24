@@ -12,7 +12,7 @@ import { clockNow } from '@/utils/clock'
 import { request } from './api/client'
 import { USE_MOCKS, currentLocale } from './config'
 
-const KEY = 'jihc.core.v1'
+const KEY = 'jihc.core.v2'
 let store: Store | null = null
 
 /** the demo lives in the tab until the next day, so a request sent as a student waits for the parent */

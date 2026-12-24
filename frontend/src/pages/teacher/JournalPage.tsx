@@ -33,7 +33,7 @@ export default function JournalPage() {
   const [params] = useSearchParams()
   const groups = useAsync(() => teacherService.getMyGroups(), [])
   const subjects = useAsync(() => teacherService.getMySubjects(), [])
-  const [groupId, setGroupId] = useState(params.get('group') ?? 'g-p221')
+  const [picked, setGroupId] = useState(params.get('group') ?? (USE_MOCKS ? 'g-p221' : ''))
   const [subjectId, setSubjectId] = useState('s-web')
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'none' | 'ascending' | 'descending'>('none')
@@ -41,27 +41,28 @@ export default function JournalPage() {
   const [format, setFormat] = useState<Format>('raw')
   const SortIcon = sort === 'none' ? ArrowDownUp : sort === 'ascending' ? ArrowUp : ArrowDown
 
+  const groupId = picked || (groups.data?.[0]?.id ?? '')
   const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
   // keep the subject valid for the selected group (derived, no effect needed)
   const subject = available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
 
-  const journal = useAsync(() => teacherService.getJournal(groupId, subject), [groupId, subject])
+  const journal = useAsync(async () => (available.length ? teacherService.getJournal(groupId, subject) : undefined), [groupId, subject, available.length])
 
   const { user } = useAuth()
   const storageKey = journalKey(user?.id, groupId, subject)
   const [saved, setSaved] = useState<{ key: string; changes: Changes } | null>(null)
   const [cell, setCell] = useState<Cell | null>(null)
   const changes = useMemo(() => {
-    if (!USE_MOCKS) return {}
+    if (!USE_MOCKS) return journal.data?.changes ?? {}
     return saved?.key === storageKey ? saved.changes : readChanges(storageKey)
-  }, [storageKey, saved])
+  }, [storageKey, saved, journal.data])
   const workKey = storageKey + ':works'
   const [workDate, setWorkDate] = useState<string | null>(null)
   const [savedWorks, setSavedWorks] = useState<{ key: string; works: Works } | null>(null)
   const works = useMemo(() => {
-    if (!USE_MOCKS) return {}
+    if (!USE_MOCKS) return journal.data?.works ?? {}
     return savedWorks?.key === workKey ? savedWorks.works : readWorks(workKey)
-  }, [workKey, savedWorks])
+  }, [workKey, savedWorks, journal.data])
   const l = workLabels[locale]
   const roster = useMemo(() => journal.data ? applyChanges(journal.data, changes, works) : [], [journal.data, changes, works])
   const groupAvg = roster.length ? Math.round(roster.reduce((a, r) => a + r.average, 0) / roster.length) : '—'
@@ -111,14 +112,28 @@ export default function JournalPage() {
         </span>
       </div>
 
-      {USE_MOCKS && <Card className="p-4 text-sm">
+      <Card className="p-4 text-sm">
         <GradeScalePicker format={format} setFormat={setFormat} />
         <p className="mt-2 text-muted">{l.hint} {labels[locale].hint}</p>
-      </Card>}
-      {workDate && <WorkEditor date={workDate} works={works} storageKey={workKey}
-        close={() => setWorkDate(null)} save={next => setSavedWorks({ key: workKey, works: next })} />}
-      {cell && <GradeEditor cell={cell} changes={changes} storageKey={storageKey}
-        close={() => setCell(null)} save={next => setSaved({ key: storageKey, changes: next })} />}
+      </Card>
+      {workDate && <WorkEditor date={workDate} works={works} close={() => setWorkDate(null)}
+        save={async (next, work) => {
+          if (USE_MOCKS) {
+            sessionStorage.setItem(workKey, JSON.stringify(next))
+            return setSavedWorks({ key: workKey, works: next })
+          }
+          await teacherService.saveWork({ groupId, subjectId: subject, date: workDate, ...work })
+          journal.reload()
+        }} />}
+      {cell && <GradeEditor cell={cell} changes={changes} close={() => setCell(null)}
+        save={async (next, score, reason) => {
+          if (USE_MOCKS) {
+            sessionStorage.setItem(storageKey, JSON.stringify(next))
+            return setSaved({ key: storageKey, changes: next })
+          }
+          await teacherService.saveGrade({ groupId, subjectId: subject, studentId: cell.studentId, date: cell.date, score, reason })
+          journal.reload()
+        }} />}
       <Card className="overflow-hidden">
         {journal.loading ? (
           <div className="space-y-2 p-5">
@@ -129,7 +144,7 @@ export default function JournalPage() {
         ) : rows.length === 0 ? (
           <EmptyState title={t.journal.noStudents} />
         ) : (
-          <div className="scrollbar-thin max-h-[calc(100svh-320px)] min-h-[360px] overflow-auto">
+          <div ref={(el) => { if (el && !USE_MOCKS) el.scrollLeft = el.scrollWidth }} className="scrollbar-thin max-h-[calc(100svh-320px)] min-h-[360px] overflow-auto">
             <table className="w-full border-separate border-spacing-0 text-[13.5px]">
               <thead>
                 <tr className="text-[12px] font-semibold text-faint">
@@ -139,19 +154,19 @@ export default function JournalPage() {
                     const dateLabel = formatDate(d, locale, { day: '2-digit', month: '2-digit' })
                     return (
                     <th key={d} className="tabular sticky top-0 z-20 min-w-[52px] border-b border-line bg-surface px-1 py-3 text-center font-medium">
-                      {USE_MOCKS ? <button onClick={() => setWorkDate(d)}
+                      <button onClick={() => setWorkDate(d)}
                         className="rounded-lg px-2 py-1 text-muted hover:bg-ice hover:text-deep">
                         {dateLabel}
                         <span className="mt-1 block whitespace-nowrap text-xs font-medium text-deep">
                           {l[work.kind]} ×{work.weight}
                         </span>
-                      </button> : dateLabel}
+                      </button>
                     </th>
                     )
                   })}
                   <th aria-sort={sort} className="sticky top-0 sm:right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-l border-line bg-surface px-4 py-3 text-right">
                     <button onClick={() => setSort((v) => v === 'none' ? 'descending' : v === 'descending' ? 'ascending' : 'none')} className={cn('inline-flex items-center gap-1 hover:text-ink', sort !== 'none' && 'text-primary')}>
-                      {format === 'raw' ? (USE_MOCKS ? l.result : t.journal.avgShort) : formats[format]} <SortIcon className="size-3.5" />
+                      {format === 'raw' ? l.result : formats[format]} <SortIcon className="size-3.5" />
                     </button>
                   </th>
                 </tr>
@@ -168,12 +183,12 @@ export default function JournalPage() {
                       const edited = changes[cellKey(r.studentId, date)]
                       return (
                         <td key={date} className="tabular border-b border-line-soft px-1 py-1 text-center group-hover:bg-bg">
-                          <button disabled={!USE_MOCKS}
+                          <button
                             aria-label={[r.fullName, formatDate(date, locale), g === null ? labels[locale].add : labels[locale].edit, g].join(' ')}
                             className={cn('size-11 rounded-lg transition-colors enabled:hover:bg-light focus-visible:bg-ice',
                               edited && 'bg-ice', g === null ? 'text-faint' : cellTone[scoreTone(g)])}
                             onClick={() => setCell({ studentId: r.studentId, name: r.fullName, date, grade: g })}>
-                            {g ?? (USE_MOCKS ? '+' : '·')}
+                            {g ?? '+'}
                           </button>
                         </td>
                       )

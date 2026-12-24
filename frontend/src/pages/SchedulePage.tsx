@@ -5,6 +5,7 @@ import type { Lesson } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
 import { useNow } from '@/hooks/useNow'
+import { call } from '@/services/core.service'
 import { academicService } from '@/services/academic.service'
 import { USE_MOCKS } from '@/services/config'
 import { lessonStatus } from '@/features/schedule/lessonStatus'
@@ -88,6 +89,9 @@ export default function SchedulePage() {
   const dates = Array.from({ length: 5 }, (_, i) => addDays(weekStart, i))
   const from = toISODate(dayMode ? anchor : weekStart)
   const to = toISODate(dayMode ? anchor : dates[4])
+  // the demo also shows made-up groups of the catalogue; the portal the real ones, to the staff
+  const known = useAsync(async () => (USE_MOCKS || !user || ['student', 'parent', 'applicant'].includes(user.role) ? [] : call('groupPicker')), [user?.role])
+  const names = USE_MOCKS ? SCHEDULE_GROUPS : (known.data ?? []).map(g => g.name)
   const { data, loading, error, reload } = useAsync(
     () => academicService.getSchedule({ from, to, ...(groupName ? { groupName } : {}), ...(allGroups ? { allGroups } : {}), ...(regular ? { regular } : {}) }),
     [from, to, groupName, allGroups, regular],
@@ -97,7 +101,7 @@ export default function SchedulePage() {
     data?.forEach(l => m.set(l.date, [...(m.get(l.date) ?? []), l]))
     return m
   }, [data])
-  const rows: ScheduleRow[] = allGroups ? SCHEDULE_GROUPS.map(g => ({
+  const rows: ScheduleRow[] = allGroups ? names.map(g => ({
     key: g, label: g, date: from, course: Number(g[0]), lessons: (data ?? []).filter(l => l.groupName === g),
     onClick: () => { setScope(g); setView('week') },
   })) : (dayMode ? [anchor] : dates).map(d => ({
@@ -119,12 +123,12 @@ export default function SchedulePage() {
           <select aria-label={w.select} value={scope} onChange={e => { setScope(e.target.value); if (e.target.value !== 'all') setView('week') }}
             className="h-10 max-w-full rounded-[10px] border border-line bg-surface px-3 text-[14px] font-semibold text-ink outline-none focus:border-primary">
             <option value="mine">{w.mine}{ownGroup ? ` · ${ownGroup}` : ''}</option>
-            {USE_MOCKS && <><option value="all">{w.all}</option>{[1, 2, 3].map(c => <optgroup key={c} label={`${c} ${locale === 'en' ? 'year' : 'курс'}`}>{SCHEDULE_GROUPS.filter(g => Number(g[0]) === c && g !== ownGroup).map(g => <option key={g} value={g}>{g}</option>)}</optgroup>)}</>}
+            {names.length > 0 && <><option value="all">{w.all}</option>{[1, 2, 3].map(c => <optgroup key={c} label={`${c} ${locale === 'en' ? 'year' : 'курс'}`}>{names.filter(g => Number(g[0]) === c && g !== ownGroup).map(g => <option key={g} value={g}>{g}</option>)}</optgroup>)}</>}
           </select>
           {USE_MOCKS && <span className="rounded-md bg-line-soft px-2 py-1 text-[11px] text-muted">{w.demo}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {USE_MOCKS && <Tabs value={regular ? 'regular' : 'current'} onChange={v => setRegular(v === 'regular')} size="sm" items={[{ value: 'current', label: w.current }, { value: 'regular', label: w.regular }]} />}
+          {<Tabs value={regular ? 'regular' : 'current'} onChange={v => setRegular(v === 'regular')} size="sm" items={[{ value: 'current', label: w.current }, { value: 'regular', label: w.regular }]} />}
           {!allGroups && <Tabs<View> value={view} onChange={setView} size="sm" items={[{ value: 'week', label: t.schedule.week }, { value: 'day', label: t.schedule.day }]} />}
         </div>
       </div>

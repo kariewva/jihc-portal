@@ -1,4 +1,5 @@
 /** Every operation of the core with its REST address. The backend mounts this table and the browser client calls it. */
+import * as campus from './ops/campus'
 import * as college from './ops/college'
 import * as office from './ops/office'
 import * as pay from './ops/payments'
@@ -6,6 +7,7 @@ import * as people from './ops/people'
 import * as rooms from './ops/rooms'
 import * as services from './ops/services'
 import * as st from './ops/students'
+import * as study from './ops/study'
 import type { Ctx } from './db'
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -105,6 +107,48 @@ export const routes = {
   bookRoom: r('POST', '/room-bookings', rooms.bookRoom),
   decideBooking: r('POST', '/room-bookings/:id/decision', rooms.decideBooking),
   cancelRoomBooking: r('DELETE', '/room-bookings/:id', rooms.cancelRoomBooking),
+
+  semesters: r('GET', '/semesters', study.semesters),
+  myGrades: r('GET', '/me/grades', study.myGrades),
+  gradeTrend: r('GET', '/me/grades/trend', study.gradeTrend),
+  myAttendance: r('GET', '/me/attendance', study.myAttendance),
+  myAttendanceSummary: r('GET', '/me/attendance/summary', study.myAttendanceSummary),
+  teacherGroups: r('GET', '/teacher/groups', study.teacherGroups),
+  teacherSubjects: r('GET', '/teacher/subjects', study.teacherSubjects),
+  groupStudents: r('GET', '/groups/:id/students', study.groupStudents),
+  journal: r('GET', '/teacher/journal', study.journal),
+  saveGrade: r('POST', '/teacher/grades', study.saveGrade),
+  saveWork: r('POST', '/teacher/works', study.saveWork),
+  lessonMarks: r('GET', '/teacher/attendance', study.lessonMarks),
+  saveAttendance: r('POST', '/teacher/attendance', study.saveAttendance),
+  tutorGroups: r('GET', '/tutor/groups', study.tutorGroups),
+  bookingGroups: r('GET', '/tutor/booking-groups', study.bookingGroups),
+  allGroups: r('GET', '/groups', study.allGroups),
+  allSubjects: r('GET', '/subjects', study.allSubjects),
+  announcements: r('GET', '/announcements', study.announcements),
+  oneAnnouncement: r('GET', '/announcements/:id', study.oneAnnouncement),
+  createAnnouncement: r('POST', '/announcements', study.createAnnouncement),
+  events: r('GET', '/events', study.events),
+  adminOverview: r('GET', '/admin/overview', study.adminOverview),
+  adminActivity: r('GET', '/admin/analytics/activity', study.adminActivity),
+  groupPerformance: r('GET', '/admin/analytics/groups', study.groupPerformance),
+
+  spaces: r('GET', '/spaces', campus.spaces),
+  spaceBookings: r('GET', '/bookings', campus.spaceBookings),
+  bookSpace: r('POST', '/bookings', campus.bookSpace),
+  cancelSpace: r('DELETE', '/bookings/:id', campus.cancelSpace),
+  invitations: r('GET', '/bookings/invitations', campus.invitations),
+  acceptInvitation: r('POST', '/bookings/:id/accept', campus.acceptInvitation),
+  declineInvitation: r('POST', '/bookings/:id/decline', campus.declineInvitation),
+  groupBusy: r('GET', '/groups/busy', campus.groupBusy),
+  plan: r('GET', '/activities', campus.plan),
+  planActivity: r('POST', '/activities', campus.planActivity),
+  removeActivity: r('DELETE', '/activities/:id', campus.removeActivity),
+  lifePosts: r('GET', '/life/posts', campus.lifePosts),
+  publishLife: r('POST', '/life/posts', campus.publishLife),
+  removeLife: r('DELETE', '/life/posts/:id', campus.removeLife),
+  yearPreview: r('GET', '/academic-year/transition', campus.yearPreview),
+  moveYear: r('POST', '/academic-year/transition', campus.moveYear),
 
   reports: r('GET', '/reports', office.reports),
   runReport: r('GET', '/reports/run', office.runReport),

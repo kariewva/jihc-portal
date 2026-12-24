@@ -3,15 +3,13 @@ import type { ApprovalRow, Ctx, LessonChangeRow, SlotRow } from '../db'
 import type { Lesson } from '@/types'
 import { bellsFor, type Course } from '@/utils/bells'
 import {
-  audit, conflict, day, daysBetween, invalid, missing, mondayOf, newId, notify, oneOf, only, plusDays, say, staff, text, today, whole,
+  activeGroups, audit, conflict, day, daysBetween, inTimetable, invalid, missing, mondayOf, newId, notify, oneOf, only, plusDays, say, staff, text, today, whole,
 } from '../kit'
 import { accounts } from './payments'
 import { freeRoomFrom } from './rooms'
 
 export const SEMESTER_WEEKS = 18
 
-/** the full short name of a teacher, as the timetable writes it: Жумабеков Е.С. */
-const inTimetable = (u: { lastName: string; firstName: string; middleName?: string }) => `${u.lastName} ${u.firstName[0]}.${u.middleName ? `${u.middleName[0]}.` : ''}`
 /** a student sees their group, a teacher their own lessons; any group can be opened by name */
 export async function mySchedule(ctx: Ctx, input: { from: string; to: string; groupName?: string; allGroups?: unknown; regular?: unknown }) {
   const from = day(ctx, input.from)
@@ -69,7 +67,7 @@ export async function week(ctx: Ctx, input: { monday: string }) {
   const monday = mondayOf(day(ctx, input.monday))
   const to = plusDays(monday, 4)
   const [lessons, absences, confirmed, load, groups] = await Promise.all([
-    lessonsOf(ctx, monday, to), ctx.db.list('teacherAbsences'), ctx.db.list('weeks', { monday }), ctx.db.list('workload'), ctx.db.list('groups'),
+    lessonsOf(ctx, monday, to), ctx.db.list('teacherAbsences'), ctx.db.list('weeks', { monday }), ctx.db.list('workload'), activeGroups(ctx),
   ])
   const issues: Issue[] = []
   const live = lessons.filter((l) => !l.cancelled)
@@ -157,7 +155,9 @@ export interface SlotImport { groupName: string; weekday: number; pair: number; 
 export async function importSlots(ctx: Ctx, input: { rows: SlotImport[]; apply?: boolean }) {
   only(ctx, 'office', 'admin', 'deputy')
   if (!Array.isArray(input.rows) || !input.rows.length || input.rows.length > 5000) invalid(ctx, ['В файле нет строк расписания', 'Файлда кесте жолдары жоқ', 'The file has no timetable rows'])
-  const [groups, rooms] = await Promise.all([ctx.db.list('groups'), ctx.db.list('rooms')])
+  const [groups, rooms, known] = await Promise.all([activeGroups(ctx), ctx.db.list('rooms'), ctx.db.list('slots')])
+  // a subject keeps its id in a new timetable: its grades and attendance hang on it
+  const idOf = new Map(known.map((s) => [s.subject, s.subjectId]))
   const errors: { row: number; kind: 'group' | 'room' | 'time' | 'empty' | 'clash'; value: string }[] = []
   const slots: SlotRow[] = []
   input.rows.forEach((r, i) => {
@@ -169,7 +169,7 @@ export async function importSlots(ctx: Ctx, input: { rows: SlotImport[]; apply?:
     if (!s.subject || !s.teacher) return errors.push({ row, kind: 'empty', value: s.groupName })
     const clash = slots.find((x) => x.weekday === r.weekday && x.pair === r.pair && (x.groupName === s.groupName || x.teacher === s.teacher || (x.room === s.room && s.room !== 'Спортзал')))
     if (clash) return errors.push({ row, kind: 'clash', value: `${s.groupName} / ${clash.groupName}` })
-    return slots.push({ id: newId(), ...s, weekday: r.weekday, pair: r.pair, subjectId: s.subject, type: 'practice' })
+    return slots.push({ id: newId(), ...s, weekday: r.weekday, pair: r.pair, subjectId: idOf.get(s.subject) ?? s.subject, type: 'practice' })
   })
   if (input.apply) {
     if (errors.length) conflict(ctx, ['Исправьте ошибки в файле и загрузите его снова', 'Файлдағы қателерді түзетіп, қайта жүктеңіз', 'Fix the errors in the file and load it again'])
@@ -197,7 +197,7 @@ export async function workload(ctx: Ctx) {
       const spring = own.reduce((a, l) => a + l.spring, 0)
       return { teacher: n.teacher, norm: n.norm, autumn, spring, year: autumn + spring, diff: autumn + spring - n.norm }
     }).sort((a, b) => b.diff - a.diff),
-    groups: groups.map((g) => ({ id: g.id, name: g.name })),
+    groups: groups.filter((g) => !g.archivedYear).map((g) => ({ id: g.id, name: g.name })),
     approval: await approval(ctx, 'workload'),
   }
 }
@@ -258,10 +258,11 @@ export async function approvals(ctx: Ctx) {
 /* ---------------- director: everything except the contents of care records ---------------- */
 export async function summary(ctx: Ctx) {
   only(ctx, 'director')
-  const [students, groups, tickets, money, care, exemptions, books, loans, applications] = await Promise.all([
-    ctx.db.list('students'), ctx.db.list('groups'), ctx.db.list('tickets'), accounts(ctx), ctx.db.list('careRecords'), ctx.db.list('exemptions'), ctx.db.list('books'), ctx.db.list('loans'), ctx.db.list('applications'),
+  const [everyone, groups, tickets, money, care, exemptions, books, loans, applications] = await Promise.all([
+    ctx.db.list('students'), activeGroups(ctx), ctx.db.list('tickets'), accounts(ctx), ctx.db.list('careRecords'), ctx.db.list('exemptions'), ctx.db.list('books'), ctx.db.list('loans'), ctx.db.list('applications'),
   ])
   const now = today(ctx)
+  const students = everyone.filter((s) => groups.some((g) => g.id === s.groupId))
   const avg = (list: number[]) => (list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : 0)
   const open = tickets.filter((t) => t.status !== 'closed')
   const closed = tickets.filter((t) => t.closedAt)

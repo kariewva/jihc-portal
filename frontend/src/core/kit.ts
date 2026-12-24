@@ -1,6 +1,6 @@
 import type { Role } from '@/types'
 import { ApiError } from '@/core/errors'
-import type { Ctx, NoticeCategory, StudentRow } from './db'
+import type { Ctx, GroupRow, NoticeCategory, StudentRow } from './db'
 
 export type Msg = [ru: string, kz: string, en: string]
 export const say = (ctx: Pick<Ctx, 'locale'>, m: Msg) => m[{ ru: 0, kz: 1, en: 2 }[ctx.locale]]
@@ -64,6 +64,11 @@ export const short = (fullName: string) => {
   const [last, first] = fullName.split(' ')
   return first ? `${last} ${first[0]}.` : last
 }
+
+/** the full short name of a teacher, as the timetable writes it: Жумабеков Е.С. */
+export const inTimetable = (u: { lastName: string; firstName: string; middleName?: string }) => `${u.lastName} ${u.firstName[0]}.${u.middleName ? `${u.middleName[0]}.` : ''}`
+/** graduated groups stay in the database for the papers of their students */
+export const activeGroups = async (ctx: Ctx): Promise<GroupRow[]> => (await ctx.db.list('groups')).filter((g) => !g.archivedYear)
 
 export async function audit(ctx: Ctx, action: string, entity: string, entityId: string, details?: string) {
   await ctx.db.insert('audit', { id: newId(), at: ctx.now.toISOString(), actorId: ctx.actor.id, actorName: ctx.actor.name, action, entity, entityId, details })

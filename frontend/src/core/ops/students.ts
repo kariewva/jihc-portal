@@ -4,6 +4,7 @@ import type { Locale } from '@/types'
 import {
   child, conflict, curated, curatorOf, day, daysBetween, groupNames, invalid, missing, myGroups, newId, notify, oneOf, only, optional, parentsOf, self, selfOrChild, short, staff, student, text, today, tutorOf, whole,
 } from '../kit'
+import { excuseDays } from './study'
 
 const reasonLabel = ['Причина', 'Себебі', 'Reason'] as [string, string, string]
 type Named<T> = T & { fullName: string; groupName: string }
@@ -156,6 +157,7 @@ export async function decideExcuse(ctx: Ctx, { id, ok }: { id: string; ok: boole
   if (e.status !== 'pending') conflict(ctx, ['Решение уже принято', 'Шешім қабылданған', 'Already decided'])
   await notify(ctx, [s.userId], 'study', 'Причина пропуска', ok ? 'Куратор принял причину как уважительную' : 'Куратор не принял причину', '/app/requests')
   await notify(ctx, await parentsOf(ctx, s.id), 'study', 'Причина пропуска', ok ? 'Куратор принял причину как уважительную' : 'Куратор не принял причину', '/app/family')
+  if (ok) await excuseDays(ctx, s.id, e.from, e.to)
   return ctx.db.update('excuses', id, { status: ok ? 'accepted' : 'rejected' })
 }
 

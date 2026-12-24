@@ -22,6 +22,7 @@ export function isDemoClock() {
 }
 
 export function clockNow(): Date {
-  const off = Number(sessionStorage.getItem(KEY) ?? 0)
+  // the backend seeds its demo data with the same code and has no tab storage
+  const off = typeof window === 'undefined' ? 0 : Number(sessionStorage.getItem(KEY) ?? 0)
   return new Date(Date.now() + off)
 }

@@ -1,7 +1,7 @@
 /** Parents, curators, admission, the package for the state systems */
 import type { ApplicationRow, Ctx, DocKind, GovSystem, StudentRow } from '../db'
 import {
-  audit, child, conflict, curated, day, fail, groupNames, invalid, missing, newId, notify, oneOf, only, self, short, staff, text, today,
+  activeGroups, audit, child, conflict, curated, day, fail, groupNames, invalid, missing, newId, notify, oneOf, only, self, short, staff, text, today,
 } from '../kit'
 import { debtOf, statusFor } from './payments'
 import { ownFile } from './students'
@@ -213,7 +213,7 @@ export async function enrol(ctx: Ctx, input: { orderNo: string }) {
   const orderNo = text(ctx, input.orderNo, ['Номер приказа', 'Бұйрық нөмірі', 'Order number'], { max: 40 })
   const list = await ctx.db.list('applications', { status: 'accepted' })
   if (!list.length) conflict(ctx, ['Нет принятых заявок', 'Қабылданған өтінімдер жоқ', 'There are no accepted applications'])
-  const groups = await ctx.db.list('groups')
+  const groups = await activeGroups(ctx)
   const placed: { fullName: string; groupName: string }[] = []
   for (const a of list) {
     const letter = SPECIALTIES[a.specialty as keyof typeof SPECIALTIES]

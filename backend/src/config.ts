@@ -8,7 +8,7 @@ if (existsSync(file)) process.loadEnvFile(file)
 const env = process.env
 export const config = {
   databaseUrl: env.DATABASE_URL || undefined,
-  dataDir: fileURLToPath(new URL('../data', import.meta.url)),
+  dataDir: env.DATA_DIR || fileURLToPath(new URL('../data', import.meta.url)),
   port: Number(env.PORT ?? 8000),
   host: env.HOST ?? '127.0.0.1',
   origins: (env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),

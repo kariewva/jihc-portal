@@ -2,7 +2,7 @@ import cors from '@fastify/cors'
 import Fastify, { type FastifyRequest } from 'fastify'
 import type { Actor, Ctx, Store } from '@/core/db'
 import { ApiError } from '@/core/errors'
-import { say, type Msg } from '@/core/kit'
+import { isoDay, newId, say, type Msg } from '@/core/kit'
 import { routes } from '@/core/routes'
 import type { Locale, Role } from '@/types'
 import { actorOf, attempts, checkPassword, closeSession, openSession } from './auth.ts'
@@ -36,7 +36,24 @@ export async function buildApp({ db, key, origins, demoAccess, now = () => new D
   app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: { code: 'NOT_FOUND', message: say({ locale: localeOf(req) }, ['Такого адреса нет', 'Мұндай мекенжай жоқ', 'No such address']) } }))
 
   const work = <T>(run: (sql: Sql, store: Store) => Promise<T>) => db.transaction((sql) => run(sql, pgStore(sql, key)))
-  const signedIn = <T>(req: FastifyRequest, run: (ctx: Ctx) => Promise<T>) =>
+  // who opened the portal on which day, for the administrator's chart; one record a day for each person
+  let seenDay = ''
+  const seen = new Set<string>()
+  const visit = async (userId: string) => {
+    const date = isoDay(now())
+    if (date !== seenDay) seen.clear()
+    seenDay = date
+    if (seen.has(userId)) return
+    seen.add(userId)
+    await db.sql.query('insert into visits (id, user_id, date) values ($1, $2, $3) on conflict do nothing', [newId(), userId, date])
+  }
+  const signedIn = async <T>(req: FastifyRequest, run: (ctx: Ctx) => Promise<T>) => {
+    let userId = ''
+    const result = await inside(req, (ctx) => { userId = ctx.actor.id; return run(ctx) })
+    await visit(userId)
+    return result
+  }
+  const inside = <T>(req: FastifyRequest, run: (ctx: Ctx) => Promise<T>) =>
     work(async (sql, store) => {
       const locale = localeOf(req)
       const actor: Actor | undefined = await actorOf(sql, store, tokenOf(req))

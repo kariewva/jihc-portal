@@ -6,7 +6,7 @@ type Kind = 'text' | 'int' | 'bool' | 'json' | 'secret'
 interface Column { kind: Kind; required: boolean; extra?: string }
 const c = (kind: Kind, extra?: string): Column => ({ kind, required: true, extra })
 const o = (kind: Kind, extra?: string): Column => ({ kind, required: false, extra })
-const ref = (table: string, then = 'on delete cascade') => `references ${table}(id) ${then}`
+const ref = (table: string, then = 'on delete cascade') => `references ${snake(table)}(id) ${then}`
 const one = (...v: string[]) => ({ in: v })
 const pick = ({ in: v }: { in: string[] }, column: string) => `check (${column} in (${v.map((x) => `'${x}'`).join(', ')}))`
 
@@ -19,7 +19,7 @@ export const schema: Shape = {
   },
   groups: {
     name: c('text', 'unique'), course: c('int'), specialty: c('text'), curatorId: o('text', ref('users', 'on delete set null')), curator: o('text'),
-    tutorMaleId: o('text', ref('users', 'on delete set null')), tutorFemaleId: o('text', ref('users', 'on delete set null')),
+    tutorMaleId: o('text', ref('users', 'on delete set null')), tutorFemaleId: o('text', ref('users', 'on delete set null')), archivedYear: o('text'),
   },
   students: {
     userId: o('text', `unique ${ref('users', 'on delete set null')}`), fullName: c('text'), gender: c('text'), groupId: c('text', ref('groups', '')), funding: c('text', pick(one('paid', 'grant'), 'funding')), contractNo: o('text', 'unique'),
@@ -70,15 +70,31 @@ export const schema: Shape = {
   audit: { at: c('text'), actorId: c('text'), actorName: c('text'), action: c('text'), entity: c('text'), entityId: c('text'), details: o('text') },
   notices: { userId: c('text'), category: c('text'), title: c('text'), text: c('text'), link: o('text'), createdAt: c('text'), readAt: o('text') },
   settings: { value: c('json') },
+  grades: { studentId: c('text', ref('students')), groupId: c('text', ref('groups')), subjectId: c('text'), subject: c('text'), date: c('text'), value: c('int', 'check (value between 0 and 100)'), teacher: c('text') },
+  gradeChanges: { studentId: c('text', ref('students')), groupId: c('text', ref('groups')), subjectId: c('text'), date: c('text'), before: o('int'), score: c('int'), reason: o('text'), byName: c('text'), at: c('text') },
+  works: { groupId: c('text', ref('groups')), subjectId: c('text'), date: c('text'), kind: c('text'), weight: c('int', 'check (weight between 1 and 10)') },
+  attendance: { studentId: c('text', ref('students')), groupId: c('text', ref('groups')), subjectId: c('text'), subject: c('text'), date: c('text'), pair: c('int'), status: c('text', pick(one('present', 'absent', 'late', 'excused'), 'status')), note: o('text'), teacher: c('text') },
+  announcements: { title: c('text'), body: c('text'), category: c('text'), pinned: c('bool'), audience: c('text'), authorId: c('text'), authorName: c('text'), authorPosition: c('text'), publishedAt: c('text') },
+  events: { title: c('text'), date: c('text'), time: c('text'), place: c('text'), category: c('text') },
+  visits: { userId: c('text', ref('users')), date: c('text') },
+  spaces: { name: c('text'), zone: c('text'), kind: c('text'), gender: o('text'), capacity: c('int'), photoUrl: o('text'), placeholderName: o('bool') },
+  spaceBookings: {
+    spaceId: c('text', ref('spaces')), date: c('text'), start: c('text'), end: c('text'), groupIds: c('json'), activity: c('text'), note: o('text'), bookedById: c('text'), bookedBy: c('text'), createdAt: c('text'),
+    guestGroupId: o('text', ref('groups')), guestTutorId: o('text'), guestStatus: o('text'),
+  },
+  plan: { groupId: c('text', ref('groups')), date: c('text'), start: c('text'), end: c('text'), activity: c('text'), place: c('text'), spaceId: o('text', ref('spaces')), bookingId: o('text', ref('spaceBookings')), note: o('text'), plannedById: c('text'), plannedBy: c('text') },
+  lifePosts: { channel: o('text'), demo: o('bool'), authorId: o('text'), gallery: o('json'), cover: o('text'), title: c('text'), text: c('text'), category: c('text'), publishedAt: c('text'), author: c('text'), instagramUrl: o('text') },
 }
 
-export const snake = (s: string) => s.replace(/[A-Z]/g, (x) => `_${x.toLowerCase()}`)
+export function snake(s: string) { return s.replace(/[A-Z]/g, (x) => `_${x.toLowerCase()}`) }
 export const quoted = (s: string) => `"${snake(s)}"`
 
 const unique: Partial<Record<Table, string[][]>> = {
+  grades: [['studentId', 'subjectId', 'date']], works: [['groupId', 'subjectId', 'date']], attendance: [['studentId', 'date', 'pair']], visits: [['userId', 'date']],
   parentLinks: [['parentId', 'studentId']], presence: [['studentId', 'day']], govTransfers: [['studentId', 'system']], lessonChanges: [['date', 'groupName', 'pair']], slots: [['groupName', 'weekday', 'pair']],
 }
 const indexed: Partial<Record<Table, string[]>> = {
+  grades: ['groupId'], gradeChanges: ['groupId'], attendance: ['groupId'], spaceBookings: ['spaceId'], plan: ['groupId'],
   students: ['groupId'], charges: ['studentId'], payments: ['chargeId', 'studentId'], leaves: ['studentId'], excuses: ['studentId'], appeals: ['studentId'], roomBookings: ['roomId'], notices: ['userId'], audit: ['at'], loans: ['bookId'],
 }
 
@@ -89,6 +105,8 @@ export function createSql(): string {
     const columns = Object.entries(schema[table] as Record<string, Column>).map(([name, col]) => `  ${quoted(name)} ${type[col.kind]}${col.required ? ' not null' : ''}${col.extra ? ` ${col.extra}` : ''}`)
     const limits = (unique[table] ?? []).map((cols) => `  unique (${cols.map(quoted).join(', ')})`)
     out.push(`create table if not exists ${quoted(table)} (\n${['  id text primary key', ...columns, ...limits].join(',\n')}\n);`)
+    // a database made by an earlier version gets the new optional columns
+    for (const [name, col] of Object.entries(schema[table] as Record<string, Column>)) if (!col.required) out.push(`alter table ${quoted(table)} add column if not exists ${quoted(name)} ${type[col.kind]};`)
     for (const col of indexed[table] ?? []) out.push(`create index if not exists ${snake(table)}_${snake(col)} on ${quoted(table)} (${quoted(col)});`)
   }
   // the log can only grow

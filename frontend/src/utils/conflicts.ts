@@ -1,5 +1,4 @@
 import type { Gender, GroupBusy } from '@/types'
-import { minutesOf } from './index'
 
 export interface Slot {
   date: string
@@ -17,7 +16,7 @@ export interface Slot {
 export const sameAudience = (a?: Gender, b?: Gender) => !a || !b || a === b
 
 export function overlaps(a: { start: string; end: string }, b: { start: string; end: string }) {
-  return minutesOf(a.start) < minutesOf(b.end) && minutesOf(b.start) < minutesOf(a.end)
+  return a.start < b.end && b.start < a.end // HH:mm compares as text
 }
 
 /**

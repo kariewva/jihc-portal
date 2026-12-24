@@ -238,7 +238,13 @@ export interface JournalData {
   subjectId: string
   dates: string[]
   rows: { studentId: string; fullName: string; grades: (number | null)[]; average: number }[]
+  /** the backend keeps these with the journal; the demo keeps them in the tab */
+  works?: Record<string, { kind: 'lesson' | 'quiz' | 'homework' | 'exam'; weight: number }>
+  changes?: Record<string, { before: number | null; score: number; reason: string; at: string }[]>
 }
+
+/** the saved marks of one lesson */
+export interface LessonMarks { date: string; pair: number; marks: Record<string, AttendanceStatus> }
 
 export interface AttendanceMarkRequest {
   groupId: string

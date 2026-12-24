@@ -9,6 +9,7 @@ import { Pin, Plus, Search, Users } from 'lucide-react'
 import type { Announcement, AnnouncementCategory } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
+import { call } from '@/services/core.service'
 import { contentService } from '@/services/content.service'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -75,7 +76,8 @@ function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClo
   const { user } = useAuth()
   const isTutor = user?.role === 'tutor'
   const assigned = useAsync(() => isTutor ? tutorService.getTutorGroups() : Promise.resolve([]), [user?.id])
-  const audiences = isTutor ? (assigned.data ?? []).map(g => g.name) : [t.announcements.allStudents, t.announcements.everyone, '3F-1', '3F-2', '2D-1', '1F-2', t.ui.teachers]
+  const groups = useAsync(async () => isTutor ? [] : call('groupPicker'), [isTutor])
+  const audiences = isTutor ? (assigned.data ?? []).map(g => g.name) : [t.announcements.allStudents, t.announcements.everyone, ...(groups.data ?? []).map(g => g.name), t.ui.teachers]
   const toast = useToast()
   const {
     register,

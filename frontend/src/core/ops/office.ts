@@ -2,7 +2,7 @@
 import type { Ctx, Dataset, NoticeCategory, Permission, ReportRow, UserRow } from '../db'
 import type { Role } from '@/types'
 import {
-  audit, conflict, daysBetween, forbid, groupNames, invalid, missing, myGroups, newId, oneOf, only, short, text, today, whole,
+  activeGroups, audit, conflict, daysBetween, forbid, groupNames, invalid, missing, myGroups, newId, oneOf, only, short, text, today, whole,
 } from '../kit'
 import { noticeText } from '../noticeText'
 import { accounts } from './payments'
@@ -153,5 +153,5 @@ export async function studentPicker(ctx: Ctx) {
 }
 export async function groupPicker(ctx: Ctx) {
   only(ctx, ...ROLES.filter((r) => r !== 'student' && r !== 'parent' && r !== 'applicant'))
-  return (await ctx.db.list('groups')).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
+  return (await activeGroups(ctx)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
 }

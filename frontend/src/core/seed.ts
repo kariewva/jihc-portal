@@ -190,5 +190,7 @@ export function buildSeed(now: Date): Seed {
       { id: 'nt-3', userId: demoUsers.teacher.id, category: 'requests', title: 'Новое обращение', text: 'Сапарова А.: Не работает проектор', link: '/app/curator', createdAt: at(-1, 12) },
     ],
     settings: [],
+    // the demo keeps these in its own services; seedStudy fills them for the backend
+    grades: [], gradeChanges: [], works: [], attendance: [], announcements: [], events: [], visits: [], spaces: [], spaceBookings: [], plan: [], lifePosts: [],
   }
 }

@@ -1,73 +1,107 @@
-import type { GroupBusy, PlannedActivity, Space } from '@/types'
 import { ErrorState } from '@/components/ui/Feedback'
-import { useAuth } from '@/features/auth/AuthProvider'
-import { DayHeading, DayLine } from '@/features/dashboard/DayLine'
-import { buildDay } from '@/features/dashboard/studentDay'
-import { AttendanceTile, AverageTile, EventsTile, GradesTile, NewsTile, TonightTile } from '@/features/dashboard/StudentTiles'
-import { focusLesson } from '@/features/schedule/lessonStatus'
-import { useAsync } from '@/hooks/useAsync'
-import { useI18n } from '@/locales'
-import { academicService } from '@/services/academic.service'
-import { activitiesService } from '@/services/activities.service'
-import { contentService } from '@/services/content.service'
-import { spacesService } from '@/services/spaces.service'
-import { addDays, toISODate } from '@/utils'
+import { Link } from 'react-router-dom'
+import { belowThreshold } from '@/utils/gradePlan'
 import { clockNow } from '@/utils/clock'
+import { CalendarClock, GraduationCap, Users } from 'lucide-react'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { useAsync } from '@/hooks/useAsync'
+import { academicService } from '@/services/academic.service'
+import { contentService } from '@/services/content.service'
+import { Chip, WelcomeBanner } from '@/features/studentHome/WelcomeBanner'
+import { NextLessonCard, TodaySchedule } from '@/features/studentHome/Lessons'
+import { AnnouncementsWidget, AttendanceCard, AverageCard, EventsWidget, RecentGrades } from '@/features/studentHome/Cards'
+import { TonightWidget } from '@/features/studentHome/Tonight'
+import { Stagger, StaggerItem } from '@/components/shared/Reveal'
+import { useI18n } from '@/locales'
+import { addDays, fmt, toISODate } from '@/utils'
 
-/** The student's day from the first lesson to lights-out, and how the studies are going */
 export default function StudentDashboard() {
   const { user } = useAuth()
   const { t } = useI18n()
-  const groupId = user?.groupId
   const today = toISODate(clockNow())
-  const tomorrow = toISODate(addDays(clockNow(), 1))
 
-  // a week ahead, so on an evening or a weekend the next lesson is known
+  // today + next 7 days, so "next lesson" works on weekends / evenings
   const schedule = useAsync(() => academicService.getSchedule({ from: today, to: toISODate(addDays(clockNow(), 7)) }), [today])
-  const plan = useAsync<PlannedActivity[]>(() => (groupId ? activitiesService.getPlan({ groupId, from: today, to: tomorrow }) : Promise.resolve([])), [groupId, today])
-  const busy = useAsync<GroupBusy[]>(() => (groupId ? spacesService.getGroupBusy({ groupIds: [groupId], from: today, to: today }) : Promise.resolve([])), [groupId, today])
-  const spaces = useAsync<Space[]>(() => spacesService.getSpaces(), [])
   const grades = useAsync(() => academicService.getGrades('sem-1'), [])
   const trend = useAsync(() => academicService.getGradeTrend('sem-1'), [])
   const attendance = useAsync(() => academicService.getAttendanceSummary({ from: toISODate(addDays(clockNow(), -30)), to: today }), [today])
   const news = useAsync(() => contentService.getAnnouncements({ category: 'all' }), [])
   const events = useAsync(() => contentService.getEvents(), [])
 
-  const failed = [schedule, plan, busy, spaces, grades, trend, attendance, news, events].filter((request) => request.error)
-  const tonight = (plan.data ?? []).filter((p) => p.date === today)
-  const place = (p: PlannedActivity) => (p.place === 'classroom' ? t.plan.classroom : (spaces.data?.find((s) => s.id === p.spaceId)?.name ?? t.plan.hiddenSpace))
-  const waiting = [schedule, plan, busy, spaces].some((r) => r.loading && !r.data)
-  const day = buildDay(
-    (schedule.data ?? []).filter((l) => l.date === today),
-    busy.data,
-    tonight,
-  )
-
-  const next = focusLesson(schedule.data ?? [])?.lesson
+  const failed = [schedule, grades, trend, attendance, news, events].filter((request) => request.error)
+  const todayLessons = schedule.data?.filter((l) => l.date === today)
+  const low = belowThreshold(grades.data ?? [])
 
   return (
-    <div className="tinted space-y-4">
+    <Stagger className="tinted grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
       {failed.length > 0 && (
-        <div role="alert">
+        <div className="col-span-full" role="alert">
           <ErrorState message={t.common.error} onRetry={() => failed.forEach((request) => request.reload())} />
         </div>
       )}
-      <div className="pb-2">
-        <DayHeading name={user?.firstName} items={day} upcoming={next?.date === today ? undefined : next} loading={waiting} place={place} />
-      </div>
-      <DayLine items={day} loading={waiting} place={place} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <AverageTile grades={grades.data} trend={trend.data} loading={grades.loading} />
-        <AttendanceTile summary={attendance.data} loading={attendance.loading} />
-        <div className="grid md:max-xl:col-span-2">
-          <TonightTile tonight={tonight} tomorrow={(plan.data ?? []).filter((p) => p.date === tomorrow)} loading={waiting} place={place} />
-        </div>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-12">
-        <GradesTile className="xl:col-span-7" grades={grades.data} loading={grades.loading} />
-        <EventsTile className="xl:col-span-5" items={events.data} loading={events.loading} />
-      </div>
-      <NewsTile items={news.data} loading={news.loading} />
-    </div>
+      {low.length > 0 && (
+        <Link to="/app/grades" className="col-span-full flex flex-wrap items-center gap-3 rounded-2xl bg-error-soft p-4 text-sm text-error">
+          <strong>{t.journal.below70}</strong>
+          {low.map((s) => (
+            <span key={s.subjectId}>
+              {s.subject} · {s.average}
+            </span>
+          ))}
+          <span className="ml-auto font-semibold">{t.nav.grades} →</span>
+        </Link>
+      )}
+      <StaggerItem className="md:col-span-2 lg:col-span-8">
+        <WelcomeBanner
+          name={user?.firstName ?? ''}
+          chips={
+            <>
+              <Chip icon={<Users />}>
+                {t.common.group} {user?.groupName}
+              </Chip>
+              <Chip icon={<GraduationCap />}>{fmt(t.ui.course, { n: 3 })}</Chip>
+              {todayLessons && (
+                <Chip icon={<CalendarClock />}>
+                  {t.shell.classes}: {todayLessons.length}
+                </Chip>
+              )}
+            </>
+          }
+        >
+          {todayLessons && (todayLessons.length ? fmt(t.ui.daySpan, { from: todayLessons[0].start, to: todayLessons[todayLessons.length - 1].end }) : t.ui.dayFree)}
+        </WelcomeBanner>
+      </StaggerItem>
+
+      <StaggerItem className="md:col-span-2 lg:col-span-4">
+        <NextLessonCard lessons={schedule.data} loading={schedule.loading} />
+      </StaggerItem>
+
+      <StaggerItem className="md:col-span-2 lg:col-span-5 lg:row-span-2">
+        <TodaySchedule lessons={todayLessons} loading={schedule.loading} to="/app/schedule" />
+      </StaggerItem>
+
+      <StaggerItem className="lg:col-span-3">
+        <AverageCard grades={grades.data} trend={trend.data} loading={grades.loading} />
+      </StaggerItem>
+
+      <StaggerItem className="lg:col-span-4">
+        <AttendanceCard summary={attendance.data} loading={attendance.loading} />
+      </StaggerItem>
+
+      <StaggerItem className="md:col-span-2 lg:col-span-7">
+        <TonightWidget groupId={user?.groupId} today={today} tomorrow={toISODate(addDays(clockNow(), 1))} />
+      </StaggerItem>
+
+      <StaggerItem className="md:col-span-2 lg:col-span-7">
+        <RecentGrades grades={grades.data} loading={grades.loading} />
+      </StaggerItem>
+
+      <StaggerItem className="md:col-span-2 lg:col-span-5">
+        <EventsWidget items={events.data} loading={events.loading} />
+      </StaggerItem>
+
+      <StaggerItem className="md:col-span-2 lg:col-span-12">
+        <AnnouncementsWidget items={news.data} loading={news.loading} />
+      </StaggerItem>
+    </Stagger>
   )
 }

@@ -32,14 +32,13 @@ describe('screens', () => {
     expect(JSON.parse(sessionStorage.getItem('jihc.session')!).user.role).toBe('student')
   })
 
-  it('the student home says what is on now and lays out the whole day', async () => {
+  it('the student home greets, and marks the lesson that is on now', async () => {
     vi.setSystemTime(new Date(2026, 11, 18, 12, 16))
     signInDemo('student')
     renderScreen(<StudentDashboard />)
-    expect(await screen.findByRole('heading', { name: 'Казахский язык до 13:35, потом обед' }, WAIT)).toBeInTheDocument()
-    const now = screen.getByText('Идёт сейчас').closest('li')!
-    expect(now).toHaveAttribute('aria-current', 'time')
-    expect(within(now.closest('ol')!).getByText('Этюд')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Добрый день, Азхар/ }, WAIT)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Казахский язык' }, WAIT)).toBeInTheDocument()
+    expect(screen.getAllByText('Идёт сейчас').length).toBeGreaterThan(0)
   })
 
   it('selects the separate female tutor demo and opens her assigned roster', async () => {

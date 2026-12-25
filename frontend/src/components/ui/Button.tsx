@@ -3,7 +3,7 @@ import { Link, type LinkProps } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/utils'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger' | 'glass'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger' | 'glass' | 'solid'
 type Size = 'sm' | 'md' | 'lg'
 
 const base =
@@ -12,6 +12,8 @@ const base =
 const variants: Record<Variant, string> = {
   primary:
     'bg-accent text-white shadow-glow hover:brightness-[1.06] hover:shadow-[0_14px_34px_-10px_rgb(37_99_235/0.65)]',
+  /** flat: for working screens, where a glow would compete with the figures */
+  solid: 'bg-primary text-white hover:bg-deep',
   secondary: 'bg-ice text-deep hover:bg-light',
   outline: 'border border-line bg-surface text-ink hover:border-[#c9d6ea] hover:bg-ice/60',
   ghost: 'text-muted hover:text-ink hover:bg-ice',

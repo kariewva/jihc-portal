@@ -119,5 +119,4 @@
 }
 body:has(dialog[open]) { overflow: hidden; }
 
-/* a working screen is one white sheet: lines divide it, not cards */
-.workspace:has(.plain-page) { background: var(--color-surface); }
+/* the whole portal is one white sheet: lines divide it, not cards */

@@ -28,14 +28,17 @@ export default function GovPage() {
         {(rows) => (
           <Section title={L(`Перенесено: ${rows.filter((r) => r.state === 'done').length} из ${rows.length}`, `Көшірілді: ${rows.length} ішінен ${rows.filter((r) => r.state === 'done').length}`, `Transferred: ${rows.filter((r) => r.state === 'done').length} of ${rows.length}`)}
             action={<Button size="sm" variant="outline" loading={busy} icon={<Download className="size-4" />} onClick={async () => { const r = await act('govExport', { system }); if (r) downloadCsv(`${system}.csv`, [r.fields.map((f) => names[f]), ...r.rows]) }}>{L('Скачать группу', 'Топты жүктеу', 'Download the group')}</Button>}>
-            <Rows>
+            <div className="grid gap-x-12 lg:grid-cols-2">
               {rows.map((r) => (
-                <Row key={r.studentId} title={r.fullName} meta={r.at && L(`перенесён ${day(r.at)}`, `${day(r.at)} көшірілді`, `transferred ${day(r.at)}`)}>
-                  <Badge tone={r.state === 'done' ? 'success' : r.state === 'changed' ? 'warning' : 'neutral'}>{r.state === 'done' ? L('Перенесён', 'Көшірілді', 'Done') : r.state === 'changed' ? L('Данные изменились', 'Деректер өзгерді', 'Data changed') : L('Не перенесён', 'Көшірілмеді', 'Not yet')}</Badge>
+                <div key={r.studentId} className="flex items-center justify-between gap-4 border-b border-line-soft py-1.5 text-[15px]">
+                  <button className="min-w-0 truncate font-medium hover:text-primary" onClick={() => setOpen(r.studentId)}>{r.fullName}</button>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <Badge tone={r.state === 'done' ? 'success' : r.state === 'changed' ? 'warning' : 'neutral'}>{r.state === 'done' ? L(`перенесён ${day(r.at)}`, `${day(r.at)} көшірілді`, `done ${day(r.at)}`) : r.state === 'changed' ? L('данные изменились', 'деректер өзгерді', 'data changed') : L('не перенесён', 'көшірілмеді', 'not yet')}</Badge>
                   <Button size="sm" variant="ghost" onClick={() => setOpen(r.studentId)}>{L('Открыть', 'Ашу', 'Open')}</Button>
-                </Row>
+                  </span>
+                </div>
               ))}
-            </Rows>
+            </div>
           </Section>
         )}
       </Loaded>

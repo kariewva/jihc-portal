@@ -13,7 +13,7 @@ export default function NotFoundPage() {
         <p className="text-gradient text-[clamp(88px,16vw,160px)] leading-none font-semibold tracking-[-0.06em]">404</p>
         <h1 className="mt-4 text-[24px] font-semibold tracking-[-0.02em]">{t.notFound.title}</h1>
         <p className="mx-auto mt-2 max-w-sm text-[15px] text-muted">{t.notFound.text}</p>
-        <ButtonLink to="/" className="mt-8" icon={<ArrowLeft className="size-4" />}>
+        <ButtonLink variant="glow" to="/" className="mt-8" icon={<ArrowLeft className="size-4" />}>
           {t.notFound.home}
         </ButtonLink>
       </div>

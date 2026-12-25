@@ -18,7 +18,7 @@ export function WorkEditor({ date, works, close, save }: {
   const [saving, setSaving] = useState(false)
   return (
     <Modal open size="sm" title={l.title} description={formatDate(date, locale)} onClose={close}>
-      <form className="space-y-4 text-sm" onSubmit={async event => {
+      <form className="space-y-4 text-[15px]" onSubmit={async event => {
         event.preventDefault()
         const next = { ...works, [date]: draft }
         setSaving(true)
@@ -43,13 +43,13 @@ export function WorkEditor({ date, works, close, save }: {
             </Select>
           </label>
         </div>
-        <div className="rounded-xl bg-ice p-4 leading-relaxed text-deep">
+        <div className="border-t border-line pt-3 leading-relaxed">
           <p>{l.formula}</p>
           <p className="mt-2 font-semibold tabular">(60 × 1 + 90 × {draft.weight}) / {1 + draft.weight} = {Number(((60 + 90 * draft.weight) / (1 + draft.weight)).toFixed(1))}</p>
         </div>
         {failed && <p role="alert" className="text-error">{failed}</p>}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={close}>{t.common.cancel}</Button>
+          <Button type="button" variant="outline" onClick={close}>{t.common.cancel}</Button>
           <Button type="submit" loading={saving}>{t.common.save}</Button>
         </div>
       </form>

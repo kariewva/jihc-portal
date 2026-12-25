@@ -8,7 +8,7 @@ export interface TabItem<T extends string> {
   count?: number
 }
 
-/** Segmented control with a sliding indicator */
+/** Words on a line, the open one underlined */
 export function Tabs<T extends string>({
   items,
   value,
@@ -26,7 +26,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={cn('no-scrollbar inline-flex max-w-full overflow-x-auto rounded-[12px] bg-line-soft p-1', className)}
+      className={cn('no-scrollbar inline-flex max-w-full gap-x-5 overflow-x-auto', className)}
     >
       {items.map((it) => {
         const active = it.value === value
@@ -37,22 +37,22 @@ export function Tabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(it.value)}
             className={cn(
-              'relative shrink-0 rounded-[9px] font-medium whitespace-nowrap transition-colors duration-150',
-              size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-4 text-[13.5px]',
-              active ? 'text-ink' : 'text-muted hover:text-ink',
+              'relative shrink-0 whitespace-nowrap transition-colors duration-150',
+              size === 'sm' ? 'h-9 text-[14px]' : 'h-10 text-[15px]',
+              active ? 'font-semibold text-ink' : 'text-muted hover:text-ink',
             )}
           >
             {active && (
               <motion.span
                 layoutId={`tab-${id}`}
-                className="absolute inset-0 rounded-[9px] bg-surface shadow-[0_1px_2px_rgb(16_17_20/0.06),0_2px_8px_-2px_rgb(23_71_209/0.12)]"
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-ink"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}
             <span className="relative z-10 flex items-center gap-1.5">
               {it.label}
               {it.count !== undefined && (
-                <span className={cn('tabular rounded-md px-1.5 text-[11px]', active ? 'bg-ice text-primary' : 'bg-white/70 text-muted')}>
+                <span className={"tabular font-normal text-muted"}>
                   {it.count}
                 </span>
               )}

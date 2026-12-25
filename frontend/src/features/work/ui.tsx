@@ -4,7 +4,6 @@ import { Paperclip, Upload } from 'lucide-react'
 import type { OpInput, OpName, OpResult } from '@/core/routes'
 import { call } from '@/services/core.service'
 import { useAsync, type AsyncState } from '@/hooks/useAsync'
-import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/Feedback'
 import { useToast } from '@/components/ui/Toast'
@@ -52,18 +51,16 @@ export function useAct(...after: (() => void)[]) {
 
 export function Section({ title, hint, action, children, className }: { title?: ReactNode; hint?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <Card className={cn('min-w-0', className)}>
+    <section className={cn('min-w-0', className)}>
       {(title || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-3">
-          <div className="min-w-0">
-            <h2 className="text-[16px] font-semibold">{title}</h2>
-            {hint && <p className="mt-0.5 text-[13px] text-muted">{hint}</p>}
-          </div>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-ink pb-2">
+          <h2 className="text-[15px] font-semibold">{title}</h2>
           {action}
         </div>
       )}
-      <div className="px-5 pb-5">{children}</div>
-    </Card>
+      {hint && <p className="mt-2 max-w-2xl text-[14px] text-muted">{hint}</p>}
+      <div className="pt-1">{children}</div>
+    </section>
   )
 }
 
@@ -79,25 +76,26 @@ export function Loaded<T>({ state, children, empty }: { state: AsyncState<T>; ch
 export function Stats({ items }: { items: [label: string, value: ReactNode, note?: string, tone?: 'error' | 'success' | 'warning'][] }) {
   const color = { error: 'text-error', success: 'text-success', warning: 'text-warning' }
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <dl className="flex flex-wrap gap-x-14 gap-y-6">
       {items.map(([label, value, note, tone]) => (
-        <Card key={label} className="p-4">
-          <p className="text-[13px] text-muted">{label}</p>
-          <p className={cn('tabular mt-1 text-[21px] leading-tight font-semibold sm:text-[24px]', tone && color[tone])}>{value}</p>
-          {note && <p className="mt-1 text-[12.5px] text-muted">{note}</p>}
-        </Card>
+        <div key={label} className="max-sm:basis-[calc(50%-1.75rem)]">
+          <dt className="text-[14px] text-muted">{label}</dt>
+          <dd className={cn('tabular mt-1 text-[24px] leading-tight font-semibold tracking-[-0.02em] sm:text-[30px]', tone && color[tone])}>{value}</dd>
+          {note && <dd className="mt-1 text-[14px] text-muted">{note}</dd>}
+        </div>
       ))}
-    </div>
+    </dl>
   )
 }
 
-export function Table({ head, children, min = 560 }: { head: ReactNode[]; children: ReactNode; min?: number }) {
+/** `stack`: on a phone each row becomes a few lines instead of a sideways scroll */
+export function Table({ head, children, min = 560, stack }: { head: ReactNode[]; children: ReactNode; min?: number; stack?: boolean }) {
   return (
-    <div className="-mx-5 overflow-x-auto px-5">
-      <table className="w-full text-left text-[14px] [&_td]:py-2.5 [&_td]:pr-4 [&_td]:align-middle [&_td:last-child]:pr-0" style={{ minWidth: min }}>
+    <div className="overflow-x-auto">
+      <table className={cn('w-full text-left text-[15px] [&_td]:py-3 [&_td]:pr-4 [&_td]:align-middle [&_td:last-child]:pr-0', stack && 'max-sm:block max-sm:[&_tbody]:block max-sm:[&_td]:block max-sm:[&_td]:p-0 max-sm:[&_td:not(:first-child)]:text-[14px] max-sm:[&_thead]:hidden max-sm:[&_tr]:flex max-sm:[&_tr]:flex-wrap max-sm:[&_tr]:gap-x-4 max-sm:[&_tr]:gap-y-0.5 max-sm:[&_tr]:py-3.5 max-sm:[&_td:first-child]:basis-full max-sm:[&_td:empty]:hidden')} style={stack ? undefined : { minWidth: min }}>
         <thead>
-          <tr className="border-b border-line text-[12.5px] text-muted">
-            {head.map((h, i) => <th key={i} className="py-2 pr-4 font-medium last:pr-0">{h}</th>)}
+          <tr className="border-b border-line text-[13px] text-muted">
+            {head.map((h, i) => <th key={i} className="py-2 pr-4 font-normal last:pr-0">{h}</th>)}
           </tr>
         </thead>
         <tbody className="divide-y divide-line-soft">{children}</tbody>
@@ -105,22 +103,26 @@ export function Table({ head, children, min = 560 }: { head: ReactNode[]; childr
     </div>
   )
 }
+/** Buttons of a table row, at its right end */
+export function Actions({ children }: { children: ReactNode }) {
+  return <td className="max-sm:basis-full max-sm:has-[>div:empty]:hidden!"><div className="flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden max-sm:mt-2.5 sm:-my-1.5 sm:justify-end">{children}</div></td>
+}
 export function Rows({ children }: { children: ReactNode }) {
   return <ul className="divide-y divide-line-soft">{children}</ul>
 }
 export function Row({ title, meta, children }: { title: ReactNode; meta?: ReactNode; children?: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-52">
-        <p className="wrap-anywhere text-[14px] font-medium">{title}</p>
-        {meta && <div className="mt-0.5 wrap-anywhere text-[13px] text-muted">{meta}</div>}
+        <p className="wrap-anywhere text-[15px] font-medium">{title}</p>
+        {meta && <div className="mt-0.5 wrap-anywhere text-[14px] text-muted">{meta}</div>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{children}</div>}
     </li>
   )
 }
 export function Note({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' | 'error' }) {
-  return <p className={cn('rounded-[12px] px-3.5 py-2.5 text-[13px] leading-relaxed', { info: 'bg-ice text-deep', warning: 'bg-warning-soft text-warning', error: 'bg-error-soft text-error' }[tone])}>{children}</p>
+  return <p className={cn('max-w-3xl text-[14px] leading-relaxed', { info: 'text-muted', warning: 'font-medium text-warning', error: 'font-medium text-error' }[tone])}>{children}</p>
 }
 
 /** Uploads a photo or a PDF and gives back its id */
@@ -157,9 +159,9 @@ export function SheetPick({ label, onPick }: { label: string; onPick: (f: File) 
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files[0]) onPick(e.dataTransfer.files[0]) }}
-      className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-line p-6 text-center"
+      className="flex flex-col items-center gap-3 rounded-[10px] border border-dashed border-[#c3cddb] p-6 text-center"
     >
-      <p className="text-[13.5px] text-muted">{label}</p>
+      <p className="text-[14px] text-muted">{label}</p>
       <input ref={input} type="file" accept=".xlsx,.csv" className="sr-only" tabIndex={-1} aria-label={label} onChange={(e) => { if (e.target.files?.[0]) onPick(e.target.files[0]); e.target.value = '' }} />
       <Button type="button" variant="outline" size="sm" icon={<Upload className="size-4" />} onClick={() => input.current?.click()}>.xlsx, .csv</Button>
     </div>

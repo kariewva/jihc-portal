@@ -74,13 +74,13 @@ export function DayBar({
             key={b.id}
             title={`${b.start}–${b.end} · ${t.spaces.activities[b.activity]} · ${b.groupNames.join(', ')}`}
             className={cn(
-              'absolute inset-y-1 flex items-center overflow-hidden rounded-[6px] px-1.5 text-[10.5px] font-semibold whitespace-nowrap text-white',
+              'absolute inset-y-1 flex items-center overflow-hidden rounded-[6px] px-1.5 text-[13px] whitespace-nowrap text-white',
               // a joint event still waiting for the second group is drawn lighter
               b.guest?.status === 'pending' ? 'bg-primary/55' : 'bg-primary',
             )}
             style={{ left: pct(minutesOf(b.start)), width: `calc(${pct(minutesOf(b.end))} - ${pct(minutesOf(b.start))})` }}
           >
-            {b.start}
+            <span className="max-sm:hidden">{b.start}</span>
           </span>
         ))}
         {preview && minutesOf(preview.end) > minutesOf(preview.start) && (
@@ -98,7 +98,7 @@ export function DayBar({
         )}
       </div>
       {labels && (
-        <div className="tabular @container relative mt-1 h-4 text-[10.5px] text-faint">
+        <div className="tabular @container relative mt-1 h-4 text-[13px] text-muted">
           {[8, 12, 16, 20].map((h) => (
             <span
               key={h}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { OpResult } from '@/core/routes'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -25,9 +25,9 @@ export default function FamilyPage() {
           const child = list.find((c) => c.studentId === picked) ?? list[0]
           if (!child) return <EmptyState title={L('Ребёнок ещё не добавлен', 'Бала әлі қосылмаған', 'No child yet')} text={L('Попросите код у ребёнка: он есть в его портале, в разделе «Обращения и заявления».', 'Кодты балаңыздан сұраңыз: ол оның порталында, «Өтініштер» бөлімінде.', 'Ask your child for the code: it is in their portal, under Requests.')} action={add} />
           return (
-            <div className="space-y-5">
+            <div className="space-y-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>{list.length > 1 ? <ChildPicker list={list} value={child.studentId} onChange={setPicked} /> : <h2 className="text-[20px] font-semibold">{child.fullName}</h2>}</div>
+                <div>{list.length > 1 ? <ChildPicker list={list} value={child.studentId} onChange={setPicked} /> : <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] sm:text-[36px]">{child.fullName}</h2>}</div>
                 {add}
               </div>
               <Child key={child.studentId} child={child} />
@@ -57,7 +57,7 @@ function Child({ child }: { child: OpResult<'family'>[number] }) {
         [L('К оплате', 'Төлеуге', 'To pay'), child.debt ? money(child.debt) : L('Нет долга', 'Қарыз жоқ', 'Nothing'), child.dueDate && L(`до ${day(child.dueDate)}`, `${day(child.dueDate)} дейін`, `by ${day(child.dueDate)}`), child.payStatus === 'overdue' ? 'error' : undefined],
         [L('Общежитие', 'Жатақхана', 'Dormitory'), child.dormRoom ? L(`Комната ${child.dormRoom}`, `${child.dormRoom} бөлме`, `Room ${child.dormRoom}`) : L('Не живёт', 'Тұрмайды', 'Not a resident')],
       ]} />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
         {child.dormRoom && (
           <Section title={L('Отпуск домой', 'Үйге демалыс', 'Going home')} hint={L('Воспитатель отпустит только с вашего согласия', 'Тәрбиеші тек сіздің келісіміңізбен жібереді', 'The tutor lets your child go only if you agree')}>
             <Loaded state={leaves} empty={L('Запросов нет', 'Сұраулар жоқ', 'No requests')}>
@@ -86,7 +86,7 @@ function Child({ child }: { child: OpResult<'family'>[number] }) {
         <Section title={L('Документы и оплата', 'Құжаттар және төлем', 'Documents and payment')}>
           <Rows>
             <Row title={L('Оплата', 'Төлем', 'Payments')} meta={labels.pay[child.payStatus][0]}><Link className="text-[14px] font-medium text-primary hover:text-deep" to={`/app/payments?child=${child.studentId}`}>{L('Открыть', 'Ашу', 'Open')}</Link></Row>
-            <Row title={L('Справки', 'Анықтамалар', 'Certificates')} meta={L('Об обучении, выписка оценок, для военкомата', 'Оқу туралы, бағалар көшірмесі, әскери комиссариатқа', 'Study, transcript, military office')}><Link className="inline-flex items-center gap-1.5 text-[14px] font-medium text-primary hover:text-deep" to={`/app/certificates?child=${child.studentId}`}><FileText className="size-4" />{L('Заказать', 'Тапсырыс беру', 'Order')}</Link></Row>
+            <Row title={L('Справки', 'Анықтамалар', 'Certificates')} meta={L('Об обучении, выписка оценок, для военкомата', 'Оқу туралы, бағалар көшірмесі, әскери комиссариатқа', 'Study, transcript, military office')}><Link className="text-[14px] font-medium text-primary hover:text-deep" to={`/app/certificates?child=${child.studentId}`}>{L('Заказать', 'Тапсырыс беру', 'Order')}</Link></Row>
           </Rows>
         </Section>
       </div>

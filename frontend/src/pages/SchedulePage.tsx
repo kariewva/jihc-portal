@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowRightLeft, ChevronLeft, ChevronRight, Coffee, MapPin, UserRound, Users } from 'lucide-react'
+import { ArrowRightLeft, ChevronLeft, ChevronRight, MapPin, UserRound, Users } from 'lucide-react'
 import type { Lesson } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
@@ -12,7 +12,6 @@ import { lessonStatus } from '@/features/schedule/lessonStatus'
 import { ScheduleGrid, type ScheduleRow } from '@/features/schedule/ScheduleGrid'
 import { SCHEDULE_GROUPS } from '@/features/schedule/catalog'
 import { gridBlocks, lunchWindow, type GridBlock } from '@/features/schedule/grid'
-import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button, IconButton } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
@@ -43,20 +42,19 @@ function DayList({ lessons, course, showGroup, onLesson }: { lessons: Lesson[]; 
     <div className="divide-y divide-line-soft">
       {entries.map(({ start, block }) => {
         if (!block && lunch) return (
-          <div key="lunch" className="flex items-center gap-3 bg-bg px-4 py-3 text-sm text-muted">
-            <div className="tabular w-24 shrink-0 text-xs">{lunch.start}–{lunch.end}</div><Coffee className="size-4" />
-            <span className="font-medium">{t.schedule.lunchNow}</span><span className="text-xs">{minutesOf(lunch.end) - minutesOf(lunch.start)} {words[locale].min}</span>
+          <div key="lunch" className="flex items-center gap-3 py-3 text-[14px] text-muted">
+            <div className="tabular w-28 shrink-0">{lunch.start}–{lunch.end}</div>            <span>{t.schedule.lunchNow},</span><span>{minutesOf(lunch.end) - minutesOf(lunch.start)} {words[locale].min}</span>
           </div>
         )
         if (!block) return null
         const l = block.lessons[0]
         const active = lessonStatus(l, lessons, now) === 'now' && block.start <= now.toTimeString().slice(0, 5) && block.end > now.toTimeString().slice(0, 5)
         return (
-          <button key={l.id + start} onClick={() => onLesson(block)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-ice/60', active && 'bg-ice')}>
-            <span className="tabular w-24 shrink-0 text-[13px] font-medium">{block.start}–{block.end}</span>
+          <button key={l.id + start} onClick={() => onLesson(block)} className={cn('flex w-full items-center gap-3 py-3.5 text-left hover:bg-line-soft', active && 'bg-light px-3 hover:bg-light')}>
+            <span className="tabular w-28 shrink-0 text-[15px]">{block.start}–{block.end}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-ink">{l.subject}</span>
-              <span className="mt-1 block text-xs text-muted">{showGroup ? l.groupName : l.teacher} · {t.common.room} {l.room}</span>
+              <span className="block text-[17px] font-semibold text-ink">{l.subject}</span>
+              <span className="mt-0.5 block text-[14px] text-muted">{showGroup ? l.groupName : l.teacher} · {t.common.room} {l.room}</span>
             </span>
             {active && <Badge tone="primary" dot>{t.dashboard.nowLesson}</Badge>}
             {l.substitution && <ArrowRightLeft className="size-4 shrink-0 text-warning" />}
@@ -73,7 +71,7 @@ export default function SchedulePage() {
   const { user } = useAuth()
   const [params] = useSearchParams()
   const date = params.get('date') ?? ''
-  const [view, setView] = useState<View>(() => isSchoolDay(date) ? 'day' : 'week')
+  const [view, setView] = useState<View>(() => isSchoolDay(date) || window.matchMedia('(max-width: 639px)').matches ? 'day' : 'week')
   const [anchor, setAnchor] = useState(() => isSchoolDay(date) ? fromISODate(date) : schoolDay(clockNow()))
   const [scope, setScope] = useState('mine')
   const [regular, setRegular] = useState(false)
@@ -121,23 +119,23 @@ export default function SchedulePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label={w.select} value={scope} onChange={e => { setScope(e.target.value); if (e.target.value !== 'all') setView('week') }}
-            className="h-10 max-w-full rounded-[10px] border border-line bg-surface px-3 text-[14px] font-semibold text-ink outline-none focus:border-primary">
-            <option value="mine">{w.mine}{ownGroup ? ` · ${ownGroup}` : ''}</option>
+            className="h-10 max-w-full rounded-[10px] border border-[#c3cddb] bg-surface px-3 text-[15px] font-semibold text-ink outline-none focus:border-primary">
+            <option value="mine">{w.mine}{ownGroup ? `, ${ownGroup}` : ''}</option>
             {names.length > 0 && <><option value="all">{w.all}</option>{[1, 2, 3].map(c => <optgroup key={c} label={`${c} ${locale === 'en' ? 'year' : 'курс'}`}>{names.filter(g => Number(g[0]) === c && g !== ownGroup).map(g => <option key={g} value={g}>{g}</option>)}</optgroup>)}</>}
           </select>
-          {USE_MOCKS && <span className="rounded-md bg-line-soft px-2 py-1 text-[11px] text-muted">{w.demo}</span>}
+          {USE_MOCKS && <span className="ml-2 text-[14px] text-muted">{w.demo}</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-1">
           {<Tabs value={regular ? 'regular' : 'current'} onChange={v => setRegular(v === 'regular')} size="sm" items={[{ value: 'current', label: w.current }, { value: 'regular', label: w.regular }]} />}
           {!allGroups && <Tabs<View> value={view} onChange={setView} size="sm" items={[{ value: 'week', label: t.schedule.week }, { value: 'day', label: t.schedule.day }]} />}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <IconButton label={t.ui.prev} onClick={() => shift(-1)} className="border border-line bg-surface"><ChevronLeft className="size-[18px]" /></IconButton>
-          <IconButton label={t.ui.forward} onClick={() => shift(1)} className="border border-line bg-surface"><ChevronRight className="size-[18px]" /></IconButton>
+          <IconButton label={t.ui.prev} onClick={() => shift(-1)}><ChevronLeft className="size-[18px]" /></IconButton>
+          <IconButton label={t.ui.forward} onClick={() => shift(1)}><ChevronRight className="size-[18px]" /></IconButton>
           <Button variant="outline" size="sm" className="h-10" onClick={() => setAnchor(schoolDay(clockNow()))}>{t.common.today}</Button>
-          <h2 className="ml-1 text-[16px] font-semibold first-letter:uppercase sm:text-[18px]">{title}</h2>
+          <h2 className="ml-2 text-[20px] leading-tight font-semibold tracking-[-0.02em] first-letter:uppercase sm:text-[26px]">{title}</h2>
         </div>
         {!loading && substitutions > 0 && <Badge tone="warning"><ArrowRightLeft className="size-3" /> {fmt(t.schedule.substitutions, { n: substitutions })}</Badge>}
       </div>
@@ -145,24 +143,23 @@ export default function SchedulePage() {
         {dates.map(d => {
           const active = toISODate(d) === toISODate(anchor)
           return <button key={toISODate(d)} aria-pressed={active} onClick={() => setAnchor(d)}
-            className={cn('flex min-w-[58px] flex-1 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium', active ? 'border-primary bg-ice text-primary' : 'border-line bg-surface text-muted hover:bg-ice')}>
+            className={cn('flex min-w-[58px] flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2 py-2.5 text-[14px]', active ? 'bg-light font-semibold text-deep' : 'text-muted hover:bg-line-soft')}>
             {weekdayShort[locale][(d.getDay() + 6) % 7]} <span className="tabular">{d.getDate()}</span>
           </button>
         })}
       </div>}
-      {error ? <ErrorState message={t.common.error} onRetry={reload} retryLabel={t.common.retry} /> : loading ? <Skeleton className="h-[470px] rounded-[14px]" /> : (
+      {error ? <ErrorState message={t.common.error} onRetry={reload} retryLabel={t.common.retry} /> : loading ? <Skeleton className="h-[470px]" /> : (
         <>
           {!allGroups && dayMode ? (
-            <Card className="overflow-hidden">
-              <div className="border-b border-line px-4 py-3 text-sm font-semibold">{w.dayList}</div>
+            <div className="border-t border-ink">
               <DayList lessons={rows[0].lessons} course={course} showGroup={showGroup} onLesson={setDetail} />
-            </Card>
+            </div>
           ) : <ScheduleGrid rows={rows} showGroup={showGroup} onLesson={setDetail} />}
         </>
       )}
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail?.lessons[0].subject ?? w.detail} description={detail ? `${detail.start}–${detail.end} · ${detail.lessons[0].groupName}` : undefined}>
         {detail && <div className="space-y-3">
-          {detail.lessons.map(l => <div className="rounded-xl border border-line p-3 text-sm" key={l.id}>
+          {detail.lessons.map(l => <div className="border-b border-line-soft pb-3 text-[15px] last:border-0" key={l.id}>
             <p className="font-medium">{l.pair} {t.common.pair} · {pairTime(l)}</p>
             <p className="mt-2 flex items-center gap-2 text-muted"><UserRound className="size-4" />{l.teacher}</p>
             <p className="mt-1 flex items-center gap-2 text-muted"><MapPin className="size-4" />{t.common.room} {l.room}</p>

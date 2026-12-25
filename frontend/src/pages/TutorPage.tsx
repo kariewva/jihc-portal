@@ -1,16 +1,14 @@
 import { DormTonight } from '@/features/tutor/DormTonight'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CalendarRange, CalendarX2, DoorOpen, MapPin, Moon, Plus, Sparkles } from 'lucide-react'
 import type { Booking, Group, GroupBusy, PlannedActivity, Space } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
 import { useNow } from '@/hooks/useNow'
 import { activitiesService } from '@/services/activities.service'
 import { spacesService } from '@/services/spaces.service'
 import { tutorService } from '@/services/tutor.service'
-import { activityLook } from '@/features/activities/activityLook'
 import { GuestBadge } from '@/features/spaces/SpaceParts'
 import { InvitationsCard } from '@/features/spaces/InvitationsCard'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { Section } from '@/features/work/ui'
 import { SkeletonRows } from '@/components/ui/Feedback'
 import { useI18n } from '@/locales'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -70,232 +68,145 @@ export default function TutorPage() {
   }
 
   // things to look at: plans that run into lessons or etudes, evenings nobody planned
-  const clashes = (d?.plan ?? [])
-    .filter((p) => p.date >= today)
-    .flatMap((p) => findConflicts({ ...p, groupIds: [p.groupId] }, d?.busy ?? []).warnings.map((w) => ({ p, w })))
+  const clashes = (d?.plan ?? []).filter((p) => p.date >= today).flatMap((p) => findConflicts({ ...p, groupIds: [p.groupId] }, d?.busy ?? []).warnings.map((w) => ({ p, w })))
   const soon = Array.from({ length: LOOKAHEAD }, (_, i) => toISODate(addDays(now, i)))
-  const gaps = soon
-    .map((date) => ({ date, groups: (d?.groups ?? []).filter((g) => on(g.id, date).length === 0) }))
-    .filter((x) => x.groups.length)
+  const gaps = soon.map((date) => ({ date, groups: (d?.groups ?? []).filter((g) => on(g.id, date).length === 0) })).filter((x) => x.groups.length)
   const mine = (d?.bookings ?? []).filter((b) => b.bookedById === user?.id)
 
-  if (desk.loading && !d) {
-    return (
-      <Card className="p-5">
-        <SkeletonRows rows={6} />
-      </Card>
-    )
-  }
+  if (desk.loading && !d) return <SkeletonRows rows={6} />
+  const link = (to: string, label: string) => (
+    <Link to={to} className="text-[14px] font-medium text-primary hover:text-deep">
+      {label}
+    </Link>
+  )
+  const plan = (g: Group) => `/app/activities?group=${g.id}`
 
   return (
-    <div className="space-y-5">
-      <p className="max-w-2xl text-[14px] text-muted">{t.tutor.intro}</p>
-
+    <div className="space-y-12">
       <DormTonight />
-
       <InvitationsCard spaces={d?.spaces} onAnswered={desk.reload} />
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* tonight */}
-        <Card className="lg:col-span-7">
-          <CardHeader
-            title={t.tutor.tonight}
-            subtitle={formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
-            icon={<Moon />}
-            to="/app/activities"
-            toLabel={t.tutor.openPlan}
-          />
-          <ul className="divide-y divide-line-soft px-5 pb-3">
+      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[3fr_2fr]">
+        <Section title={t.tutor.tonight} action={link('/app/activities', t.tutor.openPlan)}>
+          <ul className="divide-y divide-line-soft">
             {(d?.groups ?? []).map((g) => {
               const items = on(g.id, today)
               return (
-                <li key={g.id} className="flex items-start gap-3 py-3">
-                  <span className="mt-0.5 w-12 shrink-0 rounded-[8px] bg-ice py-1 text-center text-[12.5px] font-semibold text-deep">
-                    {g.name}
-                  </span>
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    {items.length === 0 ? (
-                      <p className="text-[13.5px] text-faint">{t.tutor.notPlanned}</p>
-                    ) : (
-                      items.map((p) => {
-                        const L = activityLook[p.activity]
-                        return (
-                          <div key={p.id} className="flex items-center gap-2.5">
-                            <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-[10px]', L.tone)}>
-                              <L.icon className="size-4" strokeWidth={1.8} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-[14px] font-medium">
-                                <span className="tabular">{p.start}</span> · {t.spaces.activities[p.activity]}
-                              </p>
-                              <p className="flex items-center gap-1 truncate text-[12px] text-muted">
-                                <MapPin className="size-3 shrink-0" /> {placeOf(p)}
-                              </p>
-                            </div>
-                          </div>
-                        )
-                      })
+                <li key={g.id} className="grid grid-cols-[56px_1fr] gap-x-4 py-3.5 text-[15px]">
+                  <b className="font-semibold">{g.name}</b>
+                  <div>
+                    {items.map((p) => (
+                      <p key={p.id}>
+                        <span className="font-medium">
+                          <span className="tabular">{p.start}</span> {t.spaces.activities[p.activity]}
+                        </span>
+                        <span className="text-muted">, {placeOf(p)}</span>
+                      </p>
+                    ))}
+                    {!items.length && (
+                      <p>
+                        <span className="text-muted">{t.tutor.notPlanned}. </span>
+                        {link(plan(g), t.plan.add)}
+                      </p>
                     )}
-                    <p className="text-[12px] text-faint">{status(g.id)}</p>
+                    <p className="mt-0.5 text-[14px] text-muted">{status(g.id)}</p>
                   </div>
-                  {items.length === 0 && (
-                    <Link
-                      to={`/app/activities?group=${g.id}`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-medium text-primary hover:bg-ice"
-                    >
-                      <Plus className="size-3.5" />
-                      <span className="hidden sm:inline">{t.plan.add}</span>
-                    </Link>
-                  )}
                 </li>
               )
             })}
           </ul>
-        </Card>
+        </Section>
 
-        {/* attention */}
-        <Card className="lg:col-span-5">
-          <CardHeader title={t.tutor.attention} icon={<AlertTriangle />} />
-          <ul className="space-y-2 px-5 pb-5">
-            {clashes.length === 0 && gaps.length === 0 && <li className="text-[13.5px] text-muted">{t.tutor.allClear}</li>}
+        <Section title={t.tutor.attention}>
+          <ul className="divide-y divide-line-soft text-[15px]">
+            {!clashes.length && !gaps.length && <li className="py-3.5 text-muted">{t.tutor.allClear}</li>}
             {clashes.map(({ p, w }, i) => (
               <li key={`c${i}`}>
-                <Link
-                  to={`/app/activities?group=${p.groupId}`}
-                  className="flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-3 py-2.5 text-warning hover:brightness-[0.98]"
-                >
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                  <span className="text-[13px]">
-                    <b className="font-semibold">
-                      {p.groupName} · {short(p.date)}
-                    </b>
-                    <br />
-                    {fmt(t.tutor.clash, {
-                      what: t.spaces.activities[p.activity],
-                      time: `${p.start}–${p.end}`,
-                      with: t.spaces.busyKinds[w.kind],
-                      at: `${w.start}–${w.end}`,
-                    })}
+                <Link to={`/app/activities?group=${p.groupId}`} className="block py-3.5 hover:text-primary">
+                  <b className="font-medium text-warning">
+                    {p.groupName}, {short(p.date)}
+                  </b>
+                  <span className="mt-0.5 block text-[14px]">
+                    {fmt(t.tutor.clash, { what: t.spaces.activities[p.activity], time: `${p.start}–${p.end}`, with: t.spaces.busyKinds[w.kind], at: `${w.start}–${w.end}` })}
                   </span>
                 </Link>
               </li>
             ))}
             {gaps.map((x) => (
-              <li key={x.date}>
-                <div className="flex items-start gap-2.5 rounded-[12px] bg-ice px-3 py-2.5">
-                  <CalendarX2 className="mt-0.5 size-4 shrink-0 text-primary" />
-                  <div className="min-w-0 text-[13px]">
-                    <p className="font-semibold first-letter:uppercase">{x.date === today ? t.plan.today : short(x.date)}</p>
-                    <p className="text-muted">{t.tutor.noPlan}</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {x.groups.map((g) => (
-                        <Link
-                          key={g.id}
-                          to={`/app/activities?group=${g.id}`}
-                          className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[12.5px] font-medium hover:border-primary hover:text-primary"
-                        >
-                          {g.name}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+              <li key={x.date} className="py-3.5">
+                <p className="font-medium first-letter:uppercase">{x.date === today ? t.plan.today : short(x.date)}</p>
+                <p className="mt-0.5 flex flex-wrap gap-x-3 text-[14px] text-muted">
+                  {t.tutor.noPlan}
+                  {x.groups.map((g) => (
+                    <Link key={g.id} to={plan(g)} className="font-medium text-primary hover:text-deep">
+                      {g.name}
+                    </Link>
+                  ))}
+                </p>
               </li>
             ))}
           </ul>
-        </Card>
+        </Section>
       </div>
 
-      {/* week grid */}
-      <Card>
-        <CardHeader
-          title={t.tutor.week}
-          subtitle={`${formatDate(week[0], locale, { day: 'numeric', month: 'short' })} – ${formatDate(week[6], locale, { day: 'numeric', month: 'short' })}`}
-          icon={<CalendarRange />}
-        />
-        <div className="px-3 pb-4 sm:px-5">
-          <div className="grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] gap-1 sm:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] sm:gap-1.5">
-            <span />
-            {week.map((day) => (
-              <span
-                key={day}
-                className={cn('pb-1 text-center text-[11.5px] capitalize', day === today ? 'font-semibold text-primary' : 'text-muted')}
-              >
-                {formatDate(day, locale, { weekday: 'short' })}
-                <span className="block tabular text-[13px] text-ink">{Number(day.slice(8))}</span>
-              </span>
-            ))}
-            {(d?.groups ?? []).map((g) => (
-              <Row key={g.id} group={g} week={week} today={today} on={on} />
-            ))}
-          </div>
-          <p className="mt-3 text-[12px] text-faint">{t.tutor.weekHint}</p>
+      <Section title={t.tutor.week}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] table-fixed text-left align-top">
+            <thead>
+              <tr className="border-b border-line text-[14px]">
+                <th className="w-16 py-2.5 font-normal text-muted">{t.common.group}</th>
+                {week.map((day) => (
+                  <th key={day} className={cn('py-2.5 pr-3 font-semibold capitalize', day === today ? 'text-primary' : day < today && 'font-normal text-muted')}>
+                    {formatDate(day, locale, { weekday: 'short', day: 'numeric' })}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line-soft">
+              {(d?.groups ?? []).map((g) => (
+                <tr key={g.id} className="align-top text-[14px]">
+                  <th className="py-3 text-[15px] font-semibold">{g.name}</th>
+                  {week.map((day) => {
+                    const items = on(g.id, day)
+                    return (
+                      <td key={day} className={cn('py-3 pr-3', day < today && 'text-muted')}>
+                        <Link to={plan(g)} className="block hover:text-primary">
+                          {items.map((p) => (
+                            <span key={p.id} className="block">
+                              <span className="tabular text-muted">{p.start}</span> <span className="wrap-anywhere">{t.spaces.activities[p.activity]}</span>
+                            </span>
+                          ))}
+                          {!items.length && <span className="text-muted">{t.plan.free}</span>}
+                        </Link>
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </Card>
+      </Section>
 
-      {/* bookings */}
-      <Card>
-        <CardHeader title={t.tutor.bookings} icon={<DoorOpen />} to="/app/spaces" toLabel={t.nav.spaces} />
-        <ul className="divide-y divide-line-soft px-5 pb-3">
-          {mine.length === 0 && <li className="py-3 text-[13.5px] text-muted">{t.spaces.noMine}</li>}
+      <Section title={t.tutor.bookings} action={link('/app/spaces', t.nav.spaces)}>
+        {!mine.length && <p className="py-3.5 text-[15px] text-muted">{t.spaces.noMine}</p>}
+        <ul className="divide-y divide-line-soft">
           {mine.slice(0, 6).map((b) => (
-            <li key={b.id} className="flex items-center gap-3 py-2.5">
-              <Sparkles className="size-4 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-medium">
-                  {spaceName(b.spaceId)} · {t.spaces.activities[b.activity]}
-                </p>
-                <p className="text-[12.5px] text-muted">
-                  {short(b.date)}, {b.start}–{b.end} · {b.groupNames.join(', ')}
-                </p>
-                {b.guest && (
-                  <div className="mt-1">
-                    <GuestBadge guest={b.guest} />
-                  </div>
-                )}
-              </div>
+            <li key={b.id} className="grid gap-x-6 py-3 text-[15px] sm:grid-cols-[200px_1fr_1fr]">
+              <span className="tabular text-muted first-letter:uppercase">
+                {short(b.date)}, {b.start}–{b.end}
+              </span>
+              <span className="font-medium">
+                {t.spaces.activities[b.activity]}, {spaceName(b.spaceId)}
+              </span>
+              <span className="flex flex-wrap items-baseline gap-x-3">
+                {b.groupNames.join(', ')}
+                {b.guest && <GuestBadge guest={b.guest} />}
+              </span>
             </li>
           ))}
         </ul>
-      </Card>
+      </Section>
     </div>
-  )
-}
-
-function Row({
-  group,
-  week,
-  today,
-  on,
-}: {
-  group: Group
-  week: string[]
-  today: string
-  on: (groupId: string, date: string) => PlannedActivity[]
-}) {
-  const { t } = useI18n()
-  return (
-    <>
-      <span className="self-center text-[12.5px] font-semibold">{group.name}</span>
-      {week.map((day) => {
-        const items = on(group.id, day)
-        const first = items[0]
-        const L = first && activityLook[first.activity]
-        return (
-          <Link
-            key={day}
-            to={`/app/activities?group=${group.id}`}
-            title={items.map((p) => `${p.start} ${t.spaces.activities[p.activity]}`).join(', ') || t.plan.free}
-            className={cn(
-              'flex h-10 items-center justify-center rounded-[10px] transition-colors',
-              L ? L.tone : day < today ? 'bg-[#f4f6fa]' : 'border border-dashed border-line hover:border-primary',
-              day < today && 'opacity-55',
-            )}
-          >
-            {L && <L.icon className="size-4" strokeWidth={1.8} />}
-          </Link>
-        )
-      })}
-    </>
   )
 }

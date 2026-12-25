@@ -1,16 +1,14 @@
-import { CalendarClock, Layers, Users } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
 import { academicService } from '@/services/academic.service'
 import { contentService } from '@/services/content.service'
 import { teacherService } from '@/services/teacher.service'
-import { Chip, WelcomeBanner } from '@/features/dashboard/WelcomeBanner'
+import { ButtonLink } from '@/components/ui/Button'
 import { NextLessonCard, TodaySchedule } from '@/features/dashboard/LessonWidgets'
 import { AnnouncementsWidget } from '@/features/dashboard/StudentWidgets'
-import { CuratorCard, MyGroups, MySubjects, QuickActions } from '@/features/dashboard/TeacherWidgets'
-import { Stagger, StaggerItem } from '@/components/shared/Reveal'
+import { CuratorCard, MyGroups, MySubjects } from '@/features/dashboard/TeacherWidgets'
 import { useI18n } from '@/locales'
-import { addDays, fmt, toISODate } from '@/utils'
+import { addDays, toISODate } from '@/utils'
 import { clockNow } from '@/utils/clock'
 
 export default function TeacherDashboard() {
@@ -25,63 +23,27 @@ export default function TeacherDashboard() {
   const news = useAsync(() => contentService.getAnnouncements({ category: 'all' }), [])
 
   const todayLessons = schedule.data?.filter((l) => l.date === today)
-  const students = groups.data?.reduce((a, g) => a + g.studentsCount, 0)
 
   return (
-    <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
-      <StaggerItem className="md:col-span-2 lg:col-span-8">
-        <WelcomeBanner
-          name={user?.firstName ?? ''}
-          chips={
-            <>
-              {groups.data && (
-                <Chip icon={<Users />}>
-                  {fmt(t.teacherDash.groupsChip, { n: groups.data.length, s: students ?? 0 })}
-                </Chip>
-              )}
-              {subjects.data && <Chip icon={<Layers />}>{fmt(t.teacherDash.subjectsChip, { n: subjects.data.length })}</Chip>}
-              {todayLessons && (
-                <Chip icon={<CalendarClock />}>
-                  {t.shell.classes}: {todayLessons.length}
-                </Chip>
-              )}
-            </>
-          }
-        >
-          {todayLessons && (todayLessons.length ? fmt(t.ui.daySpan, { from: todayLessons[0].start, to: todayLessons[todayLessons.length - 1].end }) : t.ui.dayFree)}
-        </WelcomeBanner>
-      </StaggerItem>
+    <div className="space-y-12">
+      <NextLessonCard name={user?.firstName} lessons={schedule.data} loading={schedule.loading} showGroup>
+        <ButtonLink to="/app/teacher/attendance">{t.dashboard.markAttendance}</ButtonLink>
+        <ButtonLink to="/app/teacher/journal" variant="outline">
+          {t.dashboard.openJournal}
+        </ButtonLink>
+      </NextLessonCard>
 
-      <StaggerItem className="md:col-span-2 lg:col-span-4">
-        <NextLessonCard lessons={schedule.data} loading={schedule.loading} showGroup />
-      </StaggerItem>
-
-      {/* lg (1024–1279): two columns, schedule beside quick actions and the curated group; xl: three columns */}
-      <StaggerItem className="md:col-span-2 lg:col-span-6 lg:row-span-2 xl:col-span-5">
+      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[3fr_2fr]">
         <TodaySchedule lessons={todayLessons} loading={schedule.loading} to="/app/schedule" showGroup />
-      </StaggerItem>
+        {curator ? <CuratorCard /> : <MySubjects subjects={subjects.data} groups={groups.data} loading={subjects.loading} />}
+      </div>
 
-      <StaggerItem className={curator ? 'lg:col-span-6 xl:col-span-3' : 'lg:col-span-6 xl:col-span-7'}>
-        <QuickActions />
-      </StaggerItem>
-
-      {curator && (
-        <StaggerItem className="lg:col-span-6 xl:col-span-4">
-          <CuratorCard />
-        </StaggerItem>
-      )}
-
-      <StaggerItem className="md:col-span-2 lg:col-span-12 xl:col-span-7">
+      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[3fr_2fr]">
         <MyGroups groups={groups.data} loading={groups.loading} />
-      </StaggerItem>
+        {curator && <MySubjects subjects={subjects.data} groups={groups.data} loading={subjects.loading} />}
+      </div>
 
-      <StaggerItem className="md:col-span-1 lg:col-span-5">
-        <MySubjects subjects={subjects.data} groups={groups.data} loading={subjects.loading} />
-      </StaggerItem>
-
-      <StaggerItem className="md:col-span-1 lg:col-span-7">
-        <AnnouncementsWidget items={news.data} loading={news.loading} />
-      </StaggerItem>
-    </Stagger>
+      <AnnouncementsWidget items={news.data} loading={news.loading} />
+    </div>
   )
 }

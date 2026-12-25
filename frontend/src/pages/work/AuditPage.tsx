@@ -20,10 +20,10 @@ export default function AuditPage() {
   }
   return (
     <Section title={L('Журнал действий', 'Әрекеттер журналы', 'Activity log')} hint={L('Записи нельзя изменить или удалить', 'Жазбаларды өзгертуге немесе жоюға болмайды', 'Entries cannot be changed or removed')}>
-      <div className="mb-4"><Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Кто или что', 'Кім немесе не', 'Who or what')} aria-label={L('Поиск', 'Іздеу', 'Search')} /></div>
+      <div className="my-4 max-w-md"><Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Кто или что', 'Кім немесе не', 'Who or what')} aria-label={L('Поиск', 'Іздеу', 'Search')} /></div>
       <Loaded state={state} empty={L('Записей нет', 'Жазбалар жоқ', 'No entries')}>
         {(rows) => (
-          <Table min={680} head={[L('Когда', 'Қашан', 'When'), L('Кто', 'Кім', 'Who'), L('Действие', 'Әрекет', 'Action'), L('Подробности', 'Толығырақ', 'Details')]}>
+          <Table stack head={[L('Когда', 'Қашан', 'When'), L('Кто', 'Кім', 'Who'), L('Действие', 'Әрекет', 'Action'), L('Подробности', 'Толығырақ', 'Details')]}>
             {rows.filter((r) => `${r.actorName} ${actions[r.action] ?? r.action} ${r.details ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())).map((r) => <tr key={r.id}><td className="tabular whitespace-nowrap">{moment(r.at)}</td><td>{r.actorName}</td><td className="font-medium">{actions[r.action] ?? r.action}</td><td className="wrap-anywhere text-muted">{r.details}</td></tr>)}
           </Table>
         )}

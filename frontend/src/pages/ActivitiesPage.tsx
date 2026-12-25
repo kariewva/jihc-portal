@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ChevronLeft, ChevronRight, MapPin, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import type { ActivityKind, ActivityPlace, Booking, Group, GroupBusy, PlannedActivity, Space } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
 import { useNow } from '@/hooks/useNow'
@@ -10,8 +10,7 @@ import { tutorService } from '@/services/tutor.service'
 import { adminService } from '@/services/admin.service'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { bookingTimes } from '@/features/spaces/bookingTime'
-import { ACTIVITY_KINDS, activityLook as look, useBusyLabel } from '@/features/activities/activityLook'
-import { Card } from '@/components/ui/Card'
+import { ACTIVITY_KINDS, useBusyLabel } from '@/features/activities/activityLook'
 import { Button, IconButton } from '@/components/ui/Button'
 import { Field, Input, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -24,8 +23,7 @@ import { findConflicts, overlaps, sameAudience } from '@/utils/conflicts'
 import { clockNow } from '@/utils/clock'
 
 /** a sensible space for the activity, if the tutor can book it */
-const spaceFor = (a: ActivityKind, list: Space[]) =>
-  (a === 'football' && list.find((s) => s.kind === 'field')) || (a === 'bbq' && list.find((s) => s.kind === 'mangal')) || list[0]
+const spaceFor = (a: ActivityKind, list: Space[]) => (a === 'football' && list.find((s) => s.kind === 'field')) || (a === 'bbq' && list.find((s) => s.kind === 'mangal')) || list[0]
 
 interface Draft {
   date: string
@@ -67,29 +65,21 @@ export default function ActivitiesPage() {
   const groupId = (picked && groups.data?.find((g) => g.id === picked)?.id) || groups.data?.[0]?.id || null
   const groupName = groups.data?.find((g) => g.id === groupId)?.name ?? ''
 
-  const plan = useAsync(
-    () => (groupId ? activitiesService.getPlan({ groupId, from: days[0], to: days[6] }) : Promise.resolve([])),
-    [groupId, days[0], rev],
-  )
+  const plan = useAsync(() => (groupId ? activitiesService.getPlan({ groupId, from: days[0], to: days[6] }) : Promise.resolve([])), [groupId, days[0], rev])
   const busy = useAsync<GroupBusy[]>(
     () => (groupId ? spacesService.getGroupBusy({ groupIds: [groupId], from: days[0], to: days[6] }) : Promise.resolve([])),
     [groupId, days[0], rev],
   )
   const spaces = useAsync<Space[]>(() => spacesService.getSpaces(), [])
-  const dayBookings = useAsync<Booking[]>(
-    () => (draft ? spacesService.getBookings({ from: draft.date, to: draft.date }) : Promise.resolve([])),
-    [draft?.date, rev],
-  )
+  const dayBookings = useAsync<Booking[]>(() => (draft ? spacesService.getBookings({ from: draft.date, to: draft.date }) : Promise.resolve([])), [draft?.date, rev])
 
   const items = plan.data ?? []
   const on = (d: string) => items.filter((p) => p.date === d)
   const plannedDays = days.filter((d) => on(d).length).length
   const spaceName = (id?: string) => spaces.data?.find((s) => s.id === id)?.name
-  const warningsOf = (p: Pick<PlannedActivity, 'date' | 'start' | 'end'>) =>
-    groupId ? findConflicts({ ...p, groupIds: [groupId] }, busy.data ?? []).warnings : []
+  const warningsOf = (p: Pick<PlannedActivity, 'date' | 'start' | 'end'>) => (groupId ? findConflicts({ ...p, groupIds: [groupId] }, busy.data ?? []).warnings : [])
   const label = useBusyLabel()
-  const busyText = (b: GroupBusy) =>
-    label(b, false) ? `${t.spaces.busyKinds.etude}, ${b.start}–${b.end}` : `${t.spaces.busyKinds[b.kind]}: ${b.title}, ${b.start}–${b.end}`
+  const busyText = (b: GroupBusy) => (label(b, false) ? `${t.spaces.busyKinds.etude}, ${b.start}–${b.end}` : `${t.spaces.busyKinds[b.kind]}: ${b.title}, ${b.start}–${b.end}`)
 
   const moveWeek = (n: number) => setWeekStart(addDays(weekStart, n * 7))
 
@@ -111,10 +101,7 @@ export default function ActivitiesPage() {
   const draftWarnings = draft ? warningsOf(draft) : []
   const draftGender = draft?.place === 'space' ? spaces.data?.find((s) => s.id === draft.spaceId)?.gender : undefined
   const draftTaken = draft ? on(draft.date).find((p) => overlaps(p, draft) && sameAudience(p.gender, draftGender)) : undefined
-  const spaceTaken =
-    draft?.place === 'space'
-      ? (dayBookings.data ?? []).find((b) => b.spaceId === draft.spaceId && b.date === draft.date && overlaps(b, draft))
-      : undefined
+  const spaceTaken = draft?.place === 'space' ? (dayBookings.data ?? []).find((b) => b.spaceId === draft.spaceId && b.date === draft.date && overlaps(b, draft)) : undefined
 
   const submit = async () => {
     if (!draft || !groupId) return
@@ -157,103 +144,71 @@ export default function ActivitiesPage() {
   }
 
   if (!groups.loading && !groupId) {
-    return (
-      <Card>
-        <EmptyState title={t.plan.noGroups} />
-      </Card>
-    )
+    return <EmptyState title={t.plan.noGroups} />
   }
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <p className="max-w-2xl text-[14px] text-muted">{canPlan ? t.plan.intro : t.plan.introStudent}</p>
+        <p className="max-w-2xl text-[15px] text-muted">{canPlan ? t.plan.intro : t.plan.introStudent}</p>
         {canPlan && (groups.data?.length ?? 0) > 1 && groupId && (
           <Tabs<string> value={groupId} onChange={setPicked} items={(groups.data ?? []).map((g) => ({ value: g.id, label: g.name }))} />
         )}
       </div>
 
-      <Card className="flex items-center justify-between gap-3 p-3 sm:p-4">
+      <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold">
-            {groupName} · {formatDate(days[0], locale, { day: 'numeric', month: 'short' })} –{' '}
-            {formatDate(days[6], locale, { day: 'numeric', month: 'short' })}
-          </p>
-          <p className="text-[12.5px] text-muted">{fmt(t.plan.planned, { n: plannedDays })}</p>
+          <h2 className="text-[24px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+            {groupName}, {formatDate(days[0], locale, { day: 'numeric', month: 'short' })} – {formatDate(days[6], locale, { day: 'numeric', month: 'short' })}
+          </h2>
+          <p className="mt-1.5 text-[15px] text-muted">{fmt(t.plan.planned, { n: plannedDays })}</p>
         </div>
         <div className="flex shrink-0 gap-1">
           <IconButton label={t.ui.prev} onClick={() => moveWeek(-1)}>
-            <ChevronLeft className="size-4" />
+            <ChevronLeft className="size-5" />
           </IconButton>
           <IconButton label={t.ui.forward} onClick={() => moveWeek(1)}>
-            <ChevronRight className="size-4" />
+            <ChevronRight className="size-5" />
           </IconButton>
         </div>
-      </Card>
+      </div>
 
       {plan.loading && !plan.data ? (
-        <Card className="p-5">
-          <SkeletonRows rows={5} />
-        </Card>
+        <SkeletonRows rows={5} />
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line border-t border-ink">
           {days.map((d) => {
             const list = on(d)
             const past = d < today
             return (
-              <li
-                key={d}
-                className={cn(
-                  'flex gap-3 rounded-[18px] border bg-surface p-3.5 shadow-card sm:gap-4 sm:p-4',
-                  d === today ? 'border-[#bcd1f5]' : 'border-line-soft',
-                  past && 'opacity-60',
-                )}
-              >
-                <div className="w-12 shrink-0 text-center sm:w-14">
-                  <p className={cn('text-[12px] capitalize', d === today ? 'font-semibold text-primary' : 'text-muted')}>
-                    {formatDate(d, locale, { weekday: 'short' })}
-                  </p>
-                  <p className="tabular text-[22px] leading-tight font-semibold">{Number(d.slice(8))}</p>
-                  {d === today && <p className="text-[10.5px] font-semibold text-primary">{t.plan.today}</p>}
-                </div>
-
-                <div className="min-w-0 flex-1 space-y-2.5">
-                  {list.length === 0 && <p className="pt-2 text-[13.5px] text-faint">{t.plan.free}</p>}
+              <li key={d} className={cn('grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 py-4 text-[15px] sm:grid-cols-[170px_1fr_auto]', past && 'text-muted')}>
+                <p className={cn('first-letter:uppercase', !past && 'font-semibold', d === today && 'text-primary')}>
+                  {formatDate(d, locale, { weekday: 'long' })}
+                  <span className="font-normal text-muted">, {Number(d.slice(8))}</span>
+                </p>
+                <div className="min-w-0 space-y-3 max-sm:col-span-2 max-sm:row-start-2">
+                  {list.length === 0 && <p className="text-muted">{t.plan.free}</p>}
                   {list.map((p) => {
-                    const L = look[p.activity]
-                    const warn = warningsOf(p)
                     const mine = user?.role === 'admin' || p.plannedById === user?.id
                     return (
-                      <div key={p.id} className="flex items-start gap-3">
-                        <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', L.tone)}>
-                          <L.icon className="size-5" strokeWidth={1.8} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold">
+                      <div key={p.id} className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p>
                             <span className="tabular">
                               {p.start}–{p.end}
-                            </span>{' '}
-                            · {t.spaces.activities[p.activity]}
-                          </p>
-                          <p className="flex items-center gap-1 text-[12.5px] text-muted">
-                            <MapPin className="size-3.5 shrink-0" />
-                            <span className="truncate">
-                              {p.place === 'classroom' ? t.plan.classroom : (spaceName(p.spaceId) ?? t.plan.hiddenSpace)}
                             </span>
+                            <span className={cn('ml-3', !past && 'font-semibold')}>{t.spaces.activities[p.activity]}</span>
+                            {p.pending && <span className="ml-3 text-warning">{t.plan.pending}</span>}
                           </p>
-                          {p.pending && (
-                            <p className="mt-0.5 inline-flex rounded-full bg-warning-soft px-2 py-0.5 text-[11.5px] font-semibold text-warning">
-                              {t.plan.pending}
-                            </p>
-                          )}
-                          {!!p.sharedWith?.length && (
-                            <p className="text-[12.5px] text-muted">{fmt(t.plan.together, { groups: p.sharedWith.join(', ') })}</p>
-                          )}
-                          {p.note && <p className="mt-0.5 text-[12.5px] text-ink/80">{p.note}</p>}
-                          {p.plannedBy && <p className="text-[11.5px] text-faint">{fmt(t.plan.by, { name: p.plannedBy })}</p>}
-                          {warn.map((w, i) => (
-                            <p key={i} className="mt-1 flex items-start gap-1.5 text-[12.5px] font-medium text-warning">
-                              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> {busyText(w)}
+                          <p className="mt-0.5 text-[14px] text-muted">
+                            {p.place === 'classroom' ? t.plan.classroom : (spaceName(p.spaceId) ?? t.plan.hiddenSpace)}
+                            {!!p.sharedWith?.length && `. ${fmt(t.plan.together, { groups: p.sharedWith.join(', ') })}`}
+                            {p.plannedBy && `. ${fmt(t.plan.by, { name: p.plannedBy })}`}
+                          </p>
+                          {p.note && <p className="mt-0.5 text-[14px]">{p.note}</p>}
+                          {warningsOf(p).map((w, i) => (
+                            <p key={i} className="mt-0.5 text-[14px] text-warning">
+                              {busyText(w)}
                             </p>
                           ))}
                         </div>
@@ -266,17 +221,10 @@ export default function ActivitiesPage() {
                     )
                   })}
                 </div>
-
                 {canPlan && !past && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="shrink-0 self-start"
-                    icon={<Plus className="size-4" />}
-                    onClick={() => openDraft(d)}
-                  >
-                    <span className="hidden sm:inline">{t.plan.add}</span>
-                  </Button>
+                  <button className="h-fit text-[14px] font-medium text-primary hover:text-deep max-sm:col-start-2 max-sm:row-start-1" onClick={() => openDraft(d)}>
+                    {t.plan.add}
+                  </button>
                 )}
               </li>
             )
@@ -344,12 +292,10 @@ export default function ActivitiesPage() {
                     key={pl}
                     type="button"
                     aria-pressed={draft.place === pl}
-                    onClick={() =>
-                      setDraft({ ...draft, place: pl, spaceId: draft.spaceId || (spaceFor(draft.activity, spaces.data ?? [])?.id ?? '') })
-                    }
+                    onClick={() => setDraft({ ...draft, place: pl, spaceId: draft.spaceId || (spaceFor(draft.activity, spaces.data ?? [])?.id ?? '') })}
                     className={cn(
-                      'h-11 rounded-[12px] border px-3 text-[13.5px] font-medium transition-colors',
-                      draft.place === pl ? 'border-primary bg-primary/8 text-primary' : 'border-line hover:border-[#c9d6ea]',
+                      'h-11 rounded-[8px] border px-3 text-[15px] transition-colors',
+                      draft.place === pl ? 'border-primary bg-light font-medium text-deep' : 'border-[#c3cddb] hover:border-[#9fb0c6]',
                     )}
                   >
                     {pl === 'classroom' ? t.plan.classroom : t.plan.inSpace}
@@ -375,32 +321,26 @@ export default function ActivitiesPage() {
             )}
 
             <Field label={t.spaces.note} htmlFor="pa-note">
-              <Input
-                id="pa-note"
-                value={draft.note}
-                maxLength={140}
-                placeholder={t.spaces.notePlaceholder}
-                onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-              />
+              <Input id="pa-note" value={draft.note} maxLength={140} placeholder={t.spaces.notePlaceholder} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
             </Field>
 
             {draftTaken && (
-              <p className="rounded-[10px] bg-error-soft px-3 py-2 text-[13px] font-medium text-error">
+              <p className="rounded-[10px] bg-error-soft px-3 py-2 text-[14px] font-medium text-error">
                 {fmt(t.spaces.groupTaken, { group: groupName, from: draftTaken.start, to: draftTaken.end })}
               </p>
             )}
             {!draftTaken && draftWarnings.length > 0 && (
               <div className="space-y-1 rounded-[10px] bg-warning-soft px-3 py-2 text-warning">
-                <p className="text-[13px] font-semibold">{t.spaces.clashes}</p>
+                <p className="text-[14px] font-semibold">{t.spaces.clashes}</p>
                 {draftWarnings.map((w, i) => (
-                  <p key={i} className="flex items-start gap-1.5 text-[12.5px]">
+                  <p key={i} className="flex items-start gap-1.5 text-[14px]">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> {busyText(w)}
                   </p>
                 ))}
-                <p className="text-[12px] opacity-80">{t.spaces.clashHint}</p>
+                <p className="text-[13px] opacity-80">{t.spaces.clashHint}</p>
               </div>
             )}
-            {error && <p className="rounded-[10px] bg-error-soft px-3 py-2 text-[13px] font-medium text-error">{error}</p>}
+            {error && <p className="rounded-[10px] bg-error-soft px-3 py-2 text-[14px] font-medium text-error">{error}</p>}
           </div>
         )}
       </Modal>

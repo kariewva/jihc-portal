@@ -62,7 +62,7 @@ describe('screens', () => {
   it('a student sees the plan of their own group, even with another group in the link', async () => {
     signInDemo('student')
     renderScreen(<ActivitiesPage />, { path: '/app/activities', at: '/app/activities?group=g-vt241' })
-    expect(await screen.findByText(/^3F-1 ·/, {}, WAIT)).toBeInTheDocument()
+    expect(await screen.findByText(/^3F-1,/, {}, WAIT)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Запланировать/ })).not.toBeInTheDocument()
   })
 

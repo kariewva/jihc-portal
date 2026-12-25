@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card } from '@/components/ui/Card'
+import { Tabs } from '@/components/ui/Tabs'
 import { StudentName } from './StudentCard'
 import { useAsync } from '@/hooks/useAsync'
 import { useI18n } from '@/locales'
@@ -26,23 +26,17 @@ export function AttendanceStats({ teacher, group, subject, students, date, versi
   const dates = period === 'week' ? formatDate(first, locale) + ' – ' + formatDate(addDays(first, 4), locale)
     : period === 'month' ? formatDate(date, locale, { month: 'long', year: 'numeric' }) : ''
   const { data: lessons = [] } = useAsync(async () => (open ? loadLessons(teacher, group, subject, date, period) : []), [open, teacher, group, subject, date, period, version])
-  return <Card className="p-4 text-sm">
+  return <div className="text-[15px]">
     <details onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer font-semibold text-deep">{title}</summary>
+      <summary className="w-fit cursor-pointer font-medium text-primary hover:text-deep">{title}</summary>
       <div className="my-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-xl bg-bg p-1">
-          {(['week', 'month', 'all'] as const).map((key, i) =>
-            <button key={key} aria-pressed={period === key} onClick={() => setPeriod(key)}
-              className="rounded-lg px-3 py-2 hover:text-primary aria-pressed:bg-surface aria-pressed:shadow-sm">
-              {[week, month, all][i]}
-            </button>)}
-        </div>
+        <Tabs<Period> size="sm" value={period} onChange={setPeriod} items={[{ value: 'week', label: week }, { value: 'month', label: month }, { value: 'all', label: all }]} />
         <span className="text-muted">{dates} · {count} {lessons.length}</span>
       </div>
       {!lessons.length ? <p className="text-muted">{empty}</p> : <>
         <div className="scrollbar-thin max-h-96 overflow-auto">
           <table className="w-full text-right tabular">
-            <thead className="sticky top-0 bg-bg text-xs text-muted">
+            <thead className="sticky top-0 bg-surface text-[13px] text-muted">
               <tr><th className="p-3 text-left">{t.journal.fullName}</th>
                 {[rate, labels.late, labels.absent, labels.excused].map(h => <th className="p-3" key={h}>{h}</th>)}
               </tr>
@@ -53,14 +47,14 @@ export function AttendanceStats({ teacher, group, subject, students, date, versi
                 <th className="whitespace-nowrap p-3 text-left font-medium">
                   <StudentName id={s.id} name={s.fullName} group={group} subject={subject} />
                 </th>
-                <td className="p-3 font-semibold text-deep">{r.rate === null ? '—' : r.rate + '%'}</td>
+                <td className="p-3 font-semibold">{r.rate === null ? '—' : r.rate + '%'}</td>
                 <td className="p-3">{r.late}</td><td className="p-3">{r.absent}</td><td className="p-3">{r.excused}</td>
               </tr>
             })}</tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-muted">{help}</p>
+        <p className="mt-3 text-[14px] text-muted">{help}</p>
       </>}
     </details>
-  </Card>
+  </div>
 }

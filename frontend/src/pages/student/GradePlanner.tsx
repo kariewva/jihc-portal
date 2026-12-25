@@ -1,7 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
-import { Calculator } from 'lucide-react'
-import { Card } from '@/components/ui/Card'
+import { Section } from '@/features/work/ui'
 import { Input, Select } from '@/components/ui/Input'
 import { useI18n } from '@/locales'
 import type { SubjectGrades } from '@/types'
@@ -47,12 +46,11 @@ export function GradePlanner({ list }: { list: SubjectGrades[] }) {
   const scores = [...selected.entries].sort((a,b) => a.date.localeCompare(b.date)).map(e => e.value)
   const change = recentChange(scores)
   const plan = gradePlan(scores, Number(goal), Number(left))
-  return <Card className="space-y-4 p-5 text-sm">
-    <h2 className="flex items-center gap-2 text-lg font-semibold"><Calculator className="size-5 text-primary" />{l.title}</h2>
-    {low.length ? <div className="flex flex-wrap items-center gap-2 text-error">
+  return <Section title={l.title} className="text-[15px]"><div className="space-y-5 pt-3">
+    {low.length ? <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-error">
       <strong>{t.journal.below70}</strong>
       {low.map(s => <button key={s.subjectId} onClick={() => setId(s.subjectId)}
-        className="rounded-xl bg-error-soft px-3 py-2 hover:underline">{s.subject} · {s.average}</button>)}
+        className="hover:underline">{s.subject} {s.average}</button>)}
     </div> : <p className="text-muted">{list.some(s => s.entries.length) ? l.clear : l.empty}</p>}
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-3">
@@ -69,17 +67,17 @@ export function GradePlanner({ list }: { list: SubjectGrades[] }) {
             <Input type="number" min={1} max={30} value={left} onChange={e => setLeft(e.target.value)} />
           </label>
         </div>
-        <p>{t.common.average} · <strong>{scores.length ? selected.average : '—'}</strong></p>
+        <p>{t.common.average}: <strong>{scores.length ? selected.average : '—'}</strong></p>
         {change && <p className="text-muted">{l.change} ({change.size} {l.per}) <strong className="text-ink">{change.delta > 0 ? '+' : ''}{change.delta}</strong></p>}
       </div>
-      <div role="status" className="flex flex-col justify-center gap-2 rounded-2xl bg-ice p-5 text-deep">
+      <div role="status" className="flex flex-col justify-center gap-1.5">
         {!plan ? l.valid : <>
           <span>{plan.possible ? l.required : l.max}</span>
-          <strong className="tabular text-3xl">{plan.possible ? plan.minimum : plan.maximum} / 100</strong>
-          <p>{plan.possible ? l.sum + ' · ' + plan.needed + ' / ' + Number(left) * 100 : l.impossible}</p>
-          <p className="text-xs leading-relaxed">{l.note}</p>
+          <strong className="tabular text-[36px] leading-tight tracking-[-0.025em]">{plan.possible ? plan.minimum : plan.maximum} / 100</strong>
+          <p>{plan.possible ? l.sum + ': ' + plan.needed + ' / ' + Number(left) * 100 : l.impossible}</p>
+          <p className="text-[14px] text-muted">{l.note}</p>
         </>}
       </div>
     </div>
-  </Card>
+  </div></Section>
 }

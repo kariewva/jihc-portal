@@ -6,18 +6,15 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
 import { attendanceMessages, lessonKey, readMarks, type Marks } from './attendanceSession'
-import { CheckCheck, Save } from 'lucide-react'
 import type { AttendanceStatus } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
 import { ApiError } from '@/core/errors'
 import { academicService } from '@/services/academic.service'
 import { teacherService } from '@/services/teacher.service'
 import { bellsFor, pairTime, type Course } from '@/utils/bells'
-import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Field, Select } from '@/components/ui/Input'
 import { SkeletonRows } from '@/components/ui/Feedback'
-import { Avatar } from '@/components/shared/Avatar'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/locales'
 import { attendanceLabel } from '@/locales/enums'
@@ -26,10 +23,10 @@ import { clockNow } from '@/utils/clock'
 
 const statuses: AttendanceStatus[] = ['present', 'absent', 'late', 'excused']
 const active: Record<AttendanceStatus, string> = {
-  present: 'bg-success text-white',
-  absent: 'bg-error text-white',
-  late: 'bg-warning text-white',
-  excused: 'bg-primary text-white',
+  present: 'bg-light font-semibold text-deep',
+  absent: 'bg-error font-semibold text-white',
+  late: 'bg-warning font-semibold text-white',
+  excused: 'bg-muted font-semibold text-white',
 }
 
 export default function TeacherAttendancePage() {
@@ -89,7 +86,7 @@ export default function TeacherAttendancePage() {
 
   return (
     <div className="space-y-5">
-      <Card className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t.common.group} htmlFor="ta-group">
           <Select id="ta-group" value={groupId} onChange={(e) => {
               setGroupId(e.target.value)
@@ -122,21 +119,20 @@ export default function TeacherAttendancePage() {
             ))}
           </Select>
         </Field>
-      </Card>
+      </div>
 
       {!students.loading && <AttendanceStats version={version} teacher={user?.id} group={groupId} subject={subject} students={students.data ?? []} date={date} />}
-      <div role="status" className="flex flex-wrap gap-3 text-sm text-muted">
+      <div role="status" className="flex flex-wrap gap-3 text-[14px] text-muted empty:hidden">
         {USE_MOCKS && <span>{msg.demo}</span>}
         {!USE_MOCKS && !day.loading && !mine.length && <span>{msg.none}</span>}
         {lessons[key]?.dirty && <span className="font-medium text-warning">{msg.dirty}</span>}
       </div>
-      <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-line-soft p-4 md:flex-row md:items-center md:justify-between md:px-5">
-          <div className="flex flex-wrap gap-2">
+      <section>
+        <div className="sticky top-(--header-h) z-10 flex flex-col gap-3 border-b border-ink bg-surface py-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
             {counts.map(([s, n]) => (
-              <span key={s} className="inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1 text-[12.5px] font-medium">
-                <span className={cn('size-2 rounded-full', active[s].split(' ')[0])} />
-                {attendanceLabel[locale][s]}: <span className="tabular">{n}</span>
+              <span key={s} className={cn(!n && 'text-muted', n > 0 && s === 'absent' && 'text-error', n > 0 && s === 'late' && 'text-warning')}>
+                {attendanceLabel[locale][s]} <b className="tabular font-semibold">{n}</b>
               </span>
             ))}
           </div>
@@ -144,29 +140,27 @@ export default function TeacherAttendancePage() {
             <Button
               variant="outline"
               size="sm"
-              icon={<CheckCheck className="size-4" />}
               disabled={disabled}
               onClick={() => edit({})}
             >
               {t.markAttendance.allPresent}
             </Button>
-            <Button size="sm" disabled={disabled} loading={saving} icon={<Save className="size-4" />} onClick={save}>
+            <Button size="sm" disabled={disabled} loading={saving} onClick={save}>
               {t.common.save}
             </Button>
           </div>
         </div>
         {students.loading ? (
-          <SkeletonRows rows={8} className="p-5" />
+          <SkeletonRows rows={8} className="py-5" />
         ) : (
           <ul className="divide-y divide-line-soft">
             {students.data?.map((s, i) => (
-              <li key={s.id} className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-5">
+              <li key={s.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="tabular w-5 text-[13px] text-faint">{i + 1}</span>
-                  <Avatar name={s.fullName} size={32} />
+                  <span className="tabular w-5 text-[14px] text-muted">{i + 1}</span>
                   <StudentName id={s.id} name={s.fullName} group={groupId} subject={subject} />
                 </div>
-                <div className="grid grid-cols-4 gap-1 rounded-[12px] bg-line-soft p-1 sm:w-[440px]" role="radiogroup" aria-label={s.fullName}>
+                <div className="grid grid-cols-4 gap-1 sm:w-[460px]" role="radiogroup" aria-label={s.fullName}>
                   {statuses.map((st) => {
                     const on = marks[s.id] === st
                     return (
@@ -177,8 +171,8 @@ export default function TeacherAttendancePage() {
                         disabled={disabled}
                         onClick={() => edit({ ...overrides, [s.id]: st })}
                         className={cn(
-                          'h-9 rounded-[9px] px-1 text-[12px] font-medium transition-all duration-150',
-                          on ? active[st] + ' shadow-xs' : 'text-muted hover:bg-white hover:text-ink',
+                          'h-10 rounded-[8px] px-1 text-[14px] transition-colors',
+                          on ? active[st] : 'text-muted hover:bg-line-soft hover:text-ink',
                         )}
                         title={attendanceLabel[locale][st]}
                       >
@@ -192,7 +186,7 @@ export default function TeacherAttendancePage() {
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </div>
   )
 }

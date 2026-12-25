@@ -52,7 +52,7 @@ export function Hero() {
             transition={{ duration: 0.6, delay: 0.38, ease }}
             className="mt-9 flex flex-col gap-3 sm:flex-row"
           >
-            <ButtonLink to="/login" size="lg" iconRight={<ArrowRight className="size-[18px]" />}>
+            <ButtonLink variant="glow" to="/login" size="lg" iconRight={<ArrowRight className="size-[18px]" />}>
               {t.landing.ctaLogin}
             </ButtonLink>
             <ButtonLink to="/login?demo=1" size="lg" variant="glass" icon={<PlayCircle className="size-[18px] text-primary" />}>

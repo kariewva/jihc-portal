@@ -1,11 +1,8 @@
-import { Activity, AlertTriangle, BarChart3 } from 'lucide-react'
 import { useAsync } from '@/hooks/useAsync'
 import { adminService } from '@/services/admin.service'
-import { Card, CardHeader } from '@/components/ui/Card'
-import { Bar as Meter } from '@/components/ui/Feedback'
-import { DemoBadge } from '@/components/ui/Badge'
-import { ActivityChart, GroupPerformanceChart } from '@/features/admin/charts'
-import { scoreTone } from '@/utils'
+import { Section, Table } from '@/features/work/ui'
+import { ActivityChart } from '@/features/admin/charts'
+import { cn } from '@/utils'
 import { useI18n } from '@/locales'
 
 export default function AdminAnalyticsPage() {
@@ -13,36 +10,32 @@ export default function AdminAnalyticsPage() {
   const perf = useAsync(() => adminService.getPerformanceByGroup(), [])
   const activity = useAsync(() => adminService.getActivity(), [])
   const sorted = [...(perf.data ?? [])].sort((a, b) => a.attendance - b.attendance)
-
+  // the bar and the number together: the worst groups are read first, from the top
+  const meter = (value: number, low: number) => (
+    <span className="flex items-center gap-3">
+      <span className={cn('tabular w-14 shrink-0 font-semibold', value < low && 'text-warning')}>{value}</span>
+      <span className="h-1.5 flex-1 bg-line-soft">
+        <span className={cn('block h-full', value < low ? 'bg-warning' : 'bg-primary')} style={{ width: `${value}%` }} />
+      </span>
+    </span>
+  )
   return (
-    <div className="space-y-5">
-      <p className="flex items-center gap-2 text-[14px] text-muted">
-        <DemoBadge /> {t.admin.analyticsNote}
-      </p>
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader icon={<BarChart3 />} title={t.admin.groupsPerf} />
-          <div className="h-[320px] px-3 pb-4">{perf.data && <GroupPerformanceChart data={perf.data} />}</div>
-        </Card>
-        <Card>
-          <CardHeader icon={<AlertTriangle />} title={t.admin.curators} subtitle={t.admin.curatorsSub} />
-          <ul className="space-y-4 px-5 pb-5">
-            {sorted.map((g) => (
-              <li key={g.group}>
-                <div className="mb-1.5 flex justify-between text-[13.5px]">
-                  <span className="font-medium">{g.group}</span>
-                  <span className="tabular font-semibold">{g.attendance}%</span>
-                </div>
-                <Meter value={g.attendance} tone={scoreTone(g.attendance)} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-      <Card>
-        <CardHeader icon={<Activity />} title={t.admin.activityDays} />
-        <div className="h-[300px] px-3 pb-4">{activity.data && <ActivityChart data={activity.data} />}</div>
-      </Card>
+    <div className="space-y-12">
+      <p className="max-w-2xl text-[15px] text-muted">{t.admin.analyticsNote}</p>
+      <Section title={t.admin.groupsPerf} hint={t.admin.curatorsSub}>
+        <Table min={480} head={[t.common.group, t.admin.attendancePct, t.common.average]}>
+          {sorted.map((g) => (
+            <tr key={g.group}>
+              <td className="w-28 font-semibold">{g.group}</td>
+              <td className="w-[42%] pr-10!">{meter(g.attendance, 80)}</td>
+              <td className="w-[42%]">{meter(g.average, 70)}</td>
+            </tr>
+          ))}
+        </Table>
+      </Section>
+      <Section title={t.admin.activityDays}>
+        <div className="h-[300px] pt-4">{activity.data && <ActivityChart data={activity.data} />}</div>
+      </Section>
     </div>
   )
 }

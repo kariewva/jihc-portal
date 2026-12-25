@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Checkbox, Field, Input, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
-import { FULL_FORM, Loaded, Row, Rows, Section, useAct, useL, useOp } from '@/features/work/ui'
+import { FULL_FORM, Actions, Loaded, Section, Table, useAct, useL, useOp } from '@/features/work/ui'
 import { useI18n } from '@/locales'
 
 type Person = OpResult<'people'>[number]
@@ -32,18 +32,22 @@ export default function PeoplePage() {
     <Loaded state={state}>
       {(rows) => (
         <Section title={L(`Аккаунтов: ${rows.length}`, `Аккаунттар: ${rows.length}`, `Accounts: ${rows.length}`)} action={<Button size="sm" icon={<Plus className="size-4" />} onClick={() => setEdit('new')}>{L('Добавить', 'Қосу', 'Add')}</Button>}>
-          <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_240px]">
+          <div className="my-4 grid gap-2 sm:grid-cols-[minmax(0,360px)_220px]">
             <Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Имя или почта', 'Аты немесе пошта', 'Name or email')} aria-label={L('Поиск', 'Іздеу', 'Search')} />
             <Select value={role} onChange={(e) => setRole(e.target.value)} aria-label={L('Роль', 'Рөл', 'Role')}><option value="">{L('Все роли', 'Барлық рөлдер', 'All roles')}</option>{ROLES.map((r) => <option key={r} value={r}>{t.auth.roles[r][0]}</option>)}</Select>
           </div>
-          <Rows>
+          <Table stack head={[L('Имя', 'Аты-жөні', 'Name'), L('Роль', 'Рөл', 'Role'), L('Почта', 'Пошта', 'Email'), L('За что отвечает', 'Неге жауапты', 'In charge of'), L('Доступ', 'Қолжетімділік', 'Access'), '']}>
             {rows.filter((p) => (!role || p.role === role) && `${p.lastName} ${p.firstName} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase())).map((p) => (
-              <Row key={p.id} title={`${p.lastName} ${p.firstName}`} meta={[t.auth.roles[p.role][0], p.email, scope(p)].filter(Boolean).join(' · ')}>
-                <Badge tone={status[p.status][1]}>{status[p.status][0]}</Badge>
-                <Button size="sm" variant="ghost" onClick={() => setEdit(p)}>{L('Изменить', 'Өзгерту', 'Edit')}</Button>
-              </Row>
+              <tr key={p.id}>
+                <td className="font-medium">{p.lastName} {p.firstName}</td>
+                <td>{t.auth.roles[p.role][0]}</td>
+                <td className="wrap-anywhere text-muted">{p.email}</td>
+                <td className="text-muted">{scope(p)}</td>
+                <td>{p.status === 'active' ? <span className="text-muted">{status.active[0]}</span> : <Badge tone={status[p.status][1]}>{status[p.status][0]}</Badge>}</td>
+                <Actions><Button size="sm" variant="ghost" onClick={() => setEdit(p)}>{L('Изменить', 'Өзгерту', 'Edit')}</Button></Actions>
+              </tr>
             ))}
-          </Rows>
+          </Table>
           {edit && <PersonForm person={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} onDone={state.reload} />}
         </Section>
       )}

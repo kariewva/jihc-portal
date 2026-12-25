@@ -48,7 +48,7 @@ export default function PaymentsPage() {
     ['groups', L('По группам', 'Топтар бойынша', 'By group')],
   ]
   return (
-    <div className="plain-page">
+    <div>
       <Loaded state={overview}>
         {(o) => (
           <header>
@@ -77,15 +77,15 @@ export default function PaymentsPage() {
               </div>
               {canEdit && (
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="solid" className="rounded-[10px] px-4" icon={<Plus className="size-4" />} onClick={() => setForm('charge')}>
+                  <Button className="rounded-[10px] px-4" icon={<Plus className="size-4" />} onClick={() => setForm('charge')}>
                     {L('Начислить', 'Есептеу', 'Add a charge')}
                   </Button>
-                  <Button variant="outline" className="rounded-[10px] border-[#c3cddb] px-4" icon={<FileUp className="size-4" />} onClick={() => setForm('import')}>
+                  <Button variant="outline" className="rounded-[10px] px-4" icon={<FileUp className="size-4" />} onClick={() => setForm('import')}>
                     {L('Загрузить файл', 'Файл жүктеу', 'Load a file')}
                   </Button>
                   <Button
                     variant="outline"
-                    className="rounded-[10px] border-[#c3cddb] px-4"
+                    className="rounded-[10px] px-4"
                     loading={busy}
                     disabled={!toRemind}
                     icon={<BellRing className="size-4" />}

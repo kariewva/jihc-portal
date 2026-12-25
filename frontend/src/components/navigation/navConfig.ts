@@ -156,5 +156,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
 export function titleFor(pathname: string, user: Pick<User, 'role' | 'curatorOf'>, t: Dictionary) {
   const { main, secondary } = navFor(user, t)
   const all = [...main, ...secondary].sort((a, b) => b.to.length - a.to.length)
+  // a parent orders certificates from the page of the child, there is no menu item for it
+  if (pathname === '/app/certificates') return t.nav.certificates
   return all.find((i) => pathname === i.to || pathname.startsWith(i.to + '/'))?.label ?? 'JIHC Portal'
 }

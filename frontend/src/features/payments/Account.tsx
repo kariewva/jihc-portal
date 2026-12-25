@@ -171,7 +171,7 @@ function Money({ account, charges, canEdit, onDone }: { account: AccountRow; cha
             <Input
               id="pay-sum"
               inputMode="numeric"
-              className="tabular h-13 rounded-[10px] border-[#c3cddb] text-[22px] font-semibold"
+              className="tabular h-13 rounded-[10px] text-[22px] font-semibold"
               value={amount && sum(value)}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))}
             />
@@ -195,13 +195,13 @@ function Money({ account, charges, canEdit, onDone }: { account: AccountRow; cha
           </fieldset>
           <div className="grid grid-cols-2 gap-3">
             <Field label={L('Дата', 'Күні', 'Date')} htmlFor="pay-day">
-              <Input id="pay-day" type="date" className="rounded-[8px] border-[#c3cddb]" value={paidOn} max={isoDay(clockNow())} onChange={(e) => setPaidOn(e.target.value)} />
+              <Input id="pay-day" type="date" className="rounded-[8px]" value={paidOn} max={isoDay(clockNow())} onChange={(e) => setPaidOn(e.target.value)} />
             </Field>
             <Field label={L('Комментарий', 'Пікір', 'Comment')} htmlFor="pay-why">
-              <Input id="pay-why" className="rounded-[8px] border-[#c3cddb]" value={comment} onChange={(e) => setComment(e.target.value)} />
+              <Input id="pay-why" className="rounded-[8px]" value={comment} onChange={(e) => setComment(e.target.value)} />
             </Field>
           </div>
-          <Button type="submit" variant="solid" className="h-12 w-full rounded-[10px] text-[15px]" loading={busy} disabled={value <= 0 || rest < 0}>
+          <Button type="submit" className="h-12 w-full rounded-[10px] text-[15px]" loading={busy} disabled={value <= 0 || rest < 0}>
             {value > 0 ? L(`Принять ${money(value)}`, `${money(value)} қабылдау`, `Take ${money(value)}`) : L('Принять оплату', 'Төлем қабылдау', 'Take the payment')}
           </Button>
         </div>

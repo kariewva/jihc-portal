@@ -35,15 +35,15 @@ function Bill({ studentId }: { studentId?: string }) {
   return (
     <Loaded state={state}>
       {({ account, charges, payments }) => (
-        <div className="space-y-5">
+        <div className="space-y-8">
           <Stats items={[
             [L('К оплате', 'Төлеуге', 'To pay'), account.debt ? money(account.debt) : L('Нет долга', 'Қарыз жоқ', 'Nothing'), account.dueDate && L(`до ${day(account.dueDate)}`, `${day(account.dueDate)} дейін`, `by ${day(account.dueDate)}`), account.status === 'overdue' ? 'error' : undefined],
             [L('Оплачено', 'Төленді', 'Paid'), money(account.paid)],
           ]} />
           <Note>{L('Портал показывает начисления и принятые оплаты. Оплатить можно в бухгалтерии колледжа.', 'Портал есептеулер мен қабылданған төлемдерді көрсетеді. Төлемді колледж бухгалтериясында жасауға болады.', 'The portal shows charges and recorded payments. You pay at the college accounting office.')}</Note>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
             <Section title={L('Начисления', 'Есептеулер', 'Charges')}>
-              {!charges.length && <p className="text-[13.5px] text-muted">{L('Начислений нет', 'Есептеулер жоқ', 'No charges')}</p>}
+              {!charges.length && <p className="py-3 text-[15px] text-muted">{L('Начислений нет', 'Есептеулер жоқ', 'No charges')}</p>}
               <Rows>
                 {charges.filter((c) => !c.cancelledAt).map((c) => (
                   <Row key={c.id} title={c.title} meta={L(`${money(c.amount)}, оплатить до ${day(c.dueDate)}`, `${money(c.amount)}, ${day(c.dueDate)} дейін төлеу`, `${money(c.amount)}, pay by ${day(c.dueDate)}`)}>
@@ -53,7 +53,7 @@ function Bill({ studentId }: { studentId?: string }) {
               </Rows>
             </Section>
             <Section title={L('История оплат', 'Төлем тарихы', 'Payment history')}>
-              {!payments.length && <p className="text-[13.5px] text-muted">{L('Оплат ещё нет', 'Төлемдер әлі жоқ', 'No payments yet')}</p>}
+              {!payments.length && <p className="py-3 text-[15px] text-muted">{L('Оплат ещё нет', 'Төлемдер әлі жоқ', 'No payments yet')}</p>}
               <Rows>
                 {payments.map((p) => (
                   <Row key={p.id} title={money(p.amount)} meta={[day(p.paidOn), labels.method[p.method], L(`квитанция №${p.receiptNo}`, `түбіртек №${p.receiptNo}`, `receipt No. ${p.receiptNo}`)].join(' · ')}>

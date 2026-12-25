@@ -3,7 +3,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/utils'
 
 const field =
-  'w-full rounded-[12px] border border-line bg-surface text-[14px] text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 outline-none hover:border-[#cdd8e8] focus:border-bright focus:ring-4 focus:ring-bright/12 disabled:bg-bg disabled:text-muted aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error/10'
+  'w-full rounded-[10px] border border-[#c3cddb] bg-surface text-[15px] text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 outline-none hover:border-[#9fb0c6] focus:border-bright focus:ring-3 focus:ring-bright/15 disabled:bg-bg disabled:text-muted aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error/10'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   icon?: ReactNode
@@ -63,18 +63,18 @@ export function Field({
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-center justify-between">
-        <label htmlFor={htmlFor} className="text-[13px] font-medium text-ink">
+        <label htmlFor={htmlFor} className="text-[14px] font-medium text-ink">
           {label}
         </label>
         {aside}
       </div>
       {children}
       {error ? (
-        <p className="text-[12px] font-medium text-error" role="alert">
+        <p className="text-[13px] font-medium text-error" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-[12px] text-muted">{hint}</p>
+        <p className="text-[13px] text-muted">{hint}</p>
       ) : null}
     </div>
   )
@@ -108,7 +108,7 @@ export function Checkbox({
       </span>
       <span>
         <span className="block text-[14px] text-ink">{label}</span>
-        {description && <span className="mt-0.5 block text-[12px] text-muted">{description}</span>}
+        {description && <span className="mt-0.5 block text-[13px] text-muted">{description}</span>}
       </span>
     </label>
   )

@@ -53,7 +53,7 @@ function ForgotPassword({ open, onClose }: { open: boolean; onClose: () => void 
               placeholder="name@jihc.kz"
             />
           </Field>
-          <Button type="submit" className="w-full" loading={state === 'sending'}>
+          <Button variant="glow" type="submit" className="w-full" loading={state === 'sending'}>
             {t.auth.resetSend}
           </Button>
         </form>

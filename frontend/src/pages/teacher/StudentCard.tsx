@@ -26,7 +26,7 @@ export function StudentName(props: Props) {
   const [open, setOpen] = useState(false)
   return <>
     <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
-      className="min-w-0 truncate text-left font-medium text-deep underline-offset-4 hover:underline">
+      className="min-w-0 truncate text-left text-[15px] font-medium hover:text-primary">
       {props.name}
     </button>
     {open && <StudentCard {...props} close={() => setOpen(false)} />}
@@ -53,40 +53,40 @@ function StudentCard({ id, name, group, subject, close }: Props & { close: () =>
   return <Modal open size="lg" title={name} description={title} onClose={close}>
     {report.loading ? <SkeletonRows rows={5} /> : report.error || !current || !a ?
       <p role="alert">{t.common.error}</p> :
-      <div className="space-y-5 text-sm">
+      <div className="space-y-6 text-[15px]">
         <p className={low.length ? 'font-semibold text-error' : 'text-muted'}>
-          {t.journal.below70} · {low.length} {low.map(s => s.name).join(', ')}
+          {t.journal.below70}: {low.length} {low.map(s => s.name).join(', ')}
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {report.data?.map(s => <button key={s.id} aria-pressed={s.id === current.id}
             onClick={() => setSelected(s.id)}
-            className="flex flex-col justify-between gap-1 rounded-xl border border-line p-3 text-left hover:bg-bg aria-pressed:border-primary aria-pressed:bg-ice">
+            className="flex flex-col justify-between gap-1 rounded-[8px] p-3 text-left hover:bg-line-soft aria-pressed:bg-light">
             <span>{s.name}</span>
             <strong className={cn('text-lg tabular', s.below && 'text-error')}>{s.average ?? '—'}</strong>
           </button>)}
         </div>
-        <h3 className="font-semibold">{current.name} · {trend}</h3>
+        <h3 className="border-b border-ink pb-2 font-semibold">{current.name}: {trend}</h3>
         {!current.scores.length ? <p>{noGrades}</p> :
           <div className="scrollbar-thin flex gap-1 overflow-x-auto pb-2">
             {current.scores.map(({ date, score, work }) => (
-              <div key={date} className="flex min-w-14 flex-1 flex-col items-center gap-1 text-xs tabular">
+              <div key={date} className="flex min-w-14 flex-1 flex-col items-center gap-1 text-[13px] tabular">
                 <strong>{score}</strong>
-                <div className="flex h-24 w-6 items-end rounded-md bg-bg">
-                  <div className="w-full rounded-md bg-primary" style={{ height: score + '%' }} />
+                <div className="flex h-24 w-6 items-end bg-line-soft">
+                  <div className="w-full bg-primary" style={{ height: score + '%' }} />
                 </div>
                 <span>{formatDate(date, locale, { day: '2-digit', month: '2-digit' })}</span>
                 <span className="text-center text-muted">{workLabels[locale][work.kind]} ×{work.weight}</span>
               </div>
             ))}
           </div>}
-        <section className="space-y-3 rounded-xl bg-bg p-4">
-          <h3 className="font-semibold">{attendance} · {a.rate === null ? noMarks : a.rate + '%'}</h3>
+        <section className="space-y-3">
+          <h3 className="border-b border-ink pb-2 font-semibold">{attendance}: {a.rate === null ? noMarks : a.rate + '%'}</h3>
           {a.rate !== null && <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(['present', 'late', 'absent', 'excused'] as const).map(status =>
-              <div key={status}><dt className="text-xs text-muted">{attendanceLabel[locale][status]}</dt>
+              <div key={status}><dt className="text-[14px] text-muted">{attendanceLabel[locale][status]}</dt>
                 <dd className="text-lg font-semibold">{a[status]}</dd></div>)}
           </dl>}
-          {USE_MOCKS && <p className="text-xs text-muted">{note}</p>}
+          {USE_MOCKS && <p className="text-[14px] text-muted">{note}</p>}
         </section>
       </div>}
   </Modal>

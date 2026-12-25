@@ -36,19 +36,18 @@ export default function CuratorPage() {
             const shown = rows.filter((r) => r.fullName.toLowerCase().includes(q.trim().toLowerCase()) && (!risk || atRisk(r)))
             return (
               <Section title={L(`${rows[0]?.groupName}: ${rows.length} студентов`, `${rows[0]?.groupName}: ${rows.length} студент`, `${rows[0]?.groupName}: ${rows.length} students`)}>
-                <div className="mb-4 flex flex-wrap items-center gap-4">
-                  <div className="min-w-56 flex-1"><Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Найти студента', 'Студентті табу', 'Find a student')} aria-label={L('Найти студента', 'Студентті табу', 'Find a student')} /></div>
+                <div className="my-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <div className="w-full max-w-md"><Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Найти студента', 'Студентті табу', 'Find a student')} aria-label={L('Найти студента', 'Студентті табу', 'Find a student')} /></div>
                   <Checkbox checked={risk} onChange={setRisk} label={L('Только те, кому нужна помощь', 'Тек көмек қажет жандар', 'Only those who need help')} />
                 </div>
-                <Table min={820} head={[L('Студент', 'Студент', 'Student'), L('Балл', 'Балл', 'Average'), L('Посещаемость', 'Қатысу', 'Attendance'), L('Оплата', 'Төлем', 'Payment'), L('Родитель', 'Ата-ана', 'Parent'), '']}>
+                <Table min={620} head={[L('Студент', 'Студент', 'Student'), L('Балл', 'Балл', 'Average'), L('Посещаемость', 'Қатысу', 'Attendance'), L('Оплата', 'Төлем', 'Payment'), L('Родитель', 'Ата-ана', 'Parent')]}>
                   {shown.map((r) => (
                     <tr key={r.studentId}>
-                      <td className="font-medium">{r.fullName}<p className="text-[12.5px] font-normal text-muted">{r.phone}</p></td>
+                      <td className="font-medium">{r.fullName}<p className="text-[14px] font-normal text-muted">{r.phone}</p><div className="flex flex-col gap-1">{r.attention && <Badge tone="warning">{L('Нужно внимание', 'Назар аудару керек', 'Needs attention')}</Badge>}{r.exemptUntil && <Badge>{L(`Освобождение до ${day(r.exemptUntil)}`, `${day(r.exemptUntil)} дейін босатылған`, `Exempt until ${day(r.exemptUntil)}`)}</Badge>}</div></td>
                       <td className={r.average < 70 ? 'tabular font-semibold text-error' : 'tabular'}>{r.average || '—'}</td>
                       <td className={r.attendanceRate < 85 ? 'tabular font-semibold text-error' : 'tabular'}>{r.attendanceRate}%</td>
-                      <td><Badge tone={labels.pay[r.pay][1]}>{labels.pay[r.pay][0]}</Badge></td>
-                      <td>{r.parentName}<p className="text-[12.5px] text-muted">{r.parentPhone}</p></td>
-                      <td><div className="flex flex-wrap gap-1.5">{r.attention && <Badge tone="warning">{L('Нужно внимание', 'Назар аудару керек', 'Needs attention')}</Badge>}{r.exemptUntil && <Badge>{L(`Освобождение до ${day(r.exemptUntil)}`, `${day(r.exemptUntil)} дейін босатылған`, `Exempt until ${day(r.exemptUntil)}`)}</Badge>}</div></td>
+                      <td>{r.pay === 'overdue' ? <Badge tone="error">{labels.pay[r.pay][0]}</Badge> : <span className={r.pay === 'paid' ? 'text-muted' : undefined}>{labels.pay[r.pay][0]}</span>}</td>
+                      <td>{r.parentName}<p className="text-[14px] text-muted">{r.parentPhone}</p></td>
                     </tr>
                   ))}
                 </Table>

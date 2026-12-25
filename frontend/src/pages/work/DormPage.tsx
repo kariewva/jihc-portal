@@ -63,21 +63,25 @@ function Evening({ date, rows, onSaved }: { date: string; rows: Resident[]; onSa
   return (
     <Section title={L(`На месте ${rows.length - absent} из ${rows.length}`, `${rows.length} ішінен ${rows.length - absent} орнында`, `${rows.length - absent} of ${rows.length} are here`)} hint={done ? L('Отметка сохранена, её можно исправить', 'Белгілеу сақталды, түзетуге болады', 'Saved, you can still correct it') : L('Отметьте тех, кого нет, и сохраните', 'Жоқтарды белгілеп, сақтаңыз', 'Mark those who are missing and save')}
       action={<Button size="sm" loading={busy} onClick={() => act('markDorm', { day: date, marks: rows.map((r) => ({ studentId: r.studentId, ...marks[r.studentId] })) }, L('Отметка сохранена', 'Белгілеу сақталды', 'Saved'))}>{L('Сохранить', 'Сақтау', 'Save')}</Button>}>
-      <Rows>
+      <div className="grid gap-x-12 lg:grid-cols-2">
         {rows.map((r) => {
           const m = marks[r.studentId]
           const gone = m.status === 'absent'
           return (
-            <Row key={r.studentId} title={r.fullName} meta={L(`комната ${r.room} · ${r.groupName}`, `${r.room} бөлме · ${r.groupName}`, `room ${r.room} · ${r.groupName}`)}>
+            <div key={r.studentId} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-soft py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className={cn('text-[15px] font-medium', gone && 'text-error')}>{r.fullName}</p>
+                <p className="text-[14px] text-muted">{L(`комната ${r.room}, ${r.groupName}`, `${r.room} бөлме, ${r.groupName}`, `room ${r.room}, ${r.groupName}`)}</p>
+              </div>
               {r.awayUntil && <Badge tone="primary">{L(`Дома до ${day(r.awayUntil)}`, `${day(r.awayUntil)} дейін үйде`, `Home until ${day(r.awayUntil)}`)}</Badge>}
               {gone && <Input className="h-9 w-40" value={m.reason ?? ''} onChange={(e) => setMarks({ ...marks, [r.studentId]: { status: 'absent', reason: e.target.value } })} placeholder={L('Причина', 'Себебі', 'Reason')} aria-label={L(`Причина: ${r.fullName}`, `Себебі: ${r.fullName}`, `Reason: ${r.fullName}`)} />}
-              <button aria-pressed={gone} onClick={() => setMarks({ ...marks, [r.studentId]: { status: gone ? 'present' : 'absent' } })} className={cn('h-9 w-28 rounded-[10px] text-[13px] font-medium', gone ? 'bg-error-soft text-error' : 'bg-success-soft text-success')}>
+              <button aria-pressed={gone} onClick={() => setMarks({ ...marks, [r.studentId]: { status: gone ? 'present' : 'absent' } })} className={cn('h-9 w-26 rounded-[8px] border text-[14px]', gone ? 'border-error bg-error font-medium text-white' : 'border-[#c3cddb] text-ink hover:border-[#9fb0c6] hover:bg-line-soft')}>
                 {gone ? L('Нет', 'Жоқ', 'Missing') : L('На месте', 'Орнында', 'Here')}
               </button>
-            </Row>
+            </div>
           )
         })}
-      </Rows>
+      </div>
     </Section>
   )
 }

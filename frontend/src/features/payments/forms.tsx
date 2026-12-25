@@ -41,7 +41,7 @@ export function ChargeForm({ rows, onClose, onDone }: { rows: AccountRow[]; onCl
       title={L('Новое начисление', 'Жаңа есептеу', 'New charge')}
       footer={
         <Button
-          variant="solid"
+         
           loading={busy}
           disabled={!chosen.length}
           onClick={async () => {
@@ -158,7 +158,7 @@ export function ImportForm({ onClose, onDone }: { onClose: () => void; onDone: (
         check &&
         !check.applied && (
           <Button
-            variant="solid"
+           
             loading={busy}
             disabled={!check.changes.length || bad > 0}
             onClick={async () => {

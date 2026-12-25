@@ -8,7 +8,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { StudentPick } from '@/features/work/StudentPick'
-import { FULL_FORM, Loaded, Note, Row, Rows, Section, useAct, useFormat, useL, useOp } from '@/features/work/ui'
+import { FULL_FORM, Actions, Loaded, Note, Section, Table, useAct, useFormat, useL, useOp } from '@/features/work/ui'
 import { clockNow } from '@/utils/clock'
 
 /** The psychologist and the medical office: each has a closed list of their own */
@@ -24,27 +24,39 @@ export default function CarePage() {
   const [form, setForm] = useState<'record' | 'exempt' | null>(null)
   const kind: Record<CareRecordRow['type'], string> = { consult: L('Консультация', 'Кеңес', 'Consultation'), appeal: L('Обращение', 'Өтініш', 'Request'), visit: L('Приём', 'Қабылдау', 'Visit') }
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <Note><Lock className="mr-1.5 inline size-4 align-[-3px]" />{L('Содержание записей видите только вы. Даже директор видит лишь их число. Каждое открытие записи остаётся в журнале.', 'Жазбалардың мазмұнын тек сіз көресіз. Директор да тек санын көреді. Әр ашу журналда қалады.', 'Only you see what the records say. Even the director sees just their number. Every opening is logged.')}</Note>
       <Section title={L('Записи', 'Жазбалар', 'Records')} action={<Button size="sm" icon={<Plus className="size-4" />} onClick={() => setForm('record')}>{L('Новая запись', 'Жаңа жазба', 'New record')}</Button>}>
         <Loaded state={records} empty={L('Записей нет', 'Жазбалар жоқ', 'No records')}>
           {(rows) => (
-            <Rows>
+            <Table stack head={[L('Студент', 'Студент', 'Student'), L('Группа', 'Топ', 'Group'), L('Вид', 'Түрі', 'Kind'), L('Дата', 'Күні', 'Date'), '']}>
               {rows.map((r) => (
-                <Row key={r.id} title={`${r.fullName} · ${r.groupName}`} meta={`${kind[r.type]}, ${day(r.day)}`}>
+                <tr key={r.id}>
+                  <td className="font-medium">{r.fullName}</td><td>{r.groupName}</td><td>{kind[r.type]}</td><td className="text-muted">{day(r.day)}</td>
+                  <Actions>
                   {r.flagged && <Badge tone="warning">{L(`Внимание до ${day(r.flagUntil)}`, `${day(r.flagUntil)} дейін назар аудару`, `Attention until ${day(r.flagUntil)}`)}</Badge>}
                   {r.flagged && <Button size="sm" variant="ghost" disabled={busy} onClick={() => act('dropFlag', { id: r.id }, L('Отметка снята', 'Белгі алынды', 'Flag removed'))}>{L('Снять отметку', 'Белгіні алу', 'Remove the flag')}</Button>}
                   <Button size="sm" variant="secondary" loading={busy} onClick={async () => { const x = await act('careRecord', { id: r.id }); if (x) setOpen({ title: `${r.fullName}, ${day(r.day)}`, body: x.body }) }}>{L('Открыть', 'Ашу', 'Open')}</Button>
-                </Row>
+                  </Actions>
+                </tr>
               ))}
-            </Rows>
+            </Table>
           )}
         </Loaded>
       </Section>
       {medic && (
         <Section title={L('Освобождения', 'Босатулар', 'Exemptions')} hint={L('Куратор и родитель узнают сразу. Освобождение от всех занятий закрывает пропуски.', 'Куратор мен ата-ана бірден біледі. Барлық сабақтан босату өткізілген сабақтарды жабады.', 'The curator and the parent learn at once. A full exemption covers the absences.')} action={<Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => setForm('exempt')}>{L('Выдать', 'Беру', 'Give')}</Button>}>
           <Loaded state={exempt} empty={L('Освобождений нет', 'Босатулар жоқ', 'No exemptions')}>
-            {(rows) => <Rows>{rows.map((e) => <Row key={e.id} title={`${e.fullName} · ${e.groupName}`} meta={`${e.scope === 'pe' ? L('Физкультура', 'Дене шынықтыру', 'Physical education') : L('Все занятия', 'Барлық сабақ', 'Every lesson')}, ${day(e.from)} – ${day(e.to)}`}>{e.active && <Badge tone="success">{L('Действует', 'Жарамды', 'Active')}</Badge>}</Row>)}</Rows>}
+            {(rows) => (
+              <Table stack head={[L('Студент', 'Студент', 'Student'), L('Группа', 'Топ', 'Group'), L('От чего', 'Неден', 'From what'), L('Когда', 'Қашан', 'When'), '']}>
+                {rows.map((e) => (
+                  <tr key={e.id}>
+                    <td className="font-medium">{e.fullName}</td><td>{e.groupName}</td><td>{e.scope === 'pe' ? L('Физкультура', 'Дене шынықтыру', 'Physical education') : L('Все занятия', 'Барлық сабақ', 'Every lesson')}</td><td className="text-muted">{day(e.from)} – {day(e.to)}</td>
+                    <Actions>{e.active && <Badge tone="success">{L('Действует', 'Жарамды', 'Active')}</Badge>}</Actions>
+                  </tr>
+                ))}
+              </Table>
+            )}
           </Loaded>
         </Section>
       )}

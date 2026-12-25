@@ -50,7 +50,7 @@ export function Modal({
       {open && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6">
           <motion.div
-            className="absolute inset-0 bg-[#0b1530]/30 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-ink/40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -78,7 +78,7 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             className={cn(
-              'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[22px] bg-surface shadow-pop sm:rounded-[22px]',
+              'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[14px] bg-surface shadow-pop outline-none sm:rounded-[14px]',
               { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size],
             )}
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
@@ -89,13 +89,13 @@ export function Modal({
             {(title || description) && (
               <div className="flex items-start justify-between gap-4 border-b border-line-soft px-6 pt-5 pb-4">
                 <div>
-                  {title && <h2 id={heading} className="text-[18px] font-semibold tracking-[-0.015em]">{title}</h2>}
-                  {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
+                  {title && <h2 id={heading} className="text-[20px] leading-tight font-semibold tracking-[-0.02em]">{title}</h2>}
+                  {description && <p className="mt-1 text-[14px] text-muted">{description}</p>}
                 </div>
                 <button
                   onClick={onClose}
                   aria-label={t.common.close}
-                  className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-ice hover:text-ink"
+                  className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-line-soft hover:text-ink"
                 >
                   <X className="size-[18px]" />
                 </button>

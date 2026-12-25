@@ -12,7 +12,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Tabs'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChildPicker } from '@/features/work/ChildPicker'
-import { FULL_FORM, Loaded, Note, Row, Rows, Section, useAct, useFormat, useL, useOp } from '@/features/work/ui'
+import { FULL_FORM, Actions, Loaded, Note, Section, Table, useAct, useFormat, useL, useOp } from '@/features/work/ui'
 import { formatDate } from '@/utils'
 import { clockNow } from '@/utils/clock'
 
@@ -59,7 +59,16 @@ function Orders({ studentId }: { studentId?: string }) {
   return (
     <Section title={L('Справки', 'Анықтамалар', 'Certificates')} hint={L('Готовую справку забирают в учебной части', 'Дайын анықтама оқу бөлімінен алынады', 'Collect a ready one at the academic office')} action={<Button size="sm" icon={<Plus className="size-4" />} onClick={() => setOpen(true)}>{L('Заказать', 'Тапсырыс беру', 'Order')}</Button>}>
       <Loaded state={state} empty={L('Вы ещё не заказывали справок', 'Анықтамаға әлі тапсырыс бермедіңіз', 'No certificates yet')}>
-        {(rows) => <Rows>{rows.map((c) => <Row key={c.id} title={names.kind[c.kind]} meta={[LANGS[c.lang], L(`${c.copies} экз.`, `${c.copies} дана`, `${c.copies} copies`), day(c.createdAt), c.note].filter(Boolean).join(' · ')}><Badge tone={names.status[c.status][1]}>{names.status[c.status][0]}</Badge></Row>)}</Rows>}
+        {(rows) => (
+          <Table stack head={[L('Справка', 'Анықтама', 'Certificate'), L('Язык', 'Тілі', 'Language'), L('Экземпляров', 'Дана саны', 'Copies'), L('Заказана', 'Тапсырыс күні', 'Ordered'), L('Состояние', 'Күйі', 'Status')]}>
+            {rows.map((c) => (
+              <tr key={c.id}>
+                <td className="font-medium">{names.kind[c.kind]}</td><td>{LANGS[c.lang]}</td><td className="tabular max-sm:hidden!">{c.copies}</td><td className="text-muted">{day(c.createdAt)}</td>
+                <td><Badge tone={names.status[c.status][1]}>{names.status[c.status][0]}</Badge>{c.note && <p className="text-[14px] text-muted">{c.note}</p>}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </Loaded>
       <Modal open={open} onClose={() => setOpen(false)} title={L('Заказать справку', 'Анықтамаға тапсырыс', 'Order a certificate')}>
         <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await act('orderCertificate', { studentId, kind, lang, copies, place }, L('Справка заказана', 'Тапсырыс берілді', 'Ordered'))) setOpen(false) }}>
@@ -94,20 +103,27 @@ function Office() {
         return (
           <div className="space-y-5">
             <Tabs value={tab} onChange={setTab} items={[{ value: 'new', label: L('Подготовить', 'Дайындау', 'To prepare'), count: list.new.length }, { value: 'ready', label: L('Выдать', 'Беру', 'To hand out'), count: list.ready.length }, { value: 'past', label: L('Прошлые', 'Өткендер', 'Past') }]} />
-            <Section>
-              {!list[tab].length && <p className="pt-5 text-[14px] text-muted">{L('Здесь пусто', 'Бұл жер бос', 'Nothing here')}</p>}
-              <div className="pt-5"><Rows>
+            <div>
+              {!list[tab].length && <p className="py-3 text-[15px] text-muted">{L('Здесь пусто', 'Бұл жер бос', 'Nothing here')}</p>}
+              {list[tab].length > 0 && <Table stack head={['№', L('Студент', 'Студент', 'Student'), L('Справка', 'Анықтама', 'Certificate'), L('Куда', 'Қайда', 'Where to'), L('Заказана', 'Тапсырыс күні', 'Ordered'), '']}>
                 {list[tab].map((c) => (
-                  <Row key={c.id} title={`${c.fullName} · ${c.groupName}`} meta={[`№${c.number}`, names.kind[c.kind], LANGS[c.lang], L(`${c.copies} экз.`, `${c.copies} дана`, `${c.copies} copies`), c.place, day(c.createdAt), c.note].filter(Boolean).join(' · ')}>
+                  <tr key={c.id}>
+                    <td className="tabular text-muted max-sm:hidden!">{c.number}</td>
+                    <td className="font-medium max-sm:basis-full">{c.fullName}<span className="ml-2 font-normal text-muted">{c.groupName}</span></td>
+                    <td>{names.kind[c.kind]}<p className="text-[14px] text-muted">{LANGS[c.lang]}, {L(`${c.copies} экз.`, `${c.copies} дана`, `${c.copies} copies`)}</p></td>
+                    <td className="text-muted">{c.place}{c.note && <p>{c.note}</p>}</td>
+                    <td className="text-muted">{day(c.createdAt)}</td>
+                    <Actions>
                     {c.status !== 'rejected' && <Button size="sm" variant="ghost" icon={<Printer className="size-4" />} onClick={() => show(c.id)}>{L('Открыть', 'Ашу', 'Open')}</Button>}
                     {c.status === 'new' && <Button size="sm" loading={busy} onClick={() => act('decideCertificate', { id: c.id, status: 'ready' }, L('Студент получит уведомление', 'Студентке хабарлама барады', 'The student is notified'))}>{L('Готова', 'Дайын', 'Ready')}</Button>}
                     {c.status === 'new' && <Button size="sm" variant="ghost" onClick={() => { setRefuse(c.id); setWhy('') }}>{L('Отказать', 'Бас тарту', 'Refuse')}</Button>}
                     {c.status === 'ready' && <Button size="sm" loading={busy} onClick={() => act('decideCertificate', { id: c.id, status: 'issued' }, L('Выдана', 'Берілді', 'Handed out'))}>{L('Выдал', 'Берілді', 'Handed out')}</Button>}
                     {tab === 'past' && <Badge tone={names.status[c.status][1]}>{names.status[c.status][0]}</Badge>}
-                  </Row>
+                    </Actions>
+                  </tr>
                 ))}
-              </Rows></div>
-            </Section>
+              </Table>}
+            </div>
             {paper && <Paper facts={paper} onClose={() => setPaper(undefined)} />}
             <Modal open={!!refuse} onClose={() => setRefuse(null)} size="sm" title={L('Почему отказ', 'Бас тарту себебі', 'Why refuse')}>
               <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (refuse && (await act('decideCertificate', { id: refuse, status: 'rejected', note: why }, L('Отправлено', 'Жіберілді', 'Sent')))) setRefuse(null) }}>

@@ -38,17 +38,30 @@ export default function RoomsPage() {
       {tab === 'rooms' && <Loaded state={rooms}>{(list) => {
         const room = list.find((r) => r.id === picked) ?? list.find((r) => r.kind === 'hall') ?? list[0]
         return (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="w-full sm:w-72"><Select value={room.id} onChange={(e) => setPicked(e.target.value)} aria-label={L('Кабинет', 'Кабинет', 'Room')}>{list.map((r) => <option key={r.id} value={r.id}>{r.name}, {L(`${r.capacity} мест`, `${r.capacity} орын`, `${r.capacity} seats`)}</option>)}</Select></div>
-              <p className="py-2.5 text-[13.5px] text-muted">{room.opens}–{room.closes}{room.responsible && L(`, отвечает ${room.responsible}`, `, жауапты ${room.responsible}`, `, kept by ${room.responsible}`)}{room.deputy && ` (${room.deputy})`}</p>
+          <div className="grid gap-x-12 gap-y-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+            <ul className="max-lg:hidden">
+              {list.map((r) => (
+                <li key={r.id}>
+                  <button aria-pressed={r.id === room.id} onClick={() => setPicked(r.id)} className={cn('flex w-full items-baseline justify-between gap-3 rounded-[8px] px-3 py-2 text-left text-[15px]', r.id === room.id ? 'bg-light font-semibold text-deep' : 'hover:bg-line-soft')}>
+                    <span className="min-w-0 truncate">{r.name}</span>
+                    <span className="tabular shrink-0 text-[14px] font-normal text-muted">{L(`${r.capacity} мест`, `${r.capacity} орын`, `${r.capacity} seats`)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="min-w-0 space-y-6">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] max-lg:hidden">{room.name}</h2>
+              <div className="w-full sm:w-72 lg:hidden"><Select value={room.id} onChange={(e) => setPicked(e.target.value)} aria-label={L('Кабинет', 'Кабинет', 'Room')}>{list.map((r) => <option key={r.id} value={r.id}>{r.name}, {L(`${r.capacity} мест`, `${r.capacity} орын`, `${r.capacity} seats`)}</option>)}</Select></div>
+              <p className="text-[14px] text-muted">{room.opens}–{room.closes}{room.responsible && L(`, отвечает ${room.responsible}`, `, жауапты ${room.responsible}`, `, kept by ${room.responsible}`)}{room.deputy && ` (${room.deputy})`}</p>
               {manager && <Button size="sm" variant="ghost" onClick={() => setEdit(room)}>{L('Изменить', 'Өзгерту', 'Edit')}</Button>}
             </div>
             <Week key={room.id} room={room} onBooked={bookings.reload} />
+            </div>
           </div>
         )
       }}</Loaded>}
-      {tab !== 'rooms' && <Section className="pt-5"><Loaded state={bookings}>{(b) => {
+      {tab !== 'rooms' && <div className="max-w-3xl"><Loaded state={bookings}>{(b) => {
         const list = tab === 'mine' ? b.mine : b.waiting
         if (!list.length) return <p className="text-[14px] text-muted">{tab === 'mine' ? L('Броней нет', 'Брондау жоқ', 'No bookings') : L('Запросов к вам нет', 'Сізге сұраулар жоқ', 'Nothing waits for you')}</p>
         return <Rows>{list.map((x) => (
@@ -57,7 +70,7 @@ export default function RoomsPage() {
               : <><Button size="sm" loading={busy} onClick={() => act('decideBooking', { id: x.id, ok: true }, L('Согласовано', 'Келісілді', 'Approved'))}>{L('Согласовать', 'Келісу', 'Approve')}</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => act('decideBooking', { id: x.id, ok: false }, L('Отклонено', 'Бас тартылды', 'Declined'))}>{L('Отклонить', 'Бас тарту', 'Decline')}</Button></>}
           </Row>
         ))}</Rows>
-      }}</Loaded></Section>}
+      }}</Loaded></div>}
       {edit && <RoomForm room={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} onDone={rooms.reload} />}
     </div>
   )
@@ -75,14 +88,14 @@ function Week({ room, onBooked }: { room: Room; onBooked: () => void }) {
       action={<div className="flex items-center gap-1"><IconButton label={L('Раньше', 'Ертерек', 'Earlier')} onClick={() => setMonday(plusDays(monday, -7))}><ChevronLeft className="size-5" /></IconButton><IconButton label={L('Позже', 'Кейін', 'Later')} onClick={() => setMonday(plusDays(monday, 7))}><ChevronRight className="size-5" /></IconButton><Button size="sm" onClick={() => setForm(monday > now ? monday : now)}>{L('Забронировать', 'Брондау', 'Book')}</Button></div>}>
       <Loaded state={state}>
         {(w) => (
-          <div className="grid gap-4 md:grid-cols-7 md:gap-2">
+          <div className="grid gap-4 pt-3 md:min-h-56 md:grid-cols-7 md:gap-3">
             {Array.from({ length: 7 }, (_, i) => plusDays(monday, i)).map((date) => {
               const items = [...w.lessons.map((x) => ({ ...x, kind: 'lesson' as const })), ...w.bookings.map((x) => ({ ...x, kind: x.status }))].filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start))
               return (
                 <div key={date} className={cn('min-w-0 space-y-1.5', date < now && 'opacity-60')}>
-                  <h3 className={cn('text-[13px] font-semibold capitalize', date === now && 'text-primary')}>{formatDate(date, locale, { weekday: 'short', day: 'numeric', month: 'short' })}</h3>
-                  {!items.length && <p className="text-[12.5px] text-muted">{L('Свободно', 'Бос', 'Free')}</p>}
-                  {items.map((x) => <div key={`${x.kind}${x.start}${x.title}`} className={cn('rounded-[9px] px-2.5 py-2 text-[12.5px]', x.kind === 'lesson' ? 'bg-line-soft' : x.kind === 'approved' ? 'bg-ice text-deep' : 'border border-dashed border-primary/40')}><span className="tabular block font-semibold">{x.start}–{x.end}</span><span className="wrap-anywhere">{x.title}</span>{x.kind === 'pending' && <span className="block text-muted">{L('ждёт ответа', 'жауап күтуде', 'waiting')}</span>}</div>)}
+                  <h3 className={cn('text-[14px] font-semibold first-letter:uppercase', date === now && 'text-primary')}>{formatDate(date, locale, { weekday: 'short', day: 'numeric', month: 'short' })}</h3>
+                  {!items.length && <p className="text-[14px] text-muted">{L('Свободно', 'Бос', 'Free')}</p>}
+                  {items.map((x) => <div key={`${x.kind}${x.start}${x.title}`} className={cn('rounded-[8px] px-2.5 py-2 text-[13px]', x.kind === 'lesson' ? 'bg-line-soft' : x.kind === 'approved' ? 'bg-light text-deep' : 'border border-dashed border-[#9fb0c6]')}><span className="tabular block font-semibold">{x.start}–{x.end}</span><span className="wrap-anywhere">{x.title}</span>{x.kind === 'pending' && <span className="block text-muted">{L('ждёт ответа', 'жауап күтуде', 'waiting')}</span>}</div>)}
                 </div>
               )
             })}

@@ -20,7 +20,7 @@ export default function DirectorPage() {
   const state = useOp('summary')
   const payments = useOp('payOverview')
   return (
-    <div className="plain-page">
+    <div>
       <Loaded state={state}>
         {(s) => (
           <>
@@ -105,8 +105,8 @@ function Decisions({ list, onDone }: { list: ApprovalRow[]; onDone: () => void }
               {back !== a.kind && (
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    variant="solid"
-                    className="rounded-[10px]"
+                   
+                   
                     loading={busy}
                     onClick={() => act('decideApproval', { kind: a.kind, ok: true }, L('Утверждено', 'Бекітілді', 'Approved'))}
                   >
@@ -114,7 +114,7 @@ function Decisions({ list, onDone }: { list: ApprovalRow[]; onDone: () => void }
                   </Button>
                   <Button
                     variant="outline"
-                    className="rounded-[10px] border-[#c3cddb]"
+                   
                     disabled={busy}
                     onClick={() => {
                       setBack(a.kind)
@@ -123,7 +123,7 @@ function Decisions({ list, onDone }: { list: ApprovalRow[]; onDone: () => void }
                   >
                     {L('Вернуть', 'Қайтару', 'Return')}
                   </Button>
-                  <ButtonLink to={PAGE[a.kind]} variant="outline" className="rounded-[10px] border-[#c3cddb]">
+                  <ButtonLink to={PAGE[a.kind]} variant="outline">
                     {L('Посмотреть', 'Қарау', 'Open')}
                   </ButtonLink>
                 </div>
@@ -144,13 +144,13 @@ function Decisions({ list, onDone }: { list: ApprovalRow[]; onDone: () => void }
                     required
                     minLength={3}
                     maxLength={500}
-                    className="rounded-[10px] border-[#c3cddb]"
+                   
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                   />
                 </Field>
                 <div className="flex gap-2">
-                  <Button type="submit" variant="solid" className="rounded-[10px]" loading={busy} disabled={note.trim().length < 3}>
+                  <Button type="submit" loading={busy} disabled={note.trim().length < 3}>
                     {L('Вернуть на доработку', 'Толықтыруға қайтару', 'Return for changes')}
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setBack(null)}>

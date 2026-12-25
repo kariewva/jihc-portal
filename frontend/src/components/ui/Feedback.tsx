@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, Inbox, RotateCcw } from 'lucide-react'
+import { AlertTriangle, RotateCcw } from 'lucide-react'
 import { cn } from '@/utils'
 import { Button } from './Button'
 import { useI18n } from '@/locales'
@@ -38,12 +38,10 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center px-6 py-10 text-center', className)}>
-      <span className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-ice text-primary [&_svg]:size-5">
-        {icon ?? <Inbox />}
-      </span>
-      <p className="text-[15px] font-semibold text-ink">{title}</p>
-      {text && <p className="mt-1 max-w-sm text-[13px] text-muted">{text}</p>}
+    <div className={cn('py-8', className)}>
+      {icon && <span className="mb-2 block [&_svg]:size-5">{icon}</span>}
+      <p className="text-[15px] text-ink">{title}</p>
+      {text && <p className="mt-1 max-w-md text-[14px] text-muted">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   )
@@ -108,8 +106,8 @@ export function ProgressRing({
 export function Bar({ value, tone = 'primary', className }: { value: number; tone?: 'primary' | 'success' | 'warning' | 'error'; className?: string }) {
   const color = { primary: 'bg-primary', success: 'bg-success', warning: 'bg-warning', error: 'bg-error' }[tone]
   return (
-    <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-line-soft', className)}>
-      <div className={cn('h-full rounded-full transition-[width] duration-700 ease-out', color)} style={{ width: `${value}%` }} />
+    <div className={cn('h-1.5 w-full overflow-hidden rounded-[2px] bg-line-soft', className)}>
+      <div className={cn('h-full transition-[width] duration-700 ease-out', color)} style={{ width: `${value}%` }} />
     </div>
   )
 }

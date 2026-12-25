@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Tabs'
 import { useToast } from '@/components/ui/Toast'
 import { useLabels } from '@/features/work/labels'
-import { FileLink, Loaded, Row, Rows, Section, useAct, useFormat, useL, useOp } from '@/features/work/ui'
+import { Actions, FileLink, Loaded, Row, Rows, Table, useAct, useFormat, useL, useOp } from '@/features/work/ui'
 
 export default function AdmissionPage() {
   const L = useL()
@@ -33,17 +33,20 @@ export default function AdmissionPage() {
               <Tabs value={tab} onChange={setTab} items={[{ value: 'review', label: L('Проверить', 'Тексеру', 'To check'), count: list.review.length }, { value: 'accepted', label: L('Приняты', 'Қабылданғандар', 'Accepted'), count: list.accepted.length }, { value: 'other', label: L('Остальные', 'Қалғандары', 'Others') }]} />
               <Button size="sm" disabled={!list.accepted.length} onClick={() => setOrder('')}>{L('Зачислить по приказу', 'Бұйрық бойынша қабылдау', 'Enrol by order')}</Button>
             </div>
-            <Section className="pt-5">
-              {!list[tab].length && <p className="text-[14px] text-muted">{L('Анкет нет', 'Сауалнамалар жоқ', 'No forms')}</p>}
-              <Rows>
+            <div>
+              {!list[tab].length && <p className="py-3 text-[15px] text-muted">{L('Анкет нет', 'Сауалнамалар жоқ', 'No forms')}</p>}
+              {list[tab].length > 0 && <Table stack head={[L('Абитуриент', 'Талапкер', 'Applicant'), L('Специальность', 'Мамандық', 'Specialty'), L('Форма обучения', 'Оқу түрі', 'Funding'), L('Школа', 'Мектеп', 'School'), L('Подана', 'Берілген күні', 'Sent'), '']}>
                 {list[tab].map((a) => (
-                  <Row key={a.id} title={a.fullName} meta={[a.specialty, labels.funding[a.funding], a.school, day(a.submittedAt)].join(' · ')}>
-                    <Badge tone={status[a.status][1]}>{status[a.status][0]}</Badge>
-                    <Button size="sm" variant="secondary" onClick={() => setOpen(a.id)}>{L('Открыть', 'Ашу', 'Open')}</Button>
-                  </Row>
+                  <tr key={a.id}>
+                    <td className="font-medium">{a.fullName}</td><td>{a.specialty}</td><td>{labels.funding[a.funding]}</td><td className="text-muted">{a.school}</td><td className="text-muted">{day(a.submittedAt)}</td>
+                    <Actions>
+                      {tab === 'other' && <Badge tone={status[a.status][1]}>{status[a.status][0]}</Badge>}
+                      <Button size="sm" variant="secondary" onClick={() => setOpen(a.id)}>{tab === 'review' ? L('Проверить', 'Тексеру', 'Check') : L('Открыть', 'Ашу', 'Open')}</Button>
+                    </Actions>
+                  </tr>
                 ))}
-              </Rows>
-            </Section>
+              </Table>}
+            </div>
             {open && <Review id={open} onClose={() => setOpen(null)} onDone={state.reload} />}
             <Modal open={order !== null} onClose={() => setOrder(null)} size="sm" title={L(`Зачислить: ${list.accepted.length}`, `Қабылдау: ${list.accepted.length}`, `Enrol: ${list.accepted.length}`)} description={L('Все принятые станут студентами первого курса своей специальности', 'Қабылданғандардың бәрі өз мамандығының бірінші курс студенттері болады', 'Everyone accepted becomes a first-year student of their specialty')}>
               <form className="space-y-4" onSubmit={async (e) => {

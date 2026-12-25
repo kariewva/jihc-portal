@@ -33,7 +33,7 @@ export default function WorkloadPage() {
         return (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3"><Tabs value={tab} onChange={setTab} items={[{ value: 'teachers', label: L('Преподаватели', 'Оқытушылар', 'Teachers') }, { value: 'lines', label: L('Предметы', 'Пәндер', 'Subjects') }]} /><ApprovalBadge status={w.approval.status} /></div>
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-2"><Tabs value={tab} onChange={setTab} items={[{ value: 'teachers', label: L('Преподаватели', 'Оқытушылар', 'Teachers') }, { value: 'lines', label: L('Предметы', 'Пәндер', 'Subjects') }]} /><ApprovalBadge status={w.approval.status} /></div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="ghost" icon={<Download className="size-4" />} onClick={() => downloadCsv('workload.csv', [head, ...w.lines.map((l) => [l.subject, l.groupName, l.teacher, l.autumn, l.spring, l.plan])])}>{L('Скачать для Excel', 'Excel үшін жүктеу', 'Download for Excel')}</Button>
                 {canEdit && <Button size="sm" variant="outline" icon={<Plus className="size-4" />} onClick={() => setForm({ subject: '', groupId: w.groups[0].id, teacher: '', autumn: '', spring: '', plan: '' })}>{L('Добавить', 'Қосу', 'Add')}</Button>}
@@ -43,12 +43,12 @@ export default function WorkloadPage() {
             {w.approval.status === 'returned' && <Note tone="warning">{w.approval.byName}: {w.approval.note}</Note>}
             {tab === 'teachers' ? (
               <Section title={L('Часы за год', 'Жылдық сағат', 'Hours a year')}>
-                <Table min={640} head={[L('Преподаватель', 'Оқытушы', 'Teacher'), L('Норма', 'Норма', 'Norm'), L('1 семестр', '1 семестр', 'Semester 1'), L('2 семестр', '2 семестр', 'Semester 2'), L('Всего', 'Барлығы', 'Total'), '']}>
+                <Table min={640} head={[L('Преподаватель', 'Оқытушы', 'Teacher'), '', L('Норма', 'Норма', 'Norm'), L('1 семестр', '1 семестр', 'Semester 1'), L('2 семестр', '2 семестр', 'Semester 2'), L('Всего', 'Барлығы', 'Total')]}>
                   {w.teachers.map((t) => (
                     <tr key={t.teacher}>
                       <td><button className="font-medium hover:text-primary" onClick={() => { setTeacher(t.teacher); setTab('lines') }}>{t.teacher}</button></td>
+                      <td><Badge tone={t.diff > 0 ? 'error' : t.diff < 0 ? 'warning' : 'neutral'}>{t.diff > 0 ? L(`перегрузка ${t.diff} ч`, `${t.diff} сағат артық`, `${t.diff} h over`) : t.diff < 0 ? L(`не хватает ${-t.diff} ч`, `${-t.diff} сағат жетпейді`, `${-t.diff} h short`) : L('по норме', 'норма бойынша', 'on norm')}</Badge></td>
                       <td className="tabular">{t.norm}</td><td className="tabular">{t.autumn}</td><td className="tabular">{t.spring}</td><td className="tabular font-semibold">{t.year}</td>
-                      <td><Badge tone={t.diff > 0 ? 'error' : t.diff < 0 ? 'warning' : 'success'}>{t.diff > 0 ? L(`перегрузка ${t.diff} ч`, `${t.diff} сағат артық`, `${t.diff} h over`) : t.diff < 0 ? L(`не хватает ${-t.diff} ч`, `${-t.diff} сағат жетпейді`, `${-t.diff} h short`) : L('Норма', 'Норма', 'On norm')}</Badge></td>
                     </tr>
                   ))}
                 </Table>

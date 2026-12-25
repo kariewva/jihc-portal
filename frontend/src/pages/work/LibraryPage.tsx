@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { isoDay, plusDays } from '@/core/kit'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Field, Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Tabs'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { StudentPick } from '@/features/work/StudentPick'
-import { FULL_FORM, Loaded, Row, Rows, Section, useAct, useFormat, useL, useOp } from '@/features/work/ui'
+import { FULL_FORM, Actions, Loaded, Table, useAct, useFormat, useL, useOp } from '@/features/work/ui'
 import { clockNow } from '@/utils/clock'
 
 export default function LibraryPage() {
@@ -32,36 +31,42 @@ export default function LibraryPage() {
         <Tabs value={tab} onChange={setTab} items={[{ value: 'loans', label: staff ? L('На руках', 'Берілгендер', 'On loan') : L('Мои книги', 'Кітаптарым', 'My books') }, { value: 'books', label: L('Каталог', 'Каталог', 'Catalogue') }]} />
         {staff && tab === 'books' && <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setForm({ title: '', author: '', year: '', copies: '1' })}>{L('Добавить книгу', 'Кітап қосу', 'Add a book')}</Button>}
       </div>
-      <Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Найти', 'Табу', 'Find')} aria-label={L('Найти', 'Табу', 'Find')} />
-      <Section className="pt-5">
+      <div className="max-w-md"><Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Найти', 'Табу', 'Find')} aria-label={L('Найти', 'Табу', 'Find')} /></div>
+      <div>
         {tab === 'loans' ? (
           <Loaded state={loans} empty={L('Книг на руках нет', 'Берілген кітап жоқ', 'No books on loan')}>
             {(rows) => (
-              <Rows>
+              <Table stack head={[L('Книга', 'Кітап', 'Book'), ...(staff ? [L('У кого', 'Кімде', 'Who has it'), L('Группа', 'Топ', 'Group')] : []), L('Вернуть до', 'Қайтару мерзімі', 'Due'), '']}>
                 {rows.filter((l) => find(`${l.title} ${l.fullName}`)).map((l) => (
-                  <Row key={l.id} title={l.title} meta={[staff && `${l.fullName}, ${l.groupName}`, l.returnedOn ? L(`возвращена ${day(l.returnedOn)}`, `${day(l.returnedOn)} қайтарылды`, `returned ${day(l.returnedOn)}`) : L(`вернуть до ${day(l.dueOn)}`, `${day(l.dueOn)} дейін қайтару`, `due ${day(l.dueOn)}`)].filter(Boolean).join(' · ')}>
-                    {l.overdue && <Badge tone="error">{L('Просрочена', 'Мерзімі өтті', 'Overdue')}</Badge>}
+                  <tr key={l.id}>
+                    <td className="font-medium">{l.title}</td>{staff && <><td>{l.fullName}</td><td>{l.groupName}</td></>}
+                    <td className={l.overdue ? 'font-medium text-error' : 'text-muted'}>{l.returnedOn ? L(`возвращена ${day(l.returnedOn)}`, `${day(l.returnedOn)} қайтарылды`, `returned ${day(l.returnedOn)}`) : day(l.dueOn)}{l.overdue && `, ${L('просрочена', 'мерзімі өтті', 'overdue')}`}</td>
+                    <Actions>
                     {staff && !l.returnedOn && <Button size="sm" variant="secondary" loading={busy} onClick={() => act('returnBook', { id: l.id }, L('Книга принята', 'Кітап қабылданды', 'Returned'))}>{L('Принять', 'Қабылдау', 'Take back')}</Button>}
-                  </Row>
+                    </Actions>
+                  </tr>
                 ))}
-              </Rows>
+              </Table>
             )}
           </Loaded>
         ) : (
           <Loaded state={books} empty={L('Каталог пуст', 'Каталог бос', 'The catalogue is empty')}>
             {(rows) => (
-              <Rows>
+              <Table stack head={[L('Книга', 'Кітап', 'Book'), L('Автор', 'Авторы', 'Author'), L('Год', 'Жылы', 'Year'), L('Свободно', 'Бос', 'Free'), ...(staff ? [''] : [])]}>
                 {rows.filter((b) => find(`${b.title} ${b.author}`)).map((b) => (
-                  <Row key={b.id} title={b.title} meta={`${b.author}, ${b.year}`}>
-                    <Badge tone={b.free ? 'success' : 'neutral'}>{L(`свободно ${b.free} из ${b.copies}`, `${b.copies} ішінен ${b.free} бос`, `${b.free} of ${b.copies} free`)}</Badge>
+                  <tr key={b.id}>
+                    <td className="font-medium">{b.title}</td><td>{b.author}</td><td className="tabular text-muted">{b.year}</td>
+                    <td className={b.free ? 'tabular' : 'tabular text-muted'}>{L(`${b.free} из ${b.copies}`, `${b.copies} ішінен ${b.free}`, `${b.free} of ${b.copies}`)}</td>
+                    {staff && <Actions>
                     {staff && b.free > 0 && <Button size="sm" variant="secondary" onClick={() => { setIssue(b); setWho('') }}>{L('Выдать', 'Беру', 'Lend')}</Button>}
-                  </Row>
+                    </Actions>}
+                  </tr>
                 ))}
-              </Rows>
+              </Table>
             )}
           </Loaded>
         )}
-      </Section>
+      </div>
       <Modal open={!!issue} onClose={() => setIssue(null)} size="sm" title={L('Выдать книгу', 'Кітап беру', 'Lend a book')} description={issue?.title}>
         <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (issue && (await act('issueBook', { bookId: issue.id, studentId: who, dueOn: due }, L('Книга выдана', 'Кітап берілді', 'Lent')))) setIssue(null) }}>
           <Field label={L('Кому', 'Кімге', 'To whom')} htmlFor="lib-who"><StudentPick id="lib-who" value={who} onChange={setWho} /></Field>

@@ -22,7 +22,7 @@ export function GradeEditor({ cell, changes, close, save }: {
   const title = cell.grade === null ? l.add : l.edit
   return (
     <Modal open size="sm" title={title} description={cell.name + ' · ' + formatDate(cell.date, locale)} onClose={close}>
-      <form className="space-y-4 text-sm" onSubmit={async e => {
+      <form className="space-y-4 text-[15px]" onSubmit={async e => {
         e.preventDefault()
         const next = changeGrade(changes, cell, value, reason)
         if (!next) return
@@ -44,16 +44,16 @@ export function GradeEditor({ cell, changes, close, save }: {
         </label>}
         {failed && <p role="alert" className="text-error">{failed}</p>}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={close}>{t.common.cancel}</Button>
+          <Button type="button" variant="outline" onClick={close}>{t.common.cancel}</Button>
           <Button type="submit" loading={saving} disabled={!value || Number(value) === cell.grade || (cell.grade !== null && !reason.trim())}>{t.common.save}</Button>
         </div>
       </form>
-      {!!history.length && <section className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
+      {!!history.length && <section className="mt-5 space-y-3 border-t border-line pt-4 text-[15px]">
         <h3 className="font-semibold">{l.history}</h3>
-        {history.map(entry => <div key={entry.at} className="rounded-xl bg-bg p-3">
+        {history.map(entry => <div key={entry.at} className="border-b border-line-soft pb-3">
           <div className="flex justify-between gap-2">
             <strong>{entry.before ?? '—'} → {entry.score}</strong>
-            <time className="text-xs text-muted" dateTime={entry.at}>{formatDate(entry.at, locale, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}</time>
+            <time className="text-[14px] text-muted" dateTime={entry.at}>{formatDate(entry.at, locale, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}</time>
           </div>
           {entry.reason && <p className="mt-1 break-words text-muted">{entry.reason}</p>}
         </div>)}

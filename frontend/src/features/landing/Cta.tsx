@@ -18,7 +18,7 @@ export function Cta() {
         <Reveal delay={0.1}>
           <p className="max-w-[380px] text-[16px] leading-relaxed text-muted">{t.landing.ctaText}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink to="/login" iconRight={<ArrowRight className="size-4" />}>
+            <ButtonLink variant="glow" to="/login" iconRight={<ArrowRight className="size-4" />}>
               {t.landing.ctaLogin}
             </ButtonLink>
             <ButtonLink to="/login?demo=1" variant="outline" icon={<PlayCircle className="size-4 text-primary" />}>

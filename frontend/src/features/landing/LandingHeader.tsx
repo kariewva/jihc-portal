@@ -50,7 +50,7 @@ export function LandingHeader() {
 
         <div className="flex items-center gap-2">
           <LanguageSwitcher className="hidden sm:inline-flex" />
-          <ButtonLink to="/login" size="sm" className="hidden h-9 sm:inline-flex" iconRight={<ArrowRight className="size-4" />}>
+          <ButtonLink variant="glow" to="/login" size="sm" className="hidden h-9 sm:inline-flex" iconRight={<ArrowRight className="size-4" />}>
             {t.common.login}
           </ButtonLink>
           <button
@@ -86,7 +86,7 @@ export function LandingHeader() {
               ))}
               <div className="flex items-center justify-between gap-3 pt-3">
                 <LanguageSwitcher />
-                <ButtonLink to="/login" size="sm" className="h-10 flex-1">
+                <ButtonLink variant="glow" to="/login" size="sm" className="h-10 flex-1">
                   {t.common.login}
                 </ButtonLink>
               </div>

@@ -95,7 +95,7 @@ export function LoginForm({
         </p>
       )}
 
-      <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+      <Button variant="glow" type="submit" size="lg" className="w-full" loading={isSubmitting}>
         {t.auth.submit}
       </Button>
     </form>

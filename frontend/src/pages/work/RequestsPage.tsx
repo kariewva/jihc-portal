@@ -28,13 +28,13 @@ export default function RequestsPage() {
   }
   const add = (kind: NonNullable<typeof form>, label: string) => <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => setForm(kind)}>{label}</Button>
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
       <Section title={L('Куратору', 'Кураторға', 'To the curator')} hint={L('Поломка, учёба или любой вопрос', 'Ақау, оқу немесе кез келген сұрақ', 'A repair, a study question or anything else')} action={add('appeal', L('Написать', 'Жазу', 'Write'))}>
         <Loaded state={appeals} empty={L('Обращений ещё нет', 'Өтініштер әлі жоқ', 'No requests yet')}>
           {(rows) => (
             <Rows>
               {rows.map((a) => (
-                <Row key={a.id} title={a.body} meta={<>{[topic[a.topic], a.room, day(a.createdAt)].filter(Boolean).join(' · ')}{a.ticketStatus && ` · ${labels.ticket[a.ticketStatus][0]}`}{a.answer && <span className="mt-1.5 block rounded-[10px] bg-bg px-3 py-2 text-ink">{a.answer}</span>}</>}>
+                <Row key={a.id} title={a.body} meta={<>{[topic[a.topic], a.room, day(a.createdAt)].filter(Boolean).join(' · ')}{a.ticketStatus && ` · ${labels.ticket[a.ticketStatus][0]}`}{a.answer && <span className="mt-1.5 block text-ink">{L('Ответ: ', 'Жауап: ', 'Answer: ')}{a.answer}</span>}</>}>
                   <Badge tone={state[a.status][1]}>{state[a.status][0]}</Badge>
                 </Row>
               ))}
@@ -67,11 +67,11 @@ function ParentCode() {
   return (
     <Section title={L('Код для родителя', 'Ата-анаға арналған код', 'Code for a parent')} hint={L('Родитель увидит оценки, пропуски и оплату. Код одноразовый, действует три дня.', 'Ата-ана бағаларды, қатысуды және төлемді көреді. Код бір реттік, үш күн жарамды.', 'A parent will see grades, absences and payments. The code works once, for three days.')}>
       {code ? (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <b className="tabular text-[22px] tracking-[0.12em]">{code}</b>
           <Button size="sm" variant="ghost" icon={<Copy className="size-4" />} onClick={() => navigator.clipboard?.writeText(code)}>{L('Копировать', 'Көшіру', 'Copy')}</Button>
         </div>
-      ) : <Button size="sm" variant="outline" loading={busy} onClick={async () => { const r = await act('parentCode', undefined); if (r) setCode(r.code) }}>{L('Создать код', 'Код жасау', 'Make a code')}</Button>}
+      ) : <Button className="mt-3" size="sm" variant="outline" loading={busy} onClick={async () => { const r = await act('parentCode', undefined); if (r) setCode(r.code) }}>{L('Создать код', 'Код жасау', 'Make a code')}</Button>}
     </Section>
   )
 }

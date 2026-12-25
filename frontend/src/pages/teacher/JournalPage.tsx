@@ -15,15 +15,14 @@ import { initialWork, readWorks, workLabels, type Works } from './work'
 import { applyChanges, cellKey, readChanges, type Cell, type Changes } from './journalChanges'
 import { useAsync } from '@/hooks/useAsync'
 import { teacherService } from '@/services/teacher.service'
-import { Card } from '@/components/ui/Card'
 import { Checkbox, Input, Select } from '@/components/ui/Input'
 import { Bar, EmptyState, Skeleton } from '@/components/ui/Feedback'
 import { useI18n } from '@/locales'
 import { cn, formatDate, scoreTone } from '@/utils'
 
 const cellTone = {
-  success: 'text-success',
-  primary: 'text-deep',
+  success: 'text-ink',
+  primary: 'text-ink',
   warning: 'text-warning',
   error: 'text-error font-semibold',
 }
@@ -92,30 +91,26 @@ export default function JournalPage() {
         <Input type="search" aria-label={t.journal.searchStudent} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.journal.searchStudent} icon={<Search />} />
       </div>
 
-      <div className="grid grid-cols-3 gap-3 md:max-w-xl">
+      <dl className="flex flex-wrap gap-x-14 gap-y-4">
         {[
           [t.journal.studentsCount, roster.length],
           [t.common.average, groupAvg],
           [t.journal.below70, risk],
         ].map(([k, v], i) => (
-          <Card key={k as string} className="p-4">
-            <p className="text-[12.5px] text-muted">{k}</p>
-            <p className={cn('tabular mt-1 text-[24px] font-semibold tracking-[-0.02em]', i === 2 && Number(v) > 0 && 'text-error')}>{v}</p>
-          </Card>
+          <div key={k as string}>
+            <dt className="text-[14px] text-muted">{k}</dt>
+            <dd className={cn('tabular mt-1 text-[30px] leading-tight font-semibold tracking-[-0.02em]', i === 2 && Number(v) > 0 && 'text-error')}>{v}</dd>
+          </div>
         ))}
-      </div>
+      </dl>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
         <Checkbox checked={belowOnly} onChange={setBelowOnly} label={t.journal.below70} />
-        <span role="status" className="tabular text-sm text-muted">
+        <GradeScalePicker format={format} setFormat={setFormat} />
+        <span role="status" className="tabular ml-auto text-[14px] text-muted">
           {t.journal.studentsCount} {rows.length} / {roster.length}
         </span>
       </div>
-
-      <Card className="p-4 text-sm">
-        <GradeScalePicker format={format} setFormat={setFormat} />
-        <p className="mt-2 text-muted">{l.hint} {labels[locale].hint}</p>
-      </Card>
       {workDate && <WorkEditor date={workDate} works={works} close={() => setWorkDate(null)}
         save={async (next, work) => {
           if (USE_MOCKS) {
@@ -134,7 +129,7 @@ export default function JournalPage() {
           await teacherService.saveGrade({ groupId, subjectId: subject, studentId: cell.studentId, date: cell.date, score, reason })
           journal.reload()
         }} />}
-      <Card className="overflow-hidden">
+      <div className="border-t border-ink">
         {journal.loading ? (
           <div className="space-y-2 p-5">
             {Array.from({ length: 8 }, (_, i) => (
@@ -145,26 +140,26 @@ export default function JournalPage() {
           <EmptyState title={t.journal.noStudents} />
         ) : (
           <div ref={(el) => { if (el && !USE_MOCKS) el.scrollLeft = el.scrollWidth }} className="scrollbar-thin max-h-[calc(100svh-320px)] min-h-[360px] overflow-auto">
-            <table className="w-full border-separate border-spacing-0 text-[13.5px]">
+            <table className="w-full border-separate border-spacing-0 text-[15px]">
               <thead>
-                <tr className="text-[12px] font-semibold text-faint">
-                  <th className="sticky top-0 left-0 z-30 min-w-[160px] sm:min-w-[220px] border-b border-line bg-surface px-4 py-3 text-left">{t.journal.fullName}</th>
+                <tr className="text-[13px] font-normal text-muted">
+                  <th className="sticky top-0 left-0 z-30 min-w-[160px] sm:min-w-[220px] border-b border-line bg-surface py-3 pr-4 text-left font-normal">{t.journal.fullName}</th>
                   {journal.data?.dates.map((d) => {
                     const work = works[d] ?? initialWork
                     const dateLabel = formatDate(d, locale, { day: '2-digit', month: '2-digit' })
                     return (
                     <th key={d} className="tabular sticky top-0 z-20 min-w-[52px] border-b border-line bg-surface px-1 py-3 text-center font-medium">
                       <button onClick={() => setWorkDate(d)}
-                        className="rounded-lg px-2 py-1 text-muted hover:bg-ice hover:text-deep">
+                        className="rounded-[8px] px-2 py-1 text-ink hover:bg-line-soft">
                         {dateLabel}
-                        <span className="mt-1 block whitespace-nowrap text-xs font-medium text-deep">
+                        <span className="mt-0.5 block whitespace-nowrap text-[13px] font-normal text-muted">
                           {l[work.kind]} ×{work.weight}
                         </span>
                       </button>
                     </th>
                     )
                   })}
-                  <th aria-sort={sort} className="sticky top-0 sm:right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-l border-line bg-surface px-4 py-3 text-right">
+                  <th aria-sort={sort} className="sticky top-0 sm:right-0 z-30 min-w-[84px] sm:min-w-[120px] border-b border-line bg-surface px-4 py-3 text-right">
                     <button onClick={() => setSort((v) => v === 'none' ? 'descending' : v === 'descending' ? 'ascending' : 'none')} className={cn('inline-flex items-center gap-1 hover:text-ink', sort !== 'none' && 'text-primary')}>
                       {format === 'raw' ? l.result : formats[format]} <SortIcon className="size-3.5" />
                     </button>
@@ -174,7 +169,7 @@ export default function JournalPage() {
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={r.studentId} className="group">
-                    <td className="sticky left-0 z-10 border-b border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
+                    <td className="sticky left-0 z-10 border-b border-line-soft bg-surface py-2.5 pr-4 group-hover:bg-bg">
                       <span className="tabular mr-2.5 inline-block w-5 text-faint">{i + 1}</span>
                       <StudentName id={r.studentId} name={r.fullName} group={groupId} subject={subject} />
                     </td>
@@ -185,15 +180,15 @@ export default function JournalPage() {
                         <td key={date} className="tabular border-b border-line-soft px-1 py-1 text-center group-hover:bg-bg">
                           <button
                             aria-label={[r.fullName, formatDate(date, locale), g === null ? labels[locale].add : labels[locale].edit, g].join(' ')}
-                            className={cn('size-11 rounded-lg transition-colors enabled:hover:bg-light focus-visible:bg-ice',
-                              edited && 'bg-ice', g === null ? 'text-faint' : cellTone[scoreTone(g)])}
+                            className={cn('size-11 rounded-lg transition-colors enabled:hover:bg-light focus-visible:bg-light',
+                              edited && 'bg-light', g === null ? 'text-faint' : cellTone[scoreTone(g)])}
                             onClick={() => setCell({ studentId: r.studentId, name: r.fullName, date, grade: g })}>
                             {g ?? '+'}
                           </button>
                         </td>
                       )
                     })}
-                    <td className="sm:sticky sm:right-0 z-10 border-b border-l border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
+                    <td className="sm:sticky sm:right-0 z-10 border-b border-line-soft bg-surface px-4 py-2.5 group-hover:bg-bg">
                       <div className="flex items-center justify-end gap-2.5">
                         <Bar value={r.average} tone={scoreTone(r.average)} className="hidden w-12 sm:block" />
                         <span className="tabular text-right font-semibold">
@@ -210,7 +205,10 @@ export default function JournalPage() {
             </table>
           </div>
         )}
-      </Card>
+        <p className="mt-3 text-[14px] text-muted">
+          {l.hint} {labels[locale].hint}
+        </p>
+      </div>
     </div>
   )
 }

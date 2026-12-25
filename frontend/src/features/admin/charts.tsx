@@ -2,8 +2,8 @@ import { useI18n } from '@/locales'
 import { formatDate } from '@/utils'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-const axis = { tickLine: false, axisLine: false, tick: { fontSize: 12, fill: '#7B8494' } }
-const tip = { borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 13 }
+const axis = { tickLine: false, axisLine: false, tick: { fontSize: 13, fill: '#7B8494' } }
+const tip = { borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13 }
 
 export function ActivityChart({ data }: { data: { date: string; students: number; teachers: number }[] }) {
   const { t, locale } = useI18n()
@@ -15,9 +15,9 @@ export function ActivityChart({ data }: { data: { date: string; students: number
         <XAxis dataKey="date" tickFormatter={day} {...axis} />
         <YAxis {...axis} />
         <Tooltip labelFormatter={(l) => formatDate(String(l), locale, { weekday: 'long', day: 'numeric', month: 'long' })} contentStyle={tip} cursor={{ fill: '#EFF6FF' }} />
-        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12.5, paddingTop: 8 }} />
-        <Bar dataKey="students" name={t.ui.students} fill="#3478FF" radius={[6, 6, 0, 0]} maxBarSize={28} animationDuration={900} />
-        <Bar dataKey="teachers" name={t.ui.teachers} fill="#C5DCFF" radius={[6, 6, 0, 0]} maxBarSize={28} animationDuration={900} />
+        <Legend formatter={(v) => <span className="text-ink">{v}</span>} iconType="square" iconSize={8} wrapperStyle={{ fontSize: 14, paddingTop: 8 }} />
+        <Bar dataKey="students" name={t.ui.students} fill="#2563EB" radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+        <Bar dataKey="teachers" name={t.ui.teachers} fill="#C5DCFF" radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -32,9 +32,9 @@ export function GroupPerformanceChart({ data }: { data: { group: string; average
         <XAxis dataKey="group" {...axis} />
         <YAxis domain={[0, 100]} {...axis} />
         <Tooltip contentStyle={tip} cursor={{ fill: '#EFF6FF' }} />
-        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12.5, paddingTop: 8 }} />
-        <Bar dataKey="average" name={t.common.average} fill="#2563EB" radius={[6, 6, 0, 0]} maxBarSize={30} animationDuration={900} />
-        <Bar dataKey="attendance" name={t.admin.attendancePct} fill="#93BBFF" radius={[6, 6, 0, 0]} maxBarSize={30} animationDuration={900} />
+        <Legend formatter={(v) => <span className="text-ink">{v}</span>} iconType="square" iconSize={8} wrapperStyle={{ fontSize: 14, paddingTop: 8 }} />
+        <Bar dataKey="average" name={t.common.average} fill="#2563EB" radius={[2, 2, 0, 0]} maxBarSize={30} isAnimationActive={false} />
+        <Bar dataKey="attendance" name={t.admin.attendancePct} fill="#93BBFF" radius={[2, 2, 0, 0]} maxBarSize={30} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   )

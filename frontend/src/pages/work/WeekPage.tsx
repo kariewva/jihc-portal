@@ -20,7 +20,6 @@ type WeekData = OpResult<'week'>
 
 export default function WeekPage() {
   const L = useL()
-  const { locale } = useI18n()
   const { day } = useFormat()
   const { user } = useAuth()
   const canEdit = user?.role === 'deputy'
@@ -34,7 +33,7 @@ export default function WeekPage() {
   const [form, setForm] = useState<'absence' | 'import' | null>(null)
   const refresh = () => { weeks.reload(); week.reload() }
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="w-full sm:w-72">
           <Select value={current} onChange={(e) => setMonday(e.target.value)} aria-label={L('Неделя', 'Апта', 'Week')}>
@@ -59,20 +58,7 @@ export default function WeekPage() {
               </Section>
               <Section title={L('Расписание', 'Кесте', 'Timetable')} hint={canEdit ? L('Нажмите на урок, чтобы поставить замену, сменить кабинет или отменить', 'Ауыстыру, кабинетті өзгерту немесе болдырмау үшін сабақты басыңыз', 'Click a lesson to substitute, move or cancel it') : undefined}
                 action={<div className="w-32"><Select value={shown} onChange={(e) => setGroup(e.target.value)} aria-label={L('Группа', 'Топ', 'Group')}>{groups.map((g) => <option key={g}>{g}</option>)}</Select></div>}>
-                <div className="grid gap-4 md:grid-cols-5 md:gap-3">
-                  {Array.from({ length: 5 }, (_, i) => plusDays(w.monday, i)).map((date) => (
-                    <div key={date} className="min-w-0 space-y-2">
-                      <h3 className="text-[13px] font-semibold capitalize">{formatDate(date, locale, { weekday: 'short', day: 'numeric', month: 'short' })}</h3>
-                      {w.lessons.filter((l) => l.date === date && l.groupName === shown).map((l) => (
-                        <button key={l.id} disabled={!canEdit || date < isoDay(clockNow())} onClick={() => setLesson(l)} className={cn('w-full rounded-[10px] border border-line p-2.5 text-left text-[13px] enabled:hover:border-bright', l.substitution && 'border-warning/40 bg-warning-soft', l.cancelled && 'bg-error-soft line-through')}>
-                          <span className="tabular block text-[12px] text-muted">{l.pair}. {l.start}</span>
-                          <span className="block wrap-anywhere font-medium">{l.subject}</span>
-                          <span className="block text-[12.5px] text-muted">{l.teacher}, {l.room}</span>
-                        </button>
-                      ))}
-                    </div>
-                  ))}
-                </div>
+                <Timetable lessons={w.lessons.filter((l) => l.groupName === shown)} monday={w.monday} canEdit={canEdit} onPick={setLesson} />
               </Section>
               {lesson && <LessonForm lesson={lesson} week={w} onClose={() => setLesson(null)} onDone={refresh} />}
             </>
@@ -85,6 +71,50 @@ export default function WeekPage() {
   )
 }
 
+function Timetable({ lessons, monday, canEdit, onPick }: { lessons: Lesson[]; monday: string; canEdit: boolean; onPick: (l: Lesson) => void }) {
+  const L = useL()
+  const { locale } = useI18n()
+  const days = Array.from({ length: 5 }, (_, i) => plusDays(monday, i))
+  const pairs = [...new Set(lessons.map((l) => l.pair))].sort((a, b) => a - b)
+  const now = isoDay(clockNow())
+  const name = (d: string) => formatDate(d, locale, { weekday: 'short', day: 'numeric', month: 'short' })
+  const cell = (l: Lesson) => (
+    <button key={l.id} disabled={!canEdit || l.date < now} onClick={() => onPick(l)} className={cn('-mx-2 block w-[calc(100%+16px)] rounded-[8px] px-2 py-1.5 text-left enabled:hover:bg-line-soft', l.cancelled && 'text-error line-through')}>
+      <span className="block wrap-anywhere text-[15px] leading-snug font-medium">{l.subject}</span>
+      <span className="mt-0.5 block text-[14px] text-muted">{l.teacher}, {l.room}</span>
+      {l.substitution && !l.cancelled && <span className="mt-0.5 block text-[14px] text-warning">{l.substitution.note}</span>}
+    </button>
+  )
+  return (
+    <>
+      <table className="w-full table-fixed text-left align-top max-lg:hidden">
+        <thead>
+          <tr className="border-b border-line text-[14px]">
+            <th className="w-16 py-2.5 font-normal text-muted">{L('Пара', 'Жұп', 'Pair')}</th>
+            {days.map((d) => <th key={d} className={cn('py-2.5 pr-5 font-semibold first-letter:uppercase', d === now && 'text-primary')}>{name(d)}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line-soft">
+          {pairs.map((p) => (
+            <tr key={p} className="align-top">
+              <th className="tabular py-3.5 text-[14px] font-normal text-muted"><b className="block text-[15px] font-semibold text-ink">{p}</b>{lessons.find((l) => l.pair === p)!.start}</th>
+              {days.map((d) => <td key={d} className="py-2 pr-5">{lessons.filter((l) => l.date === d && l.pair === p).map(cell)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="space-y-6 pt-3 lg:hidden">
+        {days.map((d) => (
+          <div key={d}>
+            <h3 className="border-b border-line pb-1.5 text-[15px] font-semibold first-letter:uppercase">{name(d)}</h3>
+            {lessons.filter((l) => l.date === d).map((l) => <div key={l.id} className="flex gap-4 border-b border-line-soft py-1.5"><span className="tabular w-11 shrink-0 pt-1.5 text-[14px] text-muted">{l.start}</span><div className="min-w-0 flex-1">{cell(l)}</div></div>)}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function Issues({ week: w, canEdit, onPick }: { week: WeekData; canEdit: boolean; onPick: (l: Lesson) => void }) {
   const L = useL()
   const { day } = useFormat()
@@ -92,7 +122,7 @@ function Issues({ week: w, canEdit, onPick }: { week: WeekData; canEdit: boolean
   return (
     <Rows>
       {w.issues.map((i, n) => {
-        if (i.kind === 'hours') return <Row key={n} title={L(`${i.groupName}: ${i.subject}, ${i.have} ч из ${i.need}`, `${i.groupName}: ${i.subject}, ${i.need} сағаттан ${i.have}`, `${i.groupName}: ${i.subject}, ${i.have} of ${i.need} hours`)}><Badge>{L('Меньше нагрузки', 'Жүктемеден аз', 'Below the workload')}</Badge></Row>
+        if (i.kind === 'hours') return <Row key={n} title={L(`${i.groupName}: ${i.subject}, ${i.have} ч из ${i.need}`, `${i.groupName}: ${i.subject}, ${i.need} сағаттан ${i.have}`, `${i.groupName}: ${i.subject}, ${i.have} of ${i.need} hours`)}><Badge>{L('меньше нагрузки', 'жүктемеден аз', 'below the workload')}</Badge></Row>
         const l = i.lesson
         const what = i.kind === 'absent' ? L(`${l.teacher} отсутствует: ${i.reason}`, `${l.teacher} жоқ: ${i.reason}`, `${l.teacher} is away: ${i.reason}`)
           : i.kind === 'teacher' ? L(`${l.teacher} в двух группах: ${l.groupName} и ${i.other}`, `${l.teacher} екі топта: ${l.groupName} және ${i.other}`, `${l.teacher} has two groups: ${l.groupName} and ${i.other}`)

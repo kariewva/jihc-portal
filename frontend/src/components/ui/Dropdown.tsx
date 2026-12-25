@@ -44,7 +44,7 @@ export function Dropdown({
             exit={{ opacity: 0, y: side === 'bottom' ? -4 : 4, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'absolute z-50 min-w-48 rounded-[14px] border border-line bg-surface/98 p-1.5 shadow-pop backdrop-blur-xl',
+              'absolute z-50 min-w-48 rounded-[10px] border border-line bg-surface p-1 shadow-pop',
               align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left',
               side === 'bottom' ? 'top-[calc(100%+8px)]' : 'bottom-[calc(100%+8px)]',
               className,
@@ -75,8 +75,8 @@ export function MenuItem({
     <button
       onClick={onClick}
       className={cn(
-        'flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left text-[13.5px] transition-colors duration-150 [&_svg]:size-4',
-        danger ? 'text-error hover:bg-error-soft' : active ? 'bg-ice text-deep' : 'text-ink hover:bg-ice',
+        'flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-left text-[14px] transition-colors duration-150 [&_svg]:size-4',
+        danger ? 'text-error hover:bg-error-soft' : active ? 'bg-light text-deep' : 'text-ink hover:bg-line-soft',
       )}
     >
       {icon && <span className={cn(danger ? 'text-error' : 'text-muted')}>{icon}</span>}

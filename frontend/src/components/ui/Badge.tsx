@@ -3,13 +3,14 @@ import { cn } from '@/utils'
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'error' | 'demo'
 
+/** a status is a coloured word: a filled pill beside every row pulls the eye from the row itself */
 const tones: Record<Tone, string> = {
-  neutral: 'bg-line-soft text-muted',
-  primary: 'bg-ice text-deep',
-  success: 'bg-success-soft text-success',
-  warning: 'bg-warning-soft text-warning',
-  error: 'bg-error-soft text-error',
-  demo: 'bg-ink text-white',
+  neutral: 'text-muted',
+  primary: 'text-deep',
+  success: 'text-success',
+  warning: 'text-warning',
+  error: 'text-error',
+  demo: 'text-ink',
 }
 
 export function Badge({
@@ -26,7 +27,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1.5 text-[14px] font-medium',
         tones[tone],
         className,
       )}
@@ -42,7 +43,7 @@ export function DemoBadge({ label = 'Demo', className }: { label?: string; class
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center gap-1 rounded-md border border-dashed border-primary/40 bg-ice px-1.5 text-[11px] font-semibold tracking-wide text-primary uppercase',
+        'inline-flex items-center text-[13px] font-medium text-muted',
         className,
       )}
     >

@@ -16,7 +16,7 @@ export function SchoolDate({ id, value, onChange }: {
     <button id={id} type="button" aria-haspopup="dialog" onClick={() => {
       const d = fromISODate(value)
       setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
-    }} className="flex h-11 w-full items-center justify-between rounded-xl border border-line bg-surface px-3 text-sm">
+    }} className="flex h-11 w-full items-center justify-between rounded-[10px] border border-[#c3cddb] bg-surface px-3 text-[15px]">
       {formatDate(value, locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
       <CalendarDays className="size-4 text-muted" />
     </button>
@@ -26,7 +26,7 @@ export function SchoolDate({ id, value, onChange }: {
           const next = new Date(month.getFullYear(), month.getMonth() + n, 1)
           const Icon = n < 0 ? ChevronLeft : ChevronRight
           return <button key={n} type="button" aria-label={label(next)} onClick={() => setMonth(next)}
-            className={cn('grid size-10 place-items-center rounded-xl hover:bg-ice', n > 0 && 'order-last')}>
+            className={cn('grid size-10 place-items-center rounded-[8px] hover:bg-line-soft', n > 0 && 'order-last')}>
             <Icon className="size-4" />
           </button>
         })}
@@ -42,7 +42,7 @@ export function SchoolDate({ id, value, onChange }: {
             aria-label={formatDate(d, locale, { dateStyle: 'full' })}
             onClick={() => { onChange(iso); setMonth(null) }}
             className={cn('h-10 rounded-lg disabled:cursor-not-allowed disabled:bg-bg disabled:text-faint',
-              iso === value ? 'bg-primary text-white' : 'enabled:hover:bg-ice')}>{d.getDate()}</button>
+              iso === value ? 'bg-primary text-white' : 'enabled:hover:bg-line-soft')}>{d.getDate()}</button>
         })}
       </div>
     </Modal>}

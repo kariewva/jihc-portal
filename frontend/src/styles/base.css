@@ -105,6 +105,7 @@
 }
 
 .workspace {
+  --header-h: 60px;
   --rail: var(--sidebar-w);
 }
 .workspace[data-compact="true"] {

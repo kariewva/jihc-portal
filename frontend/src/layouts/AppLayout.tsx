@@ -71,7 +71,7 @@ export default function AppLayout() {
             <button
               aria-label={t.common.close}
               onClick={() => setMobileOpen(false)}
-              className="absolute top-3 right-3 grid size-11 place-items-center rounded-lg hover:bg-white"
+              className="absolute top-2 right-3 grid size-11 place-items-center rounded-[8px] hover:bg-line-soft"
             >
               <X className="size-5" />
             </button>

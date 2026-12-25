@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
-import { ChevronsLeft, LogOut } from 'lucide-react'
+import { ChevronsUpDown, PanelLeft } from 'lucide-react'
 import { Logo, LogoMark } from '@/components/shared/Logo'
 import { Avatar } from '@/components/shared/Avatar'
+import { Dropdown } from '@/components/ui/Dropdown'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useI18n } from '@/locales'
 import { cn } from '@/utils'
+import { UserMenu } from './UserMenu'
 import { navFor, type NavItem } from './navConfig'
 
 function Item({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
@@ -16,110 +17,101 @@ function Item({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boole
       end
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex min-h-11 py-2 items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium transition-colors duration-150',
-          isActive ? 'text-deep' : 'text-muted hover:bg-white/70 hover:text-ink',
-          collapsed && 'justify-center px-0',
+          'group flex min-h-11 items-center gap-3 rounded-[8px] px-3 py-1.5 text-[14px] leading-snug transition-colors duration-150 lg:min-h-9',
+          isActive ? 'bg-light font-semibold text-deep' : 'text-ink hover:bg-line-soft',
+          collapsed && 'justify-center px-0 lg:min-h-10',
         )
       }
     >
       {({ isActive }) => (
         <>
-          {isActive && (
-            <motion.span
-              layoutId="nav-active"
-              className="absolute inset-0 rounded-[12px] bg-white shadow-xs ring-1 ring-light"
-              transition={{ type: 'spring', stiffness: 480, damping: 38 }}
-            />
-          )}
-          {isActive && <span className="absolute top-1/2 -left-3 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />}
-          <Icon className={cn('relative size-[19px] shrink-0', isActive ? 'text-primary' : 'text-faint group-hover:text-ink')} />
-          {!collapsed && <span className="relative text-balance">{item.label}</span>}
-          {!collapsed && item.badge && (
-            <span className="relative ml-auto rounded-md border border-dashed border-primary/40 px-1.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
-              {item.badge}
-            </span>
-          )}
+          <Icon className={cn('size-[18px] shrink-0', isActive ? 'text-deep' : 'text-muted group-hover:text-ink')} strokeWidth={1.75} />
+          {!collapsed && <span className="min-w-0">{item.label}</span>}
         </>
       )}
     </NavLink>
   )
 }
 
-export function SidebarContent({
-  collapsed,
-  onToggle,
-  onNavigate,
-}: {
-  collapsed: boolean
-  onToggle?: () => void
-  onNavigate?: () => void
-}) {
-  const { user, logout } = useAuth()
+/** The menu holds only the sections of the role; what concerns the person sits under their name at the bottom */
+export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void }) {
+  const { user } = useAuth()
   const { t } = useI18n()
   if (!user) return null
   const nav = navFor(user, t)
   const name = `${user.firstName} ${user.lastName}`
   const sub = user.role === 'student' ? `${t.common.group} ${user.groupName}` : t.auth.roles[user.role][0]
+  const toggleLabel = collapsed ? t.nav.expand : t.nav.collapse
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn('flex h-[var(--header-h)] shrink-0 items-center px-5', collapsed && 'justify-center px-0')}>
-        {collapsed ? <LogoMark /> : <Logo to="/" />}
-      </div>
-
-      <nav className="scrollbar-thin flex-1 space-y-1 overflow-y-auto px-3 pt-3" aria-label={t.shell.menu}>
-        {nav.main.map((i) => (
-          <div key={i.to}>
-            {i.section && (collapsed
-              ? <div className="mx-3 my-2 border-t border-line" />
-              : <p className="px-3 pt-4 pb-1.5 text-xs font-semibold text-muted">{t.shell[i.section]}</p>)}
-            <Item item={i} collapsed={collapsed} onNavigate={onNavigate} />
-          </div>
-        ))}
-        <div className="!my-4 mx-3 h-px bg-line" />
-        {nav.secondary.map((i) => (
-          <Item key={i.to} item={i} collapsed={collapsed} onNavigate={onNavigate} />
-        ))}
-      </nav>
-
-      <div className="space-y-2 p-3">
+      <div className={cn('flex shrink-0 items-center justify-between', collapsed ? 'flex-col gap-2 pt-3' : 'h-[var(--header-h)] pr-3 pl-5')}>
+        {collapsed ? <LogoMark size={32} /> : <Logo to="/" />}
         {onToggle && (
           <button
             onClick={onToggle}
-            className={cn(
-              'flex h-10 w-full items-center gap-3 rounded-[12px] px-3 text-[13px] font-medium text-muted transition-colors hover:bg-white/70 hover:text-ink',
-              collapsed && 'justify-center px-0',
-            )}
-            aria-label={collapsed ? t.nav.expand : t.nav.collapse}
-            title={collapsed ? t.nav.expand : t.nav.collapse}
+            aria-label={toggleLabel}
+            aria-expanded={!collapsed}
+            title={toggleLabel}
+            className="grid size-9 place-items-center rounded-[8px] text-muted transition-colors hover:bg-line-soft hover:text-ink"
           >
-            <ChevronsLeft className={cn('size-[18px] transition-transform duration-300', collapsed && 'rotate-180')} />
-            {!collapsed && t.nav.collapse}
+            <PanelLeft className="size-[18px]" strokeWidth={1.75} />
           </button>
         )}
-        <div className={cn('flex items-center gap-3 rounded-[14px] border border-white bg-white/70 p-2.5 shadow-xs', collapsed && 'justify-center p-1.5')}>
-          <Avatar name={name} size={collapsed ? 34 : 38} />
-          <AnimatePresence initial={false}>
-            {!collapsed && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-w-0 flex-1">
-                <p className="truncate text-[13.5px] font-semibold text-ink">{name}</p>
-                <p className="truncate text-[12px] text-muted">{sub}</p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          {!collapsed && (
+      </div>
+
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pt-2 pb-4" aria-label={t.shell.menu}>
+        <ul className="space-y-0.5">
+          {nav.main.map((i) => (
+            <li key={i.to}>
+              {i.section && (collapsed ? <div className="mx-3 my-2.5 border-t border-line" /> : <p className="px-3 pt-4 pb-1 text-[13px] text-muted">{t.shell[i.section]}</p>)}
+              <Item item={i} collapsed={collapsed} onNavigate={onNavigate} />
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="border-t border-line p-2">
+        <Dropdown
+          side="top"
+          align="left"
+          trigger={({ toggle, open }) => (
             <button
-              onClick={() => logout()}
-              aria-label={t.common.logout}
-              title={t.common.logout}
-              className="flex size-8 items-center justify-center rounded-[9px] text-faint transition-colors hover:bg-error-soft hover:text-error"
+              onClick={toggle}
+              aria-expanded={open}
+              aria-label={`${t.common.profile}: ${name}`}
+              title={collapsed ? name : undefined}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-[8px] p-2 text-left transition-colors hover:bg-line-soft',
+                open && 'bg-line-soft',
+                collapsed && 'justify-center',
+              )}
             >
-              <LogOut className="size-4" />
+              <Avatar name={name} size={34} />
+              {!collapsed && (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] leading-tight font-semibold">{name}</span>
+                    <span className="mt-0.5 block truncate text-[13px] leading-tight text-muted">{sub}</span>
+                  </span>
+                  <ChevronsUpDown className="size-4 shrink-0 text-muted" />
+                </>
+              )}
             </button>
           )}
-        </div>
+        >
+          {(close) => (
+            <UserMenu
+              close={() => {
+                close()
+                onNavigate?.()
+              }}
+            />
+          )}
+        </Dropdown>
       </div>
     </div>
   )

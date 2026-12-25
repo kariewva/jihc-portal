@@ -111,7 +111,7 @@ const appEn: AppDictionary = {
     dataSource: 'Data source',
     forDevs: 'For developers',
     mode: 'Mode',
-    sidebarNote: 'You can collapse the side menu with the button at the bottom of it. The choice is saved on this device.',
+    sidebarNote: 'Collapse the side menu with the button next to the logo. The choice is kept on this device.',
   },
   notFound: {
     title: 'Page not found',

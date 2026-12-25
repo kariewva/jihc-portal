@@ -1,10 +1,9 @@
 import { ErrorState, SkeletonRows } from '@/components/ui/Feedback'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Megaphone, TrendingDown, Bell, BookOpenCheck, CalendarClock, CalendarX2, LogOut, MailOpen, Menu, Search, Settings, UserRound } from 'lucide-react'
-import { Dropdown, MenuItem } from '@/components/ui/Dropdown'
+import { Megaphone, TrendingDown, Bell, BookOpenCheck, CalendarClock, CalendarX2, MailOpen, Menu } from 'lucide-react'
+import { Dropdown } from '@/components/ui/Dropdown'
 import { IconButton } from '@/components/ui/Button'
-import { DemoBadge } from '@/components/ui/Badge'
 import { Avatar } from '@/components/shared/Avatar'
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -13,6 +12,7 @@ import { USE_MOCKS } from '@/services/config'
 import { call } from '@/services/core.service'
 import { contentService, markDemoRead } from '@/services/content.service'
 import { useI18n } from '@/locales'
+import { UserMenu } from './UserMenu'
 import { cn, relativeTime } from '@/utils'
 import type { AppNotification } from '@/types'
 
@@ -79,7 +79,7 @@ function Notifications() {
             )}
           </div>
           <button aria-pressed={only} onClick={() => setOnly(v => !v)}
-            className="mx-3 mt-2 rounded-full bg-bg px-3 py-1 text-xs font-medium aria-pressed:bg-primary aria-pressed:text-white">
+            className="mx-2.5 mt-2 h-8 rounded-[8px] px-2 text-[13px] text-muted hover:bg-line-soft aria-pressed:bg-ice aria-pressed:font-semibold aria-pressed:text-deep">
             {{ru:'\u041d\u0435\u043f\u0440\u043e\u0447\u0438\u0442\u0430\u043d\u043d\u044b\u0435',kz:'\u041e\u049b\u044b\u043b\u043c\u0430\u0493\u0430\u043d',en:'Unread'}[locale]} ({unread})
           </button>
           <div className="max-h-80 overflow-y-auto p-1.5">
@@ -99,8 +99,8 @@ function Notifications() {
                 >
                   <span
                     className={cn(
-                      'flex size-9 shrink-0 items-center justify-center rounded-[10px]',
-                      n.read ? 'bg-line-soft text-muted' : 'bg-ice text-primary',
+                      'flex size-6 shrink-0 items-center justify-center',
+                      n.read ? 'text-muted' : 'text-primary',
                     )}
                   >
                     <Icon className="size-4" />
@@ -117,88 +117,44 @@ function Notifications() {
               )
             })}
           </div>
+          <button onClick={() => (close(), navigate('/app/notifications'))} className="h-11 w-full border-t border-line-soft text-[14px] font-medium text-primary hover:bg-line-soft">
+            {{ ru: 'Все уведомления', kz: 'Барлық хабарламалар', en: 'All notifications' }[locale]}
+          </button>
         </div>
       )}
     </Dropdown>
   )
 }
 
+/** Where you are, the language and what is new. Search lives on the pages that have something to search. */
 export function Topbar({ title, onMenu, menuOpen }: { menuOpen: boolean; title: string; onMenu: () => void }) {
   const { t } = useI18n()
-  const { user, session, logout } = useAuth()
-  const navigate = useNavigate()
-  const [q, setQ] = useState('')
+  const { user, session } = useAuth()
   if (!user) return null
-  const name = `${user.firstName} ${user.lastName}`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-surface/95 sm:backdrop-blur-xl">
-      <div className="flex min-h-[var(--header-h)] py-2 items-center gap-3 px-4 md:px-8">
-        <IconButton label={t.shell.menu} aria-controls="mobile-navigation" aria-expanded={menuOpen} onClick={onMenu} className="-ml-1 lg:hidden">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface">
+      <div className="flex min-h-[var(--header-h)] items-center gap-2 px-4 py-1.5 md:px-8">
+        <IconButton label={t.shell.menu} aria-controls="mobile-navigation" aria-expanded={menuOpen} onClick={onMenu} className="-ml-2 lg:hidden">
           <Menu className="size-5" />
         </IconButton>
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h1 className="wrap-anywhere text-[18px] leading-tight font-semibold tracking-[-0.02em] md:text-[20px]">{title}</h1>
-          {session?.isDemo && <DemoBadge label={t.common.demo} className="hidden xl:inline-flex" />}
-        </div>
+        <h1 className="min-w-0 text-[17px] leading-tight font-semibold tracking-[-0.015em] wrap-anywhere">{title}</h1>
+        {session?.isDemo && <span className="ml-1 hidden text-[13px] text-muted sm:inline">{t.common.demoMode}</span>}
 
-        <form
-          className="ml-auto hidden w-[280px] shrink-0 xl:block"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (q.trim()) navigate(`/app/announcements?q=${encodeURIComponent(q.trim())}`)
-          }}
-          role="search"
-        >
-          <label className="relative block">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              aria-label={t.shell.searchNews}
-              placeholder={t.shell.searchNews}
-              className="h-10 w-full rounded-[12px] border border-line bg-surface/80 pr-3 pl-10 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-bright focus:ring-4 focus:ring-bright/12"
-            />
-          </label>
-        </form>
-
-        <div className="ml-auto flex items-center gap-1.5 xl:ml-2">
-          <LanguageSwitcher className="hidden sm:inline-flex" />
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <LanguageSwitcher tone="plain" className="hidden sm:inline-flex" />
           <Notifications />
-          <Dropdown
-            trigger={({ toggle }) => (
-              <button
-                onClick={toggle}
-                className="ml-1 rounded-full ring-offset-2 transition-shadow hover:ring-2 hover:ring-light"
-                aria-label={t.common.profile}
-              >
-                <Avatar name={name} size={36} />
-              </button>
-            )}
-          >
-            {(close) => (
-              <div className="w-56">
-                <div className="border-b border-line-soft px-2.5 pt-1.5 pb-2.5">
-                  <p className="truncate text-[14px] font-semibold">{name}</p>
-                  <p className="truncate text-[12px] text-muted">{user.email}</p>
-                </div>
-                <div className="pt-1.5">
-                  <MenuItem icon={<UserRound />} onClick={() => (close(), navigate('/app/profile'))}>
-                    {t.common.profile}
-                  </MenuItem>
-                  <MenuItem icon={<Settings />} onClick={() => (close(), navigate('/app/settings'))}>
-                    {t.common.settings}
-                  </MenuItem>
-                  <div className="px-2.5 py-2 sm:hidden">
-                    <LanguageSwitcher />
-                  </div>
-                  <MenuItem icon={<LogOut />} danger onClick={() => (close(), logout())}>
-                    {t.common.logout}
-                  </MenuItem>
-                </div>
-              </div>
-            )}
-          </Dropdown>
+          <div className="lg:hidden">
+            <Dropdown
+              trigger={({ toggle, open }) => (
+                <button onClick={toggle} aria-expanded={open} className="ml-1 grid size-10 place-items-center rounded-full" aria-label={t.common.profile}>
+                  <Avatar name={`${user.firstName} ${user.lastName}`} size={34} />
+                </button>
+              )}
+            >
+              {(close) => <UserMenu close={close} />}
+            </Dropdown>
+          </div>
         </div>
       </div>
     </header>

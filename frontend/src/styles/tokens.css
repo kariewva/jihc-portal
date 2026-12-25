@@ -76,7 +76,7 @@
   --content-width: 1440px;
   --shell-motion: 220ms;
   --shell-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --nav-bg: #f5f8fd;
-  --sidebar-w: 256px;
-  --sidebar-w-collapsed: 76px;
+  --nav-bg: #ffffff;
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 68px;
 }

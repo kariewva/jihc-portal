@@ -4,14 +4,14 @@ import { cn } from '@/utils'
 import { useId } from 'react'
 
 /** KZ / RU / EN segmented switch */
-export function LanguageSwitcher({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'glass' }) {
+export function LanguageSwitcher({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'glass' | 'plain' }) {
   const { locale, setLocale, t } = useI18n()
   const id = useId()
   return (
     <div
       className={cn(
         'inline-flex h-9 items-center rounded-[11px] p-[3px]',
-        tone === 'glass' ? 'glass' : 'bg-line-soft',
+        tone === 'glass' ? 'glass' : tone === 'light' && 'bg-line-soft',
         className,
       )}
       role="radiogroup"
@@ -31,7 +31,7 @@ export function LanguageSwitcher({ className, tone = 'light' }: { className?: st
           {locale === l && (
             <motion.span
               layoutId={`lang-${id}`}
-              className="absolute inset-0 rounded-[8px] bg-surface shadow-[0_1px_3px_rgb(16_17_20/0.08)]"
+              className={cn('absolute inset-0 rounded-[8px]', tone === 'plain' ? 'bg-line-soft' : 'bg-surface shadow-[0_1px_3px_rgb(16_17_20/0.08)]')}
               transition={{ type: 'spring', stiffness: 500, damping: 36 }}
             />
           )}

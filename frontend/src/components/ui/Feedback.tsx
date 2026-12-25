@@ -70,12 +70,15 @@ export function ProgressRing({
   size = 88,
   stroke = 8,
   tone = 'primary',
+  track = '#EDF1F7',
   children,
 }: {
   value: number
   size?: number
   stroke?: number
   tone?: 'primary' | 'success' | 'warning' | 'error'
+  /** colour of the empty part, for a ring on a coloured block */
+  track?: string
   children?: ReactNode
 }) {
   const r = (size - stroke) / 2
@@ -84,7 +87,7 @@ export function ProgressRing({
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#EDF1F7" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}

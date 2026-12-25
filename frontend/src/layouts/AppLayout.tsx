@@ -52,7 +52,7 @@ export default function AppLayout() {
   const title = titleFor(pathname, user, t)
 
   return (
-    <div className="workspace min-h-dvh bg-surface" data-compact={collapsed}>
+    <div className="workspace min-h-dvh bg-surface has-[.tinted]:bg-[#f4f6fa]" data-compact={collapsed}>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--rail)] border-r border-line bg-[var(--nav-bg)] lg:block">
         <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       </aside>

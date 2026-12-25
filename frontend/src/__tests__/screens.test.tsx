@@ -8,6 +8,7 @@ import LoginPage from '@/pages/LoginPage'
 import ActivitiesPage from '@/pages/ActivitiesPage'
 import TutorPage from '@/pages/TutorPage'
 import AnnouncementsPage from '@/pages/AnnouncementsPage'
+import StudentDashboard from '@/pages/student/StudentDashboard'
 import { InvitationsCard } from '@/features/spaces/InvitationsCard'
 
 // screens run on real timers (the mocks answer in ~0.3 s); only the date is fixed: Saturday 19 Dec 2026, noon
@@ -29,6 +30,16 @@ describe('screens', () => {
     await userEvent.click(screen.getByRole('button', { name: /Студент/ }))
     expect(await screen.findByText('route: other', {}, WAIT)).toBeInTheDocument()
     expect(JSON.parse(sessionStorage.getItem('jihc.session')!).user.role).toBe('student')
+  })
+
+  it('the student home says what is on now and lays out the whole day', async () => {
+    vi.setSystemTime(new Date(2026, 11, 18, 12, 16))
+    signInDemo('student')
+    renderScreen(<StudentDashboard />)
+    expect(await screen.findByRole('heading', { name: 'Казахский язык до 13:35, потом обед' }, WAIT)).toBeInTheDocument()
+    const now = screen.getByText('Идёт сейчас').closest('li')!
+    expect(now).toHaveAttribute('aria-current', 'time')
+    expect(within(now.closest('ol')!).getByText('Этюд')).toBeInTheDocument()
   })
 
   it('selects the separate female tutor demo and opens her assigned roster', async () => {

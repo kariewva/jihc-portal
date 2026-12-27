@@ -1,5 +1,6 @@
 import { isSchoolDay } from '@/utils/schoolDays'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { AttendanceRecord, AttendanceStatus } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
@@ -11,7 +12,7 @@ import { IconButton } from '@/components/ui/Button'
 import { EmptyState, SkeletonRows } from '@/components/ui/Feedback'
 import { useI18n } from '@/locales'
 import { attendanceLabel, weekdayShort } from '@/locales/enums'
-import { addDays, cn, formatDate, round1, toISODate } from '@/utils'
+import { addDays, cn, formatDate, fromISODate, round1, toISODate } from '@/utils'
 import { clockNow } from '@/utils/clock'
 
 type Period = '30' | '90' | 'all'
@@ -34,13 +35,15 @@ function worst(list: AttendanceRecord[]): keyof typeof dayColor {
 
 export default function AttendancePage() {
   const { t, locale } = useI18n()
+  const [params] = useSearchParams()
+  const initialDate = params.get('date') ?? ''
   const [period, setPeriod] = useState<Period>('30')
   const [filter, setFilter] = useState<AttendanceStatus | 'all'>('all')
   const [month, setMonth] = useState(() => {
-    const d = clockNow()
+    const d = isSchoolDay(initialDate) ? fromISODate(initialDate) : clockNow()
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(isSchoolDay(initialDate) ? initialDate : null)
 
   const today = clockNow()
   const from = period === 'all' ? undefined : toISODate(addDays(today, -Number(period)))

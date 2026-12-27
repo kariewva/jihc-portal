@@ -58,6 +58,7 @@ const en: Dictionary = {
     attendance: 'Attendance',
     announcements: 'Academic announcements',
     journal: 'Gradebook',
+    classJournal: 'Class journal',
     integrations: 'Integrations',
     groups: 'Groups',
     subjects: 'Subjects',

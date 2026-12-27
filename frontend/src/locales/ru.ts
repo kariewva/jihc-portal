@@ -58,6 +58,7 @@ const ru = {
     attendance: 'Посещаемость',
     announcements: 'Учебные объявления',
     journal: 'Электронный журнал',
+    classJournal: 'Классный журнал',
     integrations: 'Интеграции',
     groups: 'Группы',
     subjects: 'Дисциплины',

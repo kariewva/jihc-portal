@@ -62,6 +62,8 @@ export interface Lesson {
   course?: number
   subjectId: string
   subject: string
+  /** Published lesson topic, when supplied by the academic system. */
+  topic?: string
   type: LessonType
   teacher: string
   room: string

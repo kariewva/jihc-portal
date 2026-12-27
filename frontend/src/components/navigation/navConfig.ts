@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpenCheck,
+  NotebookPen,
   Camera,
   CalendarCheck2,
   CalendarDays,
@@ -62,6 +63,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
       main: [
         { to: '/app/student', label: t.nav.dashboard, icon: LayoutDashboard },
         { section: 'study', to: '/app/schedule', label: t.nav.schedule, icon: CalendarDays },
+        { to: '/app/journal', label: t.nav.classJournal, icon: NotebookPen },
         { to: '/app/grades', label: t.nav.grades, icon: BookOpenCheck },
         { to: '/app/attendance', label: t.nav.attendance, icon: CalendarCheck2 },
         { section: 'services', to: '/app/payments', label: t.nav.payments, icon: Wallet },

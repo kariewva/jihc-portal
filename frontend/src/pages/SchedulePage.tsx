@@ -13,7 +13,7 @@ import { ScheduleGrid, type ScheduleRow } from '@/features/schedule/ScheduleGrid
 import { SCHEDULE_GROUPS } from '@/features/schedule/catalog'
 import { gridBlocks, lunchWindow, type GridBlock } from '@/features/schedule/grid'
 import { Badge } from '@/components/ui/Badge'
-import { Button, IconButton } from '@/components/ui/Button'
+import { Button, ButtonLink, IconButton } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
@@ -167,6 +167,7 @@ export default function SchedulePage() {
             {l.substitution && <p className="mt-2 text-warning">{l.substitution.note}{l.substitution.originalTeacher && ` · ${t.schedule.instead} ${l.substitution.originalTeacher}`}</p>}
             {l.cancelled && <p className="mt-2 text-error">{w.cancelled}</p>}
           </div>)}
+          {user?.role === 'student' && scope === 'mine' && <ButtonLink size="sm" variant="outline" to={'/app/journal?date=' + detail.lessons[0].date + '&lesson=' + encodeURIComponent(detail.lessons[0].id)}>{t.nav.classJournal}</ButtonLink>}
         </div>}
       </Modal>
     </div>

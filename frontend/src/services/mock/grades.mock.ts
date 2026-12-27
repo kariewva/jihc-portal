@@ -1,6 +1,7 @@
 import type { AttendanceRecord, AttendanceStatus, GradeEntry, SubjectGrades, WorkType } from '@/types'
 import { addDays, round1, toISODate } from '@/utils'
-import { studentSubjects } from '@/mocks/data'
+import { buildLessons, studentSubjects } from '@/mocks/data'
+import { clockNow } from '@/utils/clock'
 
 /* Deterministic pseudo-random so the demo looks the same on every reload */
 function seeded(seed: number) {
@@ -27,7 +28,7 @@ const bias: Record<string, number> = {
 
 export function buildStudentGrades(semesterId: string): SubjectGrades[] {
   const rnd = seeded(semesterId === 'sem-1' ? 7 : 19)
-  const today = new Date()
+  const today = clockNow()
   const base = semesterId === 'sem-1' ? today : addDays(today, -150)
 
   return studentSubjects.map((s) => {
@@ -57,26 +58,23 @@ export function buildStudentGrades(semesterId: string): SubjectGrades[] {
 export function buildAttendance(): AttendanceRecord[] {
   const rnd = seeded(42)
   const out: AttendanceRecord[] = []
-  const today = new Date()
-  for (let i = 0; i < 100; i++) {
-    const d = addDays(today, -i)
-    const wd = (d.getDay() + 6) % 7
-    if (wd >= 5) continue
-    const pairs = 3 + (wd % 2)
-    for (let p = 1; p <= pairs; p++) {
-      const r = rnd()
-      const status: AttendanceStatus = r > 0.94 ? 'absent' : r > 0.89 ? 'late' : r > 0.86 ? 'excused' : 'present'
-      const subj = studentSubjects[(i + p) % studentSubjects.length]
-      out.push({
-        id: `att-${i}-${p}`,
-        date: toISODate(d),
-        pair: p,
-        subject: subj.name,
-        teacher: subj.teacher,
-        status,
-        note: status === 'excused' ? 'Справка' : status === 'late' ? 'Опоздание 10 мин' : undefined,
-      })
-    }
+  const today = clockNow()
+  const lessons = buildLessons('student', addDays(today, -99), 100)
+  for (const lesson of lessons.reverse()) {
+    // Do not mark attendance for lessons that have not ended yet.
+    if (lesson.date === toISODate(today) && lesson.end > today.toTimeString().slice(0, 5)) continue
+    if (lesson.cancelled) continue
+    const r = rnd()
+    const status: AttendanceStatus = r > 0.94 ? 'absent' : r > 0.89 ? 'late' : r > 0.86 ? 'excused' : 'present'
+    out.push({
+      id: 'att-' + lesson.id,
+      date: lesson.date,
+      pair: lesson.pair,
+      subject: lesson.subject,
+      teacher: lesson.teacher,
+      status,
+      note: status === 'excused' ? 'Справка' : status === 'late' ? 'Опоздание 10 мин' : undefined,
+    })
   }
   return out
 }

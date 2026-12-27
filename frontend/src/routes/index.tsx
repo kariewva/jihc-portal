@@ -11,6 +11,7 @@ const AppLayout = lazy(() => import('@/layouts/AppLayout'))
 const StudentDashboard = lazy(() => import('@/pages/student/StudentDashboard'))
 const SchedulePage = lazy(() => import('@/pages/SchedulePage'))
 const GradesPage = lazy(() => import('@/pages/student/GradesPage'))
+const ClassJournalPage = lazy(() => import('@/pages/student/ClassJournalPage'))
 const AttendancePage = lazy(() => import('@/pages/student/AttendancePage'))
 const AnnouncementsPage = lazy(() => import('@/pages/AnnouncementsPage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
@@ -96,6 +97,7 @@ export function AppRouter() {
             {/* student */}
             <Route path="student" element={<RequireAuth roles={['student']}><StudentDashboard /></RequireAuth>} />
             <Route path="grades" element={<RequireAuth roles={['student']}><GradesPage /></RequireAuth>} />
+            <Route path="journal" element={<RequireAuth roles={['student']}><ClassJournalPage /></RequireAuth>} />
             <Route path="attendance" element={<RequireAuth roles={['student']}><AttendancePage /></RequireAuth>} />
             {/* shared */}
             <Route path="schedule" element={<RequireAuth roles={['student', 'teacher']}><SchedulePage /></RequireAuth>} />

@@ -1,3 +1,4 @@
+import { worksForGroup } from '@/features/staff/publishedWork'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BookOpen, CalendarDays, ClipboardList, GraduationCap, CalendarHeart } from 'lucide-react'
@@ -43,7 +44,7 @@ export default function AcademicCalendarPage(){
   const lessons=(schedule.data??[]).filter(l=>!l.cancelled)
   const items:CalendarItem[]=[
     ...lessons.map(l=>({id:l.id,date:l.date,time:l.start,title:l.subject,sub:l.teacher+' · '+w.room+' '+l.room,kind:(l.type==='exam'?'exam':'lesson') as Kind,href:'/app/journal?date='+l.date+'&lesson='+encodeURIComponent(l.id)})),
-    ...(USE_MOCKS?demoHomework(lessons,locale).filter(a=>homeworkStatus(a,submissions[a.id],today)!=='submitted').map(a=>({id:'hw-'+a.id,date:a.due,time:undefined,title:a.topic,sub:a.subject,kind:'deadline' as const,href:'/app/homework?id='+encodeURIComponent(a.id)})):[]),
+    ...(USE_MOCKS?[...demoHomework(lessons,locale),...worksForGroup(user?.groupId,from,to)].filter(a=>homeworkStatus(a,submissions[a.id],today)!=='submitted').map(a=>({id:'hw-'+a.id,date:a.due,time:undefined,title:a.topic,sub:a.subject,kind:'deadline' as const,href:'/app/homework?id='+encodeURIComponent(a.id)})):[]),
     ...(events.data??[]).map(e=>({id:'event-'+e.id,date:e.date,time:e.time,title:e.title,sub:e.place+(user&&bookings[e.id]?.includes(user.id)?' · '+w.registered:''),kind:'event' as const,href:'/app/registration?event='+encodeURIComponent(e.id)})),
   ].sort((a,b)=>(a.date+(a.time??'23:59')).localeCompare(b.date+(b.time??'23:59')))
   const current=items.filter(i=>i.date>=monthStart&&i.date<=monthEnd&&(kind==='all'?i.kind!=='lesson':i.kind===kind))

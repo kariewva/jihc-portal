@@ -1,3 +1,5 @@
+import { saveDemoScore } from '@/features/staff/academicEdits'
+import { ButtonLink } from '@/components/ui/Button'
 import { GradeScalePicker } from '@/components/shared/GradeScalePicker'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -73,6 +75,7 @@ export default function JournalPage() {
 
   return (
     <div className="space-y-5">
+      <div className="flex justify-end"><ButtonLink size="sm" variant="outline" to="/app/teacher/homework">{t.nav.studyHomework}</ButtonLink></div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[180px_220px_minmax(0,1fr)] md:items-end">
         <Select value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label={t.common.group}>
           {groups.data?.map((g) => (
@@ -123,6 +126,7 @@ export default function JournalPage() {
       {cell && <GradeEditor cell={cell} changes={changes} close={() => setCell(null)}
         save={async (next, score, reason) => {
           if (USE_MOCKS) {
+            saveDemoScore({groupId,subjectId:subject,studentId:cell.studentId,date:cell.date,score,reason})
             sessionStorage.setItem(storageKey, JSON.stringify(next))
             return setSaved({ key: storageKey, changes: next })
           }

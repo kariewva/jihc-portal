@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Checkbox, Field, Input, Textarea } from '@/components/ui/Input'
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Tabs'
 import { useExcuseStatus } from '@/features/work/ExcuseForm'
 import { useLabels } from '@/features/work/labels'
-import { FileLink, Loaded, Row, Rows, Section, Table, useAct, useFormat, useL, useOp } from '@/features/work/ui'
+import { FileLink, Loaded, Row, Rows, Section, Stats, Table, useAct, useFormat, useL, useOp } from '@/features/work/ui'
 
 export default function CuratorPage() {
   const L = useL()
@@ -20,6 +20,8 @@ export default function CuratorPage() {
   const { act, busy } = useAct(excuses.reload, appeals.reload)
   const [tab, setTab] = useState<'group' | 'appeals' | 'excuses'>('group')
   const [q, setQ] = useState('')
+  const [selectedGroup, setSelectedGroup] = useState('')
+  const [sorting,setSorting] = useState('name')
   const [risk, setRisk] = useState(false)
   const [answer, setAnswer] = useState<{ id: string; body: string } | null>(null)
   const [reply, setReply] = useState('')
@@ -33,10 +35,19 @@ export default function CuratorPage() {
         <Loaded state={group}>
           {(rows) => {
             const atRisk = (r: (typeof rows)[number]) => r.attention || r.average < 70 || r.attendanceRate < 85 || r.pay === 'overdue'
-            const shown = rows.filter((r) => r.fullName.toLowerCase().includes(q.trim().toLowerCase()) && (!risk || atRisk(r)))
+            const scoped = rows.filter(r=>!selectedGroup||r.groupName===selectedGroup)
+            const shown = scoped.filter((r) => r.fullName.toLowerCase().includes(q.trim().toLowerCase()) && (!risk || atRisk(r))).sort((a,b)=>sorting==='average'?a.average-b.average:sorting==='attendance'?a.attendanceRate-b.attendanceRate:a.fullName.localeCompare(b.fullName))
             return (
-              <Section title={L(`${rows[0]?.groupName}: ${rows.length} студентов`, `${rows[0]?.groupName}: ${rows.length} студент`, `${rows[0]?.groupName}: ${rows.length} students`)}>
+              <Section title={L('Мои группы', 'Менің топтарым', 'My groups')}>
+                <Stats items={[
+                  [L('Студенты','Студенттер','Students'),scoped.length],
+                  [L('Ниже 70','70-тен төмен','Below 70'),scoped.filter(r=>r.average>0&&r.average<70).length],
+                  [L('Посещаемость ниже 85%','Қатысу 85%-дан төмен','Attendance below 85%'),scoped.filter(r=>r.attendanceRate<85).length],
+                  [L('Требуют внимания','Назар қажет','Need attention'),scoped.filter(atRisk).length],
+                ]}/>
                 <div className="my-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <div className="w-full sm:w-44"><Select aria-label={L('Группа','Топ','Group')} value={selectedGroup} onChange={e=>setSelectedGroup(e.target.value)}><option value="">{L('Все группы','Барлық топтар','All groups')}</option>{[...new Set(rows.map(r=>r.groupName))].map(g=><option key={g}>{g}</option>)}</Select></div>
+                  <div className="w-full sm:w-48"><Select aria-label={L('Сортировка','Сұрыптау','Sort')} value={sorting} onChange={e=>setSorting(e.target.value)}><option value="name">{L('По имени','Аты бойынша','Name')}</option><option value="average">{L('По успеваемости','Үлгерім бойынша','Average')}</option><option value="attendance">{L('По посещаемости','Қатысу бойынша','Attendance')}</option></Select></div>
                   <div className="w-full max-w-md"><Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Найти студента', 'Студентті табу', 'Find a student')} aria-label={L('Найти студента', 'Студентті табу', 'Find a student')} /></div>
                   <Checkbox checked={risk} onChange={setRisk} label={L('Только те, кому нужна помощь', 'Тек көмек қажет жандар', 'Only those who need help')} />
                 </div>
@@ -51,6 +62,7 @@ export default function CuratorPage() {
                     </tr>
                   ))}
                 </Table>
+                {!shown.length&&<p className="py-4 text-muted text-sm">{L('Ничего не найдено','Ештеңе табылмады','No matching students')}</p>}
               </Section>
             )
           }}

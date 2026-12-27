@@ -1,3 +1,4 @@
+import { saveDemoMarks } from '@/features/staff/academicEdits'
 import { SchoolDate } from '@/components/ui/SchoolDate'
 import { schoolDay, isSchoolDay } from '@/utils/schoolDays'
 import { AttendanceStats } from './AttendanceStats'
@@ -73,7 +74,10 @@ export default function TeacherAttendancePage() {
         groupId, subjectId: subject, date, pair,
         marks: Object.entries(marks).map(([studentId, status]) => ({ studentId, status })),
       })
-      if (USE_MOCKS) sessionStorage.setItem(key, JSON.stringify(marks))
+      if (USE_MOCKS) {
+        saveDemoMarks({groupId,subjectId:subject,date,pair,marks:Object.entries(marks).map(([studentId,status])=>({studentId,status}))})
+        sessionStorage.setItem(key, JSON.stringify(marks))
+      }
       setLessons(prev => ({ ...prev, [key]: { values: marks, dirty: false } }))
       setVersion((v) => v + 1)
       toast({ kind: 'success', title: t.markAttendance.saved, text: fmt(t.markAttendance.savedText, { n: Object.keys(marks).length }) })

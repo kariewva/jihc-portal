@@ -1,3 +1,4 @@
+import { ButtonLink } from '@/components/ui/Button'
 import { Link } from 'react-router-dom'
 import { useAsync } from '@/hooks/useAsync'
 import { Section, Stats, useOp } from '@/features/work/ui'
@@ -23,7 +24,8 @@ export default function AdminDashboard() {
   )
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
+      <div className="flex flex-wrap gap-2"><ButtonLink to="/app/admin/users">{t.nav.users}</ButtonLink><ButtonLink to="/app/admin/groups" variant="outline">{t.nav.groups}</ButtonLink><ButtonLink to="/app/week" variant="outline">{t.nav.week}</ButtonLink><ButtonLink to="/app/audit" variant="outline">{t.nav.rights}</ButtonLink><ButtonLink to="/app/admin/analytics" variant="outline">{t.nav.analytics}</ButtonLink></div>
       <Stats
         items={[
           [t.ui.students, figure(o?.students, '/app/admin/users')],

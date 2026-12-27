@@ -20,6 +20,7 @@ const AcademicCalendarPage = lazy(() => import('@/pages/student/AcademicCalendar
 const RegistrationPage = lazy(() => import('@/pages/student/RegistrationPage'))
 const AnnouncementsPage = lazy(() => import('@/pages/AnnouncementsPage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
+const TeacherHomeworkPage = lazy(() => import('@/pages/teacher/TeacherHomeworkPage'))
 const TeacherDashboard = lazy(() => import('@/pages/teacher/TeacherDashboard'))
 const JournalPage = lazy(() => import('@/pages/teacher/JournalPage'))
 const TeacherAttendancePage = lazy(() => import('@/pages/teacher/TeacherAttendancePage'))
@@ -122,6 +123,7 @@ export function AppRouter() {
             {/* teacher */}
             <Route path="teacher" element={<RequireAuth roles={['teacher']}><TeacherDashboard /></RequireAuth>} />
             <Route path="teacher/journal" element={<RequireAuth roles={['teacher']}><JournalPage /></RequireAuth>} />
+            <Route path="teacher/homework" element={<RequireAuth roles={['teacher']}><TeacherHomeworkPage /></RequireAuth>} />
             <Route path="teacher/attendance" element={<RequireAuth roles={['teacher']}><TeacherAttendancePage /></RequireAuth>} />
             <Route path="tutor" element={<RequireAuth roles={['tutor']}><TutorPage /></RequireAuth>} />
             {/* services of the college */}

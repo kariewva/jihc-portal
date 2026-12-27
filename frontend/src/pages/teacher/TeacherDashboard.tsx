@@ -31,6 +31,7 @@ export default function TeacherDashboard() {
         <ButtonLink to="/app/teacher/journal" variant="outline">
           {t.dashboard.openJournal}
         </ButtonLink>
+        <ButtonLink to="/app/teacher/homework" variant="outline">{t.nav.studyHomework}</ButtonLink>
       </NextLessonCard>
 
       <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[3fr_2fr]">

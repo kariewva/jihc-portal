@@ -96,6 +96,12 @@ export default function PaymentsPage() {
                 </div>
               )}
             </div>
+            <div className="my-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {(['tuition','dorm','meals','other'] as const).map(kind=>{
+                const k=o.kinds.find(x=>x.kind===kind)
+                return <div key={kind} className="rounded-xl border border-line p-4"><p className="text-sm font-medium">{labels.charge[kind]}</p><p className="mt-1 text-xl font-semibold tabular">{money(k?.left??0)}</p><p className="text-xs text-muted">{L('Осталось оплатить','Төлеуге қалды','Outstanding')}</p><p className="mt-2 text-xs text-muted">{L('Начислено','Есептелді','Charged')}: {money(k?.charged??0)}</p><p className="text-xs text-muted">{L('Оплачено','Төленді','Paid')}: {money((k?.charged??0)-(k?.left??0))}</p></div>
+              })}
+            </div>
             <DebtLine
               rows={rows}
               view={view}

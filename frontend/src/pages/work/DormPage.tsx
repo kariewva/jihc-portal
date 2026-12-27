@@ -3,9 +3,9 @@ import { isoDay } from '@/core/kit'
 import type { OpResult } from '@/core/routes'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { Input, Select } from '@/components/ui/Input'
 import { Tabs } from '@/components/ui/Tabs'
-import { Loaded, Row, Rows, Section, useAct, useFormat, useL, useOp } from '@/features/work/ui'
+import { Loaded, Row, Rows, Section, Stats, useAct, useFormat, useL, useOp } from '@/features/work/ui'
 import { cn } from '@/utils'
 import { clockNow } from '@/utils/clock'
 import { LeaveBadge } from './FamilyPage'
@@ -58,13 +58,24 @@ function Evening({ date, rows, onSaved }: { date: string; rows: Resident[]; onSa
   const { day } = useFormat()
   const { act, busy } = useAct(onSaved)
   const [marks, setMarks] = useState<Record<string, { status: 'present' | 'absent'; reason?: string }>>(() => Object.fromEntries(rows.map((r) => [r.studentId, { status: r.status ?? (r.awayUntil ? 'absent' : 'present'), reason: r.reason ?? (r.awayUntil ? L('Отпуск домой', 'Үйге демалыс', 'Went home') : undefined) }])))
+  const [group,setGroup]=useState('')
+  const [query,setQuery]=useState('')
+  const [onlyAbsent,setOnlyAbsent]=useState(false)
+  const visible=rows.filter(r=>(!group||r.groupName===group)&&(!query||[r.fullName,r.room].join(' ').toLowerCase().includes(query.toLowerCase()))&&(!onlyAbsent||marks[r.studentId].status==='absent'))
   const absent = rows.filter((r) => marks[r.studentId].status === 'absent').length
   const done = rows.every((r) => r.status)
   return (
     <Section title={L(`На месте ${rows.length - absent} из ${rows.length}`, `${rows.length} ішінен ${rows.length - absent} орнында`, `${rows.length - absent} of ${rows.length} are here`)} hint={done ? L('Отметка сохранена, её можно исправить', 'Белгілеу сақталды, түзетуге болады', 'Saved, you can still correct it') : L('Отметьте тех, кого нет, и сохраните', 'Жоқтарды белгілеп, сақтаңыз', 'Mark those who are missing and save')}
       action={<Button size="sm" loading={busy} onClick={() => act('markDorm', { day: date, marks: rows.map((r) => ({ studentId: r.studentId, ...marks[r.studentId] })) }, L('Отметка сохранена', 'Белгілеу сақталды', 'Saved'))}>{L('Сохранить', 'Сақтау', 'Save')}</Button>}>
+      <Stats items={[[L('Всего','Барлығы','Total'),rows.length],[L('На месте','Орнында','Here'),rows.length-absent],[L('Отсутствуют','Жоқ','Missing'),absent],[L('Дома','Үйде','On leave'),rows.filter(r=>r.awayUntil).length]]}/>
+      <div className="my-4 grid gap-2 sm:grid-cols-3">
+        <Input aria-label={L('Поиск','Іздеу','Search')} placeholder={L('Имя или комната','Аты немесе бөлме','Name or room')} value={query} onChange={e=>setQuery(e.target.value)}/>
+        <Select aria-label={L('Группа','Топ','Group')} value={group} onChange={e=>setGroup(e.target.value)}><option value="">{L('Все группы','Барлық топтар','All groups')}</option>{[...new Set(rows.map(r=>r.groupName))].map(g=><option key={g}>{g}</option>)}</Select>
+        <Button variant={onlyAbsent?'primary':'outline'} onClick={()=>setOnlyAbsent(v=>!v)}>{L('Только отсутствующие','Тек жоқтар','Missing only')}</Button>
+      </div>
+      {!visible.length&&<p className="text-sm text-muted">{L('Никого не найдено','Ешкім табылмады','No matching residents')}</p>}
       <div className="grid gap-x-12 lg:grid-cols-2">
-        {rows.map((r) => {
+        {visible.map((r) => {
           const m = marks[r.studentId]
           const gone = m.status === 'absent'
           return (

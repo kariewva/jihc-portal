@@ -1,3 +1,4 @@
+import { ButtonLink } from '@/components/ui/Button'
 import { DormTonight } from '@/features/tutor/DormTonight'
 import { Link } from 'react-router-dom'
 import type { Booking, Group, GroupBusy, PlannedActivity, Space } from '@/types'
@@ -83,6 +84,12 @@ export default function TutorPage() {
 
   return (
     <div className="space-y-12">
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink to="/app/dorm">{t.nav.dorm}</ButtonLink>
+        <ButtonLink variant="outline" to="/app/rooms">{t.nav.rooms}</ButtonLink>
+        <ButtonLink variant="outline" to="/app/activities">{t.nav.activities}</ButtonLink>
+        {user?.gender&&<ButtonLink variant="outline" to={user.gender==='male'?'/app/boys':'/app/girls'}>{user.gender==='male'?'JIHC Boys':'JIHC Girls'}</ButtonLink>}
+      </div>
       <DormTonight />
       <InvitationsCard spaces={d?.spaces} onAnswered={desk.reload} />
 

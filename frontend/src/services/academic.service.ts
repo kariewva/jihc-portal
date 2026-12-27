@@ -1,3 +1,7 @@
+import { studentGrades, studentAttendance } from '@/features/staff/academicEdits'
+import { DEMO_STUDENT } from '@/core/seed'
+import { sessionUser } from '@/mocks/mockSession'
+import { studentSubjects } from '@/mocks/data'
 /**
  * Schedule, grades, attendance — student & teacher academic data.
  */
@@ -55,6 +59,10 @@ function filterRange(records: AttendanceRecord[], from?: string, to?: string) {
   return records.filter((r) => (!from || r.date >= from) && (!to || r.date <= to))
 }
 
+// The explicit demo account is linked to the same roster record in the seed.
+const ownDemo = () => sessionUser()?.id === 'u-st-001'
+const demoGrades = (sem:string) => ownDemo() && sem==='sem-1' ? studentGrades(buildStudentGrades(sem),DEMO_STUDENT,'g-p221') : buildStudentGrades(sem)
+const demoAttendance = () => ownDemo() ? studentAttendance(buildAttendance(),DEMO_STUDENT,'g-p221',Object.fromEntries(studentSubjects.map(s=>[s.id,s.name]))) : buildAttendance()
 const mockAcademic: AcademicService = {
   async getSchedule({ from, to, groupName, allGroups, regular }) {
     await sleep(350)
@@ -75,11 +83,11 @@ const mockAcademic: AcademicService = {
   },
   async getGrades(semesterId) {
     await sleep(450)
-    return buildStudentGrades(semesterId)
+    return demoGrades(semesterId)
   },
   async getGradeTrend(semesterId) {
     await sleep(400)
-    const grades = buildStudentGrades(semesterId)
+    const grades = demoGrades(semesterId)
     const weeks = 10
     return Array.from({ length: weeks }, (_, i) => {
       const vals = grades.map((g) => g.entries[i]?.value).filter((v): v is number => v !== undefined)
@@ -88,11 +96,11 @@ const mockAcademic: AcademicService = {
   },
   async getAttendance({ from, to }) {
     await sleep(400)
-    return filterRange(buildAttendance(), from, to)
+    return filterRange(demoAttendance(), from, to)
   },
   async getAttendanceSummary({ from, to }) {
     await sleep(300)
-    return summarize(filterRange(buildAttendance(), from, to))
+    return summarize(filterRange(demoAttendance(), from, to))
   },
 }
 

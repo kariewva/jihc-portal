@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/Feedback'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ChildPicker } from '@/features/work/ChildPicker'
@@ -32,6 +34,7 @@ function Bill({ studentId }: { studentId?: string }) {
   const labels = useLabels()
   const { money, day } = useFormat()
   const state = useOp('payMine', { studentId })
+  const [talon,setTalon]=useState<string|null>(null)
   return (
     <Loaded state={state}>
       {({ account, charges, payments }) => (
@@ -41,6 +44,25 @@ function Bill({ studentId }: { studentId?: string }) {
             [L('Оплачено', 'Төленді', 'Paid'), money(account.paid)],
           ]} />
           <Note>{L('Портал показывает начисления и принятые оплаты. Оплатить можно в бухгалтерии колледжа.', 'Портал есептеулер мен қабылданған төлемдерді көрсетеді. Төлемді колледж бухгалтериясында жасауға болады.', 'The portal shows charges and recorded payments. You pay at the college accounting office.')}</Note>
+          <Section title={L('Виды оплаты','Төлем түрлері','Payment categories')}>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{(['tuition','dorm','meals','other'] as const).map(kind=>{
+              const mine=charges.filter(c=>!c.cancelledAt&&c.kind===kind),left=mine.reduce((n,c)=>n+c.left,0)
+              return <div key={kind} className="rounded-xl border border-line p-4"><p className="font-semibold text-sm">{labels.charge[kind]}</p><p className="mt-2 text-lg font-semibold">{money(left)}</p><p className="text-xs text-muted">{mine.length?L('К оплате','Төлеуге','To pay'):L('Нет начислений','Есептеу жоқ','No charges')}</p></div>
+            })}</div>
+          </Section>
+          <Section title={L('Питание · электронный талон','Тамақтану · электрондық талон','Meals · electronic voucher')}>
+            <div className="space-y-2">{charges.filter(c=>c.kind==='meals'&&!c.cancelledAt).map(c=>{
+              const active=c.left===0&&c.paid>0&&payments.some(p=>p.chargeId===c.id&&!p.refundedAt)
+              return <Row key={c.id} title={c.title} meta={active?L('Оплата подтверждена','Төлем расталды','Payment confirmed'):L('Ожидает полной оплаты','Толық төлем күтіледі','Awaiting full payment')}><Button size="sm" variant="outline" disabled={!active} onClick={()=>setTalon(c.id)}>{L('Показать талон','Талонды көрсету','Show voucher')}</Button></Row>
+            })}{!charges.some(c=>c.kind==='meals'&&!c.cancelledAt)&&<p className="text-muted text-sm">{L('Начислений за питание нет','Тамақтану үшін есептеу жоқ','No meal charges')}</p>}</div>
+            <Note>{L('Это подтверждение записи об оплате, не пропуск в столовую. Бумажный талон пока сохраняется.','Бұл төлем жазбасының растауы, асханаға рұқсат емес. Қағаз талон әзірше сақталады.','This confirms a recorded payment, not cafeteria access. Keep the paper voucher for now.')}</Note>
+            <Modal open={!!talon} onClose={()=>setTalon(null)} title={L('Подтверждение оплаты питания','Тамақтану төлемін растау','Meal payment confirmation')}>
+              {charges.filter(c=>c.id===talon&&c.kind==='meals'&&!c.cancelledAt&&c.left===0&&c.paid>0).map(c=>{
+                const receipts=payments.filter(p=>p.chargeId===c.id&&!p.refundedAt)
+                return <div key={c.id} className="space-y-3"><Badge tone="success">{L('Оплачено','Төленді','Paid')}</Badge><p className="text-xl font-semibold">{account.fullName}</p><p>{account.groupName} · {c.title}</p><p className="font-semibold">{money(c.paid)}</p>{receipts.map(p=><p key={p.id} className="text-sm text-muted">№{p.receiptNo} · {day(p.paidOn)} · {money(p.amount)}</p>)}<p className="text-xs text-muted">{L('Не является официальным талоном для прохода.','Асханаға өтуге арналған ресми талон емес.','Not an official entry pass.')}</p></div>
+              })}
+            </Modal>
+          </Section>
           <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
             <Section title={L('Начисления', 'Есептеулер', 'Charges')}>
               {!charges.length && <p className="py-3 text-[15px] text-muted">{L('Начислений нет', 'Есептеулер жоқ', 'No charges')}</p>}

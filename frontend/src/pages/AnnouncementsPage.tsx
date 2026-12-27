@@ -1,3 +1,6 @@
+import { studyCopy } from '@/features/study/copy'
+import { readNoticePrefs, saveNoticePrefs, type NoticePrefs } from '@/features/study/model'
+import { ErrorState } from '@/components/ui/Feedback'
 import { tutorService } from '@/services/tutor.service'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -162,14 +165,30 @@ export default function AnnouncementsPage() {
     return () => clearTimeout(id)
   }, [q])
 
-  const { data, loading, reload } = useAsync(() => contentService.getAnnouncements({ category: cat, search: debounced }), [cat, debounced])
+  const w = studyCopy[locale]
+  const userId = user?.id ?? 'guest'
+  const [selection, setSelection] = useState<'all' | 'unread' | 'saved'>('all')
+  const [prefs, setPrefs] = useState(() => readNoticePrefs(userId))
+  const [storageError, setStorageError] = useState(false)
+  useEffect(() => { setPrefs(readNoticePrefs(userId)) }, [userId])
+  const updatePrefs = (next: NoticePrefs) => {
+    try { saveNoticePrefs(userId, next); setPrefs(next); setStorageError(false) } catch { setStorageError(true) }
+  }
+  const { data: raw, loading, reload, error } = useAsync(() => contentService.getAnnouncements({ category: 'all' }), [])
+  const source = (raw ?? []).filter(a => cats.includes(a.category))
+  const data = source.filter(a => (cat === 'all' || a.category === cat) &&
+    (!debounced || [a.title,a.body,a.excerpt,a.author.name].join(' ').toLowerCase().includes(debounced.toLowerCase())) &&
+    (selection === 'all' || (selection === 'unread' ? !prefs.read.includes(a.id) : prefs.saved.includes(a.id))))
   const openId = params.get('id')
-  const open = data?.find((a) => a.id === openId) ?? null
+  const open = source.find((a) => a.id === openId) ?? null
   const list = [...(data ?? [])].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
 
   const show = (id: string | null) => {
     const next = new URLSearchParams(params)
-    if (id) next.set('id', id)
+    if (id) {
+      next.set('id', id)
+      if (!prefs.read.includes(id)) updatePrefs({ ...prefs, read: [...prefs.read, id] })
+    }
     else next.delete('id')
     setParams(next, { replace: true })
   }
@@ -190,7 +209,15 @@ export default function AnnouncementsPage() {
         </div>
       </div>
 
-      {loading ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <Select aria-label={w.statusAll} value={selection} onChange={e => setSelection(e.target.value as typeof selection)}>
+          <option value="all">{w.noticeAll}</option><option value="unread">{w.unread} ({source.filter(a => !prefs.read.includes(a.id)).length})</option><option value="saved">{w.bookmarks}</option>
+        </Select>
+        <Button size="sm" variant="outline" onClick={() => updatePrefs({...prefs,read:[...new Set([...prefs.read,...source.map(a=>a.id)])]})}>{w.markRead}</Button>
+        <span className="text-xs text-muted">{w.noticeLocal}</span>
+        {storageError && <span role="alert" className="text-error text-xs">{w.failure}</span>}
+      </div>
+      {error ? <ErrorState message={t.common.error} onRetry={reload}/> : loading ? (
         <SkeletonRows rows={5} />
       ) : !data?.length ? (
         <EmptyState title={t.ui.nothingFound} text={t.announcements.notFoundText} />
@@ -199,7 +226,7 @@ export default function AnnouncementsPage() {
           {list.map((a) => (
             <li key={a.id} className="border-b border-line">
               <button onClick={() => show(a.id)} className="group block w-full py-5 text-left">
-                <Meta a={a} />
+                <Meta a={a} />{!prefs.read.includes(a.id) && <span className="text-xs font-semibold text-primary">{w.new}</span>}
                 <h2 className={cn('mt-1.5 leading-snug font-semibold tracking-[-0.02em] group-hover:text-primary', a.pinned ? 'text-[26px]' : 'text-[19px]')}>{a.title}</h2>
                 <p className="mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-muted">{a.excerpt}</p>
               </button>
@@ -216,6 +243,10 @@ export default function AnnouncementsPage() {
             <p className="mt-5 text-[15px] leading-[1.7] text-ink">{open.body}</p>
             <div className="mt-6 border-t border-line-soft pt-4">
               <Author a={open} />
+            </div>
+            <div className="mt-4 flex gap-2 flex-wrap">
+              <Button variant="outline" onClick={() => updatePrefs({...prefs,read:[...new Set([...prefs.read,open.id])],saved:prefs.saved.includes(open.id)?prefs.saved.filter(id=>id!==open.id):[...prefs.saved,open.id]})}>{prefs.saved.includes(open.id)?w.unsave:w.save}</Button>
+              {!prefs.read.includes(open.id) && <Button variant="outline" onClick={()=>updatePrefs({...prefs,read:[...prefs.read,open.id]})}>{w.markRead}</Button>}
             </div>
           </article>
         )}

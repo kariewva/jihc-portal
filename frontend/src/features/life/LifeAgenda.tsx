@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react'
+import { studyCopy } from '@/features/study/copy'
+import { USE_MOCKS } from '@/services/config'
+import { Input, Select } from '@/components/ui/Input'
+import { useEffect, useState, useRef } from 'react'
 import { CalendarDays, Check, Download, ExternalLink, MapPin, Clock, Code2, Music2, Volleyball, BriefcaseBusiness } from 'lucide-react'
 import type { CollegeEvent, User } from '@/types'
 import { useI18n } from '@/locales'
@@ -25,7 +28,7 @@ const agendaCopy = {
   en: { title: 'JIHC events', upcoming: 'Upcoming events', details: 'Details and registration', registered: 'Spot reserved', description: 'Choose an event, check available seats and add it to your calendar.' },
 }
 
-export function LifeAgenda({ student, expanded = false }: { student: User; expanded?: boolean }) {
+export function LifeAgenda({ student, expanded = false, eventId }: { student: User; expanded?: boolean; eventId?: string }) {
   const { locale, t } = useI18n()
   const [title, mine, join, cancel, , note, download, none, error, full, free, limited, name, group, confirm, done, taken, undo, empty] = labels[locale]
   const [bookings, setBookings] = useState<Bookings>({})
@@ -33,6 +36,10 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState<CollegeEvent>()
   const copy = agendaCopy[locale]
+  const w = studyCopy[locale]
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('all')
+  const opened = useRef<string | undefined>(undefined)
   const [registration, setRegistration] = useState<string | null>(null)
   const events = useAsync(() => contentService.getEvents(), [])
   useEffect(() => {
@@ -48,11 +55,19 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
   const sorted = agenda(list, list.map(e => e.id))
   const joined = (e: CollegeEvent) => !!bookings[e.id]?.includes(student.id)
   const personal = sorted.filter(joined)
+  const history = (events.data ?? []).filter(e => !list.includes(e) && joined(e)).sort((a,b)=>b.date.localeCompare(a.date))
+  const filtered = sorted.filter(e => (!search || [e.title,e.place].join(' ').toLowerCase().includes(search.toLowerCase())) &&
+    (filter === 'all' || (filter === 'registered' ? joined(e) : seats(e.id,bookings).left > 0 && !joined(e))))
+  useEffect(() => {
+    if (!eventId || opened.current === eventId || !events.data || !USE_MOCKS || student.role !== 'student') return
+    const match = events.data.find(e => e.id === eventId && Date.parse(e.date + 'T' + e.time + ':00+05:00') > Date.now())
+    if (match) { opened.current = eventId; select(match) }
+  }, [eventId, events.data, student.role])
   const date = (e: CollegeEvent) => formatDate(e.date, locale, { day: 'numeric', month: 'short' })
   const cancelling = selected && joined(selected)
   const count = selected && seats(selected.id, bookings)
   async function submit() {
-    if (!selected || busy) return
+    if (!selected || busy || !USE_MOCKS) return
     setBusy(true)
     try {
       const result = await reserve(selected, student.id, !cancelling)
@@ -74,9 +89,10 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
       </header>
       {registration && <div role="status" className="flex items-center gap-2 rounded-2xl bg-ice p-4 text-sm text-deep"><Check className="size-5 shrink-0" /><span><strong>{copy.registered}:</strong> {registration}</span></div>}
       <h2 className="text-lg font-semibold">{copy.upcoming}</h2>
-      {!sorted.length && <Card className="p-5 text-muted">{none}</Card>}
+      <div className="flex flex-wrap gap-2"><Input aria-label={w.search} placeholder={w.search} value={search} onChange={e=>setSearch(e.target.value)}/><Select aria-label={w.statusAll} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">{w.all}</option><option value="available">{w.available}</option><option value="registered">{w.registered}</option></Select></div>
+      {!filtered.length && <Card className="p-5 text-muted">{w.noEvents}</Card>}
       <div className="grid gap-4 sm:grid-cols-2">
-        {sorted.map(e => {
+        {filtered.map(e => {
           const { capacity, occupied, left } = seats(e.id, bookings)
           const booked = joined(e)
           const Icon = categoryIcon[e.category]
@@ -98,7 +114,7 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
                 <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted"><span>{taken} {occupied}/{capacity}</span><strong className={left ? 'text-primary' : 'text-error'}>{left ? free + ' · ' + left : full}</strong></div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-line-soft"><div className={cn('h-full rounded-full', left ? 'bg-primary' : 'bg-muted')} style={{width: Math.min(100, occupied / capacity * 100) + '%'}} /></div>
               </div>
-              {student.role === 'student' && <Button className="w-full" variant={booked ? 'outline' : 'primary'} disabled={!booked && !left}
+              {student.role === 'student' && USE_MOCKS && <Button className="w-full" variant={booked ? 'outline' : 'primary'} disabled={!booked && !left}
                 onClick={() => select(e)} aria-label={(booked ? cancel : left ? join : full) + ' · ' + e.title}>
                 {booked ? cancel : left ? copy.details : full}
               </Button>}
@@ -106,7 +122,7 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
           </Card>
         })}
       </div>
-      <p className="text-xs leading-relaxed text-muted">{note}</p>
+      <p className="text-xs leading-relaxed text-muted">{USE_MOCKS ? note : w.unavailable}</p>
     </>}
     {!expanded &&
     <Card className="min-w-0 p-4 sm:p-5">
@@ -124,7 +140,7 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
                 <p>{taken} {occupied}/{capacity}</p>
                 <p className={cn('font-medium', left ? 'text-primary' : 'text-error')}>{left ? free + ' · ' + left : full}</p>
               </div>
-              {student.role === 'student' && <Button variant={booked ? 'outline' : 'secondary'} size="sm"
+              {student.role === 'student' && USE_MOCKS && <Button variant={booked ? 'outline' : 'secondary'} size="sm"
                 disabled={!booked && !left} onClick={() => select(e)} aria-label={(booked ? cancel : left ? join : full) + ' · ' + e.title}>
                 {booked ? cancel : left ? join : full}
               </Button>}
@@ -132,7 +148,7 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
           </li>
         })}
       </ul>
-      <p className="border-t border-line-soft pt-4 text-xs leading-relaxed text-muted">{note}</p>
+      <p className="border-t border-line-soft pt-4 text-xs leading-relaxed text-muted">{USE_MOCKS ? note : w.unavailable}</p>
       {failed && !selected && <p role="alert">{error}</p>}
     </Card>
     }
@@ -145,6 +161,7 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
       </button>)}
       {!!personal.length && <a download="JIHC-Life.ics" href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(calendarFile(personal))}
         className="flex items-center gap-2 text-sm font-semibold text-primary"><Download className="size-4" />{download}</a>}
+      {expanded && !!history.length && <div className="border-t border-line pt-3"><h3 className="font-semibold mb-2">{w.historyRegistration}</h3>{history.map(e=><p key={e.id} className="text-sm py-1">{e.title} · {date(e)}</p>)}</div>}
       <a className="flex items-center gap-2 border-t border-line pt-4 text-sm font-medium text-primary" href="https://jihclubs.kz" target="_blank" rel="noopener noreferrer">JIHC Clubs <ExternalLink className="size-4" /></a>
     </Card>}
     <Modal open={!!selected} onClose={() => !busy && select(undefined)} title={cancelling ? cancel : join} size="lg">
@@ -161,7 +178,7 @@ export function LifeAgenda({ student, expanded = false }: { student: User; expan
             <dt className="text-muted">{group}</dt><dd>{student.groupName ?? student.groupId}</dd>
           </dl>
           {!cancelling && <label className="flex gap-2"><input required type="checkbox" />{confirm}</label>}
-          <p className="text-xs leading-relaxed text-muted">{note}</p>
+          <p className="text-xs leading-relaxed text-muted">{USE_MOCKS ? note : w.unavailable}</p>
           <Button type="submit" loading={busy} className="w-full" variant={cancelling ? 'danger' : 'primary'}>{cancelling ? undo : join}</Button>
         </> : <p role="alert">{full}</p>}
         {failed && <p role="alert" className="text-error">{error}</p>}

@@ -13,6 +13,11 @@ const SchedulePage = lazy(() => import('@/pages/SchedulePage'))
 const GradesPage = lazy(() => import('@/pages/student/GradesPage'))
 const ClassJournalPage = lazy(() => import('@/pages/student/ClassJournalPage'))
 const AttendancePage = lazy(() => import('@/pages/student/AttendancePage'))
+const SubstitutionsPage = lazy(() => import('@/pages/student/SubstitutionsPage'))
+const CurriculumPage = lazy(() => import('@/pages/student/CurriculumPage'))
+const HomeworkPage = lazy(() => import('@/pages/student/HomeworkPage'))
+const AcademicCalendarPage = lazy(() => import('@/pages/student/AcademicCalendarPage'))
+const RegistrationPage = lazy(() => import('@/pages/student/RegistrationPage'))
 const AnnouncementsPage = lazy(() => import('@/pages/AnnouncementsPage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
 const TeacherDashboard = lazy(() => import('@/pages/teacher/TeacherDashboard'))
@@ -99,6 +104,11 @@ export function AppRouter() {
             <Route path="grades" element={<RequireAuth roles={['student']}><GradesPage /></RequireAuth>} />
             <Route path="journal" element={<RequireAuth roles={['student']}><ClassJournalPage /></RequireAuth>} />
             <Route path="attendance" element={<RequireAuth roles={['student']}><AttendancePage /></RequireAuth>} />
+            <Route path="substitutions" element={<RequireAuth roles={['student']}><SubstitutionsPage /></RequireAuth>} />
+            <Route path="curriculum" element={<RequireAuth roles={['student']}><CurriculumPage /></RequireAuth>} />
+            <Route path="homework" element={<RequireAuth roles={['student']}><HomeworkPage /></RequireAuth>} />
+            <Route path="calendar" element={<RequireAuth roles={['student']}><AcademicCalendarPage /></RequireAuth>} />
+            <Route path="registration" element={<RequireAuth roles={['student']}><RegistrationPage /></RequireAuth>} />
             {/* shared */}
             <Route path="schedule" element={<RequireAuth roles={['student', 'teacher']}><SchedulePage /></RequireAuth>} />
             <Route path="announcements" element={<AnnouncementsPage />} />

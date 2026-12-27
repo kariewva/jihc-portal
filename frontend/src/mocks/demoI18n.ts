@@ -9,6 +9,24 @@ import { currentLocale } from '@/services/config'
 type Pair = [kz: string, en: string]
 
 const DICT: Record<string, Pair> = {
+  // homework
+  'Сверстайте страницу каталога для телефона и компьютера. Приложите снимок экрана.': ['Каталог бетін телефон мен компьютерге арнап беттеңіз. Экран суретін тіркеңіз.', 'Lay out the catalogue page for phones and computers. Attach a screenshot.'],
+  'Приведите таблицу заказов к третьей нормальной форме.': ['Тапсырыстар кестесін үшінші қалыпты формаға келтіріңіз.', 'Bring the orders table to the third normal form.'],
+  'Опишите свой проект на английском, 150–200 слов.': ['Жобаңызды ағылшын тілінде сипаттаңыз, 150–200 сөз.', 'Describe your project in English, 150–200 words.'],
+  'Решите задачи 12–18 из раздела «Определённый интеграл».': ['«Анықталған интеграл» бөлімінен 12–18 есептерді шығарыңыз.', 'Solve problems 12–18 of the chapter “Definite integral”.'],
+  'Замените div на подходящие теги и объясните выбор.': ['div орнына лайықты тегтерді қойып, таңдауыңызды түсіндіріңіз.', 'Replace div with fitting tags and explain your choice.'],
+  'Соберите список задач с добавлением и удалением.': ['Қосу және жою мүмкіндігі бар тапсырмалар тізімін жасаңыз.', 'Build a to-do list with adding and removing.'],
+  'Адаптивная вёрстка': ['Бейімделетін беттеу', 'Responsive layout'],
+  Нормализация: ['Нормалау', 'Normalisation'],
+  'Описание проекта': ['Жобаны сипаттау', 'Project description'],
+  Интегралы: ['Интегралдар', 'Integrals'],
+  'Семантическая разметка': ['Семантикалық белгілеу', 'Semantic markup'],
+  'Компоненты и состояние': ['Компоненттер мен күй', 'Components and state'],
+  'Заменила div на header, nav, main и article: так страницу понимают поиск и программы чтения с экрана.': ['div орнына header, nav, main және article қойдым: іздеу мен экранды оқитын бағдарламалар бетті солай түсінеді.', 'I replaced div with header, nav, main and article: search engines and screen readers understand the page this way.'],
+  'Хорошо. Добавьте подписи к картинкам.': ['Жақсы. Суреттерге сипаттама қосыңыз.', 'Good. Add descriptions to the images.'],
+  'Готово: на телефоне карточки в один столбец, на компьютере в три.': ['Дайын: телефонда карточкалар бір бағанда, компьютерде үш бағанда.', 'Done: one column of cards on a phone, three on a computer.'],
+  'Сделано на сетке, меню сворачивается на узком экране.': ['Торда жасалды, тар экранда мәзір жиналады.', 'Made with a grid; the menu folds on a narrow screen.'],
+  'Список работает, удаление по кнопке.': ['Тізім жұмыс істейді, жою түймемен.', 'The list works, a button removes an item.'],
   // services of the college
   'Системный администратор': ['Жүйелік әкімші', 'System administrator'],
   Родитель: ['Ата-ана', 'Parent'],

@@ -187,6 +187,33 @@ export function coreRules(name: string, make: (now: Date) => Promise<Store>) {
       await as('director', 'decideApproval', { kind: 'workload', ok: false, note: 'Проверьте часы' })
       expect(await status(as('deputy', 'dropWorkload', { id: line.id }))).toBe(200)
     })
+    it('gives homework to the own group, keeps drafts private and closes the work after the review', async () => {
+      const [subject] = (await as('teacher', 'teacherSubjects')).filter((x) => x.groupIds.includes('g-p221'))
+      const input = { groupId: 'g-p221', subjectId: subject.id, title: 'Формы', instructions: 'Соберите форму', dueOn: d(1) }
+      expect(await status(as('student', 'giveHomework', input))).toBe(403)
+      expect(await status(as('teacher', 'giveHomework', { ...input, subjectId: 's-math' }))).toBe(404)
+      expect(await status(as('teacher', 'giveHomework', { ...input, dueOn: d(-1) }))).toBe(422)
+      expect(await status(as('teacher', 'giveHomework', { ...input, dueOn: d(3) }))).toBe(422) // Saturday
+      const h = await as('teacher', 'giveHomework', input)
+      expect((await as('student', 'notices')).some((n) => n.title === 'Новое задание')).toBe(true)
+      expect(await status(as('student', 'answerHomework', { id: h.id, submit: true }))).toBe(422)
+      expect(await status(as('student', 'answerHomework', { id: 'hw-6', text: 'чужая группа', submit: true }))).toBe(404)
+
+      const file = await as('student', 'upload', { name: 'work.pdf', mime: 'application/pdf', data: 'JVBERi0=' })
+      await as('student', 'answerHomework', { id: h.id, text: 'Черновик', fileId: file.id, submit: false })
+      expect(await as('teacher', 'homeworkAnswers', { id: h.id })).toEqual([])
+      expect(await status(as('teacher', 'file', { id: file.id }))).toBe(404)
+      await as('student', 'answerHomework', { id: h.id, text: 'Готово', fileId: file.id, submit: true })
+      const [a] = await as('teacher', 'homeworkAnswers', { id: h.id })
+      expect(a).toMatchObject({ text: 'Готово', fileName: 'work.pdf', studentId: DEMO_STUDENT })
+      expect(await status(as('teacher', 'file', { id: file.id }))).toBe(200)
+      expect((await as('teacher', 'givenHomework')).find((x) => x.id === h.id)).toMatchObject({ submitted: 1, waiting: 1 })
+
+      expect(await status(as('teacher', 'homeworkAnswers', { id: 'hw-2' }))).toBe(404)
+      await as('teacher', 'reviewHomework', { id: h.id, answerId: a.id, feedback: 'Хорошо' })
+      expect((await as('student', 'myHomework')).find((x) => x.id === h.id)?.answer?.feedback).toBe('Хорошо')
+      expect(await status(as('student', 'answerHomework', { id: h.id, text: 'Ещё раз', submit: true }))).toBe(409)
+    })
     it('gives reports by role and scope', async () => {
       expect(await status(as('teacher', 'runReport', { dataset: 'payments', min: 0 }))).toBe(403)
       const own = await as('teacher', 'runReport', { dataset: 'grades', min: '100' })

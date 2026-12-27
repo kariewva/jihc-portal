@@ -236,6 +236,9 @@ export interface GradeChangeRow { id: string; studentId: string; groupId: string
 export interface WorkRow { id: string; groupId: string; subjectId: string; date: string; kind: WorkKind; weight: number }
 export interface AttendanceRow { id: string; studentId: string; groupId: string; subjectId: string; subject: string; date: string; pair: number; status: AttendanceStatus; note?: string; teacher: string }
 export interface AnnouncementRow { id: string; title: string; body: string; category: AnnouncementCategory; pinned: boolean; audience: string; authorId: string; authorName: string; authorPosition: string; publishedAt: string }
+export interface HomeworkRow { id: string; groupId: string; subjectId: string; subject: string; teacherId?: string; teacher: string; title: string; instructions: string; assignedOn: string; dueOn: string }
+/** without submittedAt it is a draft that only the student sees */
+export interface HomeworkAnswerRow { id: string; homeworkId: string; studentId: string; text: string; fileId?: string; fileName?: string; submittedAt?: string; feedback?: string; reviewedAt?: string }
 /** who opened the portal on which day */
 export interface VisitRow { id: string; userId: string; date: string }
 
@@ -262,6 +265,8 @@ export interface Tables {
   grades: GradeRow
   gradeChanges: GradeChangeRow
   works: WorkRow
+  homework: HomeworkRow
+  homeworkAnswers: HomeworkAnswerRow
   attendance: AttendanceRow
   announcements: AnnouncementRow
   events: CollegeEvent

@@ -73,6 +73,12 @@ export const schema: Shape = {
   grades: { studentId: c('text', ref('students')), groupId: c('text', ref('groups')), subjectId: c('text'), subject: c('text'), date: c('text'), value: c('int', 'check (value between 0 and 100)'), teacher: c('text') },
   gradeChanges: { studentId: c('text', ref('students')), groupId: c('text', ref('groups')), subjectId: c('text'), date: c('text'), before: o('int'), score: c('int'), reason: o('text'), byName: c('text'), at: c('text') },
   works: { groupId: c('text', ref('groups')), subjectId: c('text'), date: c('text'), kind: c('text'), weight: c('int', 'check (weight between 1 and 10)') },
+  homework: {
+    groupId: c('text', ref('groups')), subjectId: c('text'), subject: c('text'), teacherId: o('text', ref('users', 'on delete set null')), teacher: c('text'), title: c('text'), instructions: c('text'), assignedOn: c('text'), dueOn: c('text'),
+  },
+  homeworkAnswers: {
+    homeworkId: c('text', ref('homework')), studentId: c('text', ref('students')), text: c('text'), fileId: o('text', ref('files', 'on delete set null')), fileName: o('text'), submittedAt: o('text'), feedback: o('text'), reviewedAt: o('text'),
+  },
   attendance: { studentId: c('text', ref('students')), groupId: c('text', ref('groups')), subjectId: c('text'), subject: c('text'), date: c('text'), pair: c('int'), status: c('text', pick(one('present', 'absent', 'late', 'excused'), 'status')), note: o('text'), teacher: c('text') },
   announcements: { title: c('text'), body: c('text'), category: c('text'), pinned: c('bool'), audience: c('text'), authorId: c('text'), authorName: c('text'), authorPosition: c('text'), publishedAt: c('text') },
   events: { title: c('text'), date: c('text'), time: c('text'), place: c('text'), category: c('text') },
@@ -90,11 +96,11 @@ export function snake(s: string) { return s.replace(/[A-Z]/g, (x) => `_${x.toLow
 export const quoted = (s: string) => `"${snake(s)}"`
 
 const unique: Partial<Record<Table, string[][]>> = {
-  grades: [['studentId', 'subjectId', 'date']], works: [['groupId', 'subjectId', 'date']], attendance: [['studentId', 'date', 'pair']], visits: [['userId', 'date']],
+  grades: [['studentId', 'subjectId', 'date']], works: [['groupId', 'subjectId', 'date']], attendance: [['studentId', 'date', 'pair']], visits: [['userId', 'date']], homeworkAnswers: [['homeworkId', 'studentId']],
   parentLinks: [['parentId', 'studentId']], presence: [['studentId', 'day']], govTransfers: [['studentId', 'system']], lessonChanges: [['date', 'groupName', 'pair']], slots: [['groupName', 'weekday', 'pair']],
 }
 const indexed: Partial<Record<Table, string[]>> = {
-  grades: ['groupId'], gradeChanges: ['groupId'], attendance: ['groupId'], spaceBookings: ['spaceId'], plan: ['groupId'],
+  homework: ['groupId', 'teacherId'], grades: ['groupId'], gradeChanges: ['groupId'], attendance: ['groupId'], spaceBookings: ['spaceId'], plan: ['groupId'],
   students: ['groupId'], charges: ['studentId'], payments: ['chargeId', 'studentId'], leaves: ['studentId'], excuses: ['studentId'], appeals: ['studentId'], roomBookings: ['roomId'], notices: ['userId'], audit: ['at'], loans: ['bookId'],
 }
 

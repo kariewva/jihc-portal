@@ -1,4 +1,3 @@
-import { worksForGroup } from '@/features/staff/publishedWork'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BookOpen, CalendarDays, ClipboardList, GraduationCap, CalendarHeart } from 'lucide-react'
@@ -16,7 +15,8 @@ import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/Feedback'
 import { addDays, cn, formatDate, fromISODate, startOfWeek, toISODate } from '@/utils'
 import { clockNow } from '@/utils/clock'
 import { isSchoolDay } from '@/utils/schoolDays'
-import { demoHomework, homeworkStatus, readSubmissions } from '@/features/study/model'
+import { homeworkStatus } from '@/features/study/model'
+import { useOp } from '@/features/work/ui'
 import { studyCopy } from '@/features/study/copy'
 import { PeriodHeader } from '@/features/study/ui'
 import { readBookings, storageKey, type Bookings } from '@/features/life/booking'
@@ -40,11 +40,11 @@ export default function AcademicCalendarPage(){
   const from=toISODate(addDays(startOfWeek(month),-7)),to=toISODate(addDays(fromISODate(monthEnd),7))
   const schedule=useAsync(()=>academicService.getSchedule({from,to}),[from,to])
   const events=useAsync(()=>contentService.getEvents(),[])
-  const submissions=USE_MOCKS&&user?readSubmissions(user.id):{}
+  const homework=useOp('myHomework')
   const lessons=(schedule.data??[]).filter(l=>!l.cancelled)
   const items:CalendarItem[]=[
     ...lessons.map(l=>({id:l.id,date:l.date,time:l.start,title:l.subject,sub:l.teacher+' · '+w.room+' '+l.room,kind:(l.type==='exam'?'exam':'lesson') as Kind,href:'/app/journal?date='+l.date+'&lesson='+encodeURIComponent(l.id)})),
-    ...(USE_MOCKS?[...demoHomework(lessons,locale),...worksForGroup(user?.groupId,from,to)].filter(a=>homeworkStatus(a,submissions[a.id],today)!=='submitted').map(a=>({id:'hw-'+a.id,date:a.due,time:undefined,title:a.topic,sub:a.subject,kind:'deadline' as const,href:'/app/homework?id='+encodeURIComponent(a.id)})):[]),
+    ...(homework.data??[]).filter(a=>homeworkStatus(a,today)!=='submitted').map(a=>({id:'hw-'+a.id,date:a.dueOn,time:undefined,title:a.title,sub:a.subject,kind:'deadline' as const,href:'/app/homework?id='+encodeURIComponent(a.id)})),
     ...(events.data??[]).map(e=>({id:'event-'+e.id,date:e.date,time:e.time,title:e.title,sub:e.place+(user&&bookings[e.id]?.includes(user.id)?' · '+w.registered:''),kind:'event' as const,href:'/app/registration?event='+encodeURIComponent(e.id)})),
   ].sort((a,b)=>(a.date+(a.time??'23:59')).localeCompare(b.date+(b.time??'23:59')))
   const current=items.filter(i=>i.date>=monthStart&&i.date<=monthEnd&&(kind==='all'?i.kind!=='lesson':i.kind===kind))
@@ -55,11 +55,11 @@ export default function AcademicCalendarPage(){
   const visible=selected?byDay.get(selected)??[]:current.filter(i=>monthEnd<today || i.date>=today)
   const move=(n:number)=>{setMonth(m=>new Date(m.getFullYear(),m.getMonth()+n,1));setSelected('')}
   const todayMonth=()=>{const d=clockNow();setMonth(new Date(d.getFullYear(),d.getMonth(),1));setSelected(isSchoolDay(today)?today:'')}
-  const fail=schedule.error||events.error
+  const fail=schedule.error||events.error||homework.error
   return <div className="space-y-5">
     <PeriodHeader title={formatDate(month,locale,{month:'long',year:'numeric'})} onPrev={()=>move(-1)} onNext={()=>move(1)} onToday={todayMonth} right={USE_MOCKS&&<Badge tone="demo">{t.common.demo}</Badge>}/>
     <div className="flex flex-wrap gap-2">{(['all','exam','deadline','event','lesson'] as const).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>setKind(k)} className={cn('rounded-lg border px-3 py-2 text-sm',kind===k?'border-primary bg-ice text-primary':'border-line bg-surface text-muted')}>{k==='all'?w.all:w[k]}</button>)}</div>
-    {fail&&<ErrorState message={t.common.error} onRetry={()=>{schedule.reload();events.reload()}}/>}
+    {fail&&<ErrorState message={t.common.error} onRetry={()=>{schedule.reload();events.reload();homework.reload()}}/>}
     <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <Card className="min-w-0 p-3 sm:p-5">
         <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted sm:text-sm">{weekdayShort[locale].map(d=><div key={d} className="py-2">{d}</div>)}</div>

@@ -1,6 +1,7 @@
 /** Every operation of the core with its REST address. The backend mounts this table and the browser client calls it. */
 import * as campus from './ops/campus'
 import * as college from './ops/college'
+import * as homework from './ops/homework'
 import * as office from './ops/office'
 import * as pay from './ops/payments'
 import * as people from './ops/people'
@@ -121,6 +122,12 @@ export const routes = {
   saveWork: r('POST', '/teacher/works', study.saveWork),
   lessonMarks: r('GET', '/teacher/attendance', study.lessonMarks),
   saveAttendance: r('POST', '/teacher/attendance', study.saveAttendance),
+  myHomework: r('GET', '/me/homework', homework.myHomework),
+  answerHomework: r('POST', '/me/homework/:id/answer', homework.answerHomework),
+  givenHomework: r('GET', '/teacher/homework', homework.givenHomework),
+  giveHomework: r('POST', '/teacher/homework', homework.giveHomework),
+  homeworkAnswers: r('GET', '/teacher/homework/:id/answers', homework.homeworkAnswers),
+  reviewHomework: r('POST', '/teacher/homework/:id/review', homework.reviewHomework),
   tutorGroups: r('GET', '/tutor/groups', study.tutorGroups),
   bookingGroups: r('GET', '/tutor/booking-groups', study.bookingGroups),
   allGroups: r('GET', '/groups', study.allGroups),

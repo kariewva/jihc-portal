@@ -8,7 +8,8 @@ import LoginPage from '@/pages/LoginPage'
 import ActivitiesPage from '@/pages/ActivitiesPage'
 import TutorPage from '@/pages/TutorPage'
 import AnnouncementsPage from '@/pages/AnnouncementsPage'
-import StudentDashboard from '@/pages/student/StudentDashboard'
+import HomeworkPage from '@/pages/student/HomeworkPage'
+import TeacherHomeworkPage from '@/pages/teacher/TeacherHomeworkPage'
 import { InvitationsCard } from '@/features/spaces/InvitationsCard'
 
 // screens run on real timers (the mocks answer in ~0.3 s); only the date is fixed: Saturday 19 Dec 2026, noon
@@ -32,13 +33,20 @@ describe('screens', () => {
     expect(JSON.parse(sessionStorage.getItem('jihc.session')!).user.role).toBe('student')
   })
 
-  it('the student home greets, and marks the lesson that is on now', async () => {
-    vi.setSystemTime(new Date(2026, 11, 18, 12, 16))
+  it('a student hands in homework and the teacher sees it', async () => {
     signInDemo('student')
-    renderScreen(<StudentDashboard />)
-    expect(await screen.findByRole('heading', { name: /Добрый день, Азхар/ }, WAIT)).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Казахский язык' }, WAIT)).toBeInTheDocument()
-    expect(screen.getAllByText('Идёт сейчас').length).toBeGreaterThan(0)
+    const home = renderScreen(<HomeworkPage />)
+    await userEvent.click(await screen.findByRole('button', { name: /Нормализация/ }, WAIT))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Закрыть' }))
+    await userEvent.click(screen.getByRole('button', { name: /Адаптивная вёрстка/ }))
+    await userEvent.type(screen.getByLabelText('Ваш ответ'), 'Готово')
+    await userEvent.click(screen.getByRole('button', { name: 'Сдать работу' }))
+    expect(await screen.findByText('Работа сдана', {}, WAIT)).toBeInTheDocument()
+    home.unmount()
+    signInDemo('teacher')
+    renderScreen(<TeacherHomeworkPage />)
+    await userEvent.click(await screen.findByRole('button', { name: /Адаптивная вёрстка.*сдали 3 из 24/ }, WAIT))
+    expect(await screen.findByText('Готово', {}, WAIT)).toBeInTheDocument()
   })
 
   it('selects the separate female tutor demo and opens her assigned roster', async () => {

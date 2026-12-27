@@ -49,6 +49,8 @@ export async function file(ctx: Ctx, { id }: { id: string }): Promise<FileRow> {
   if (ctx.actor.role === 'admission' && (await ctx.db.list('applications')).some((a) => a.status !== 'draft' && Object.values(a.documents).some((d) => d.fileId === id))) return f
   const [excuse] = await ctx.db.list('excuses', { fileId: id })
   if (excuse && ctx.actor.role === 'teacher' && (await curatorOf(ctx, await student(ctx, excuse.studentId))) === ctx.actor.id) return f
+  const [answer] = await ctx.db.list('homeworkAnswers', { fileId: id })
+  if (answer?.submittedAt && ctx.actor.role === 'teacher' && (await ctx.db.get('homework', answer.homeworkId))?.teacherId === ctx.actor.id) return f
   return missing(ctx)
 }
 

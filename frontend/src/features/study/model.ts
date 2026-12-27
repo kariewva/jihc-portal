@@ -1,7 +1,4 @@
-import type { AttendanceRecord, AttendanceStatus, Lesson, Locale } from '@/types'
-import { addDays, fromISODate, startOfWeek, toISODate } from '@/utils'
-import { schoolDay } from '@/utils/schoolDays'
-import { lessonTopic } from '@/features/classJournal/model'
+import type { AttendanceRecord, AttendanceStatus, Lesson } from '@/types'
 
 export function attendanceStats(records: AttendanceRecord[]) {
   const result = { present: 0, absent: 0, late: 0, excused: 0 }
@@ -32,44 +29,12 @@ export function timetableChanges(current: Lesson[], regular: Lesson[]): Timetabl
   }).sort((a,b) => a.key.localeCompare(b.key))
 }
 
-export interface Homework { id: string; subjectId: string; subject: string; teacher: string; assigned: string; due: string; topic: string; lessonId: string }
-export type HomeworkFile = { name: string; data: string; size: number }
-export type Submission = { text: string; file?: HomeworkFile; submittedAt?: string }
-export type Submissions = Record<string, Submission>
-export type HomeworkStatus = 'pending' | 'overdue' | 'submitted' | 'planned'
-/** Demo assignments are based on the first scheduled lesson of each subject each week. */
-export function demoHomework(lessons: Lesson[], locale: Locale): Homework[] {
-  const seen = new Set<string>()
-  const out: Homework[] = []
-  for (const l of [...lessons].sort((a, b) => a.date.localeCompare(b.date) || a.pair - b.pair)) {
-    if (l.cancelled || l.type === 'exam' || l.subjectId === 's-pe') continue
-    const topic = lessonTopic(l, locale, true)
-    if (!topic) continue
-    const id = toISODate(startOfWeek(fromISODate(l.date))) + ':' + l.subjectId
-    if (seen.has(id)) continue
-    seen.add(id)
-    out.push({ id, subjectId: l.subjectId, subject: l.subject, teacher: l.teacher, assigned: l.date, due: toISODate(schoolDay(addDays(fromISODate(l.date), 3))), topic, lessonId: l.id })
-  }
-  return out.sort((a,b) => a.due.localeCompare(b.due) || a.subject.localeCompare(b.subject))
-}
-export function homeworkStatus(work: Homework, submission: Submission | undefined, today: string): HomeworkStatus {
-  if (submission?.submittedAt) return 'submitted'
-  if (work.assigned > today) return 'planned'
-  return work.due < today ? 'overdue' : 'pending'
+export type HomeworkStatus = 'pending' | 'overdue' | 'submitted'
+export function homeworkStatus(work: { dueOn: string; answer?: { submittedAt?: string } }, today: string): HomeworkStatus {
+  if (work.answer?.submittedAt) return 'submitted'
+  return work.dueOn < today ? 'overdue' : 'pending'
 }
 function storageId(kind: string, userId: string) { return 'jihc.study.' + kind + ':' + userId }
-export function readSubmissions(userId: string): Submissions {
-  try {
-    const value = JSON.parse(localStorage.getItem(storageId('homework', userId)) ?? '{}')
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-    return Object.fromEntries(Object.entries(value).filter(([, v]) => v && typeof v === 'object' && typeof (v as Submission).text === 'string')) as Submissions
-  } catch { return {} }
-}
-export function saveSubmission(userId: string, id: string, draft: Submission) {
-  const values = { ...readSubmissions(userId), [id]: draft }
-  localStorage.setItem(storageId('homework', userId), JSON.stringify(values))
-  return values
-}
 export type NoticePrefs = { read: string[]; saved: string[] }
 export function readNoticePrefs(userId: string): NoticePrefs {
   try {

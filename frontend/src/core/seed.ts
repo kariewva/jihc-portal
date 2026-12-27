@@ -99,6 +99,11 @@ export function buildSeed(now: Date): Seed {
     return { id: `wl-${i + 1}`, subject: s.subject, groupId: groups.find((g) => g.name === s.groupName)!.id, teacher, autumn: i === 1 ? autumn + 36 : autumn, spring: autumn, plan: autumn * 2 + (i === 5 ? 36 : 0) }
   })
   const staffRoom = demoUsers.teacher.id
+  /** a deadline never falls on a weekend */
+  const due = (n: number) => { const d = new Date(on(n)).getUTCDay(); return on(n + (d === 6 ? 2 : d === 0 ? 1 : 0)) }
+  const task = (id: string, g: number, subjectId: string, subject: string, teacher: string, title: string, instructions: string, from: number, to: number) => ({
+    id, groupId: groups[g].id, subjectId, subject, teacherId: teacher === 'Жумабеков Е.С.' ? staffRoom : undefined, teacher, title, instructions, assignedOn: on(from), dueOn: due(to),
+  })
   const roomNames = [...new Set([...slots.map((s) => s.room), ...SPARE_ROOMS])]
 
   return {
@@ -190,6 +195,20 @@ export function buildSeed(now: Date): Seed {
       { id: 'nt-3', userId: demoUsers.teacher.id, category: 'requests', title: 'Новое обращение', text: 'Сапарова А.: Не работает проектор', link: '/app/curator', createdAt: at(-1, 12) },
     ],
     settings: [],
+    homework: [
+      task('hw-1', 0, 's-web', 'Веб-программирование', 'Жумабеков Е.С.', 'Адаптивная вёрстка', 'Сверстайте страницу каталога для телефона и компьютера. Приложите снимок экрана.', -4, 3),
+      task('hw-2', 0, 's-db', 'Базы данных', 'Касымова А.Б.', 'Нормализация', 'Приведите таблицу заказов к третьей нормальной форме.', -3, 1),
+      task('hw-3', 0, 's-eng', 'Профессиональный английский', 'Ли Е.В.', 'Описание проекта', 'Опишите свой проект на английском, 150–200 слов.', -2, 5),
+      task('hw-4', 0, 's-math', 'Высшая математика', 'Омаров Н.Т.', 'Интегралы', 'Решите задачи 12–18 из раздела «Определённый интеграл».', -11, -5),
+      task('hw-5', 0, 's-web', 'Веб-программирование', 'Жумабеков Е.С.', 'Семантическая разметка', 'Замените div на подходящие теги и объясните выбор.', -14, -7),
+      task('hw-6', 1, 's-web', 'Веб-программирование', 'Жумабеков Е.С.', 'Компоненты и состояние', 'Соберите список задач с добавлением и удалением.', -5, 2),
+    ],
+    homeworkAnswers: [
+      { id: 'ha-1', homeworkId: 'hw-5', studentId: demo.id, text: 'Заменила div на header, nav, main и article: так страницу понимают поиск и программы чтения с экрана.', submittedAt: at(-9), feedback: 'Хорошо. Добавьте подписи к картинкам.', reviewedAt: at(-6) },
+      { id: 'ha-2', homeworkId: 'hw-1', studentId: of(0, 2).id, text: 'Готово: на телефоне карточки в один столбец, на компьютере в три.', submittedAt: at(-1) },
+      { id: 'ha-3', homeworkId: 'hw-1', studentId: of(0, 9).id, text: 'Сделано на сетке, меню сворачивается на узком экране.', submittedAt: at(-1, 15) },
+      { id: 'ha-4', homeworkId: 'hw-6', studentId: of(1, 3).id, text: 'Список работает, удаление по кнопке.', submittedAt: at(-2) },
+    ],
     // the demo keeps these in its own services; seedStudy fills them for the backend
     grades: [], gradeChanges: [], works: [], attendance: [], announcements: [], events: [], visits: [], spaces: [], spaceBookings: [], plan: [], lifePosts: [],
   }

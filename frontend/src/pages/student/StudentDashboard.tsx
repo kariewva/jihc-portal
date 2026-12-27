@@ -10,15 +10,14 @@ import { academicService } from '@/services/academic.service'
 import { contentService } from '@/services/content.service'
 import { activitiesService } from '@/services/activities.service'
 import { spacesService } from '@/services/spaces.service'
-import { USE_MOCKS } from '@/services/config'
 import { Card } from '@/components/ui/Card'
 import { ErrorState, SkeletonRows } from '@/components/ui/Feedback'
-import { addDays, cn, formatDate, startOfWeek, toISODate, minutesOf } from '@/utils'
+import { addDays, cn, formatDate, toISODate, minutesOf } from '@/utils'
 import { isSchoolDay } from '@/utils/schoolDays'
 import { lunchBetween } from '@/utils/bells'
 import { lessonStatus } from '@/features/schedule/lessonStatus'
-import { demoHomework, readSubmissions, timetableChanges } from '@/features/study/model'
-import { worksForGroup } from '@/features/staff/publishedWork'
+import { timetableChanges } from '@/features/study/model'
+import { useOp } from '@/features/work/ui'
 import { studyCopy } from '@/features/study/copy'
 import { overviewCopy } from '@/features/overview/copy'
 import { academicNotices, homeAssignments, lessonsToday, nextStudyDate, recentGrades, upcomingEvents } from '@/features/overview/model'
@@ -71,8 +70,7 @@ export default function StudentDashboard(){
   const closeGreeting=()=>{setDismissed(greetingKey);try{localStorage.setItem(greetingKey,'1')}catch{/* session fallback */}}
   const schedule=useAsync(()=>academicService.getSchedule({from:today,to:end}),[today,end])
   const regular=useAsync(()=>academicService.getSchedule({from:today,to:end,regular:true}),[today,end])
-  const hwFrom=toISODate(addDays(startOfWeek(now),-21)),hwTo=toISODate(addDays(startOfWeek(now),18))
-  const hw=useAsync(()=>USE_MOCKS?academicService.getSchedule({from:hwFrom,to:hwTo}):Promise.resolve([]),[hwFrom,hwTo])
+  const hw=useOp('myHomework')
   const grades=useAsync(()=>academicService.getGrades('sem-1'),[])
   const news=useAsync(()=>contentService.getAnnouncements({category:'all'}),[])
   const events=useAsync(()=>contentService.getEvents(),[])
@@ -81,7 +79,7 @@ export default function StudentDashboard(){
   const day=lessonsToday(schedule.data??[],today),nextDate=nextStudyDate(schedule.data??[],today)
   const preview=day.length===0&&nextDate?lessonsToday(schedule.data??[],nextDate):[]
   const changes=regular.data&&schedule.data?timetableChanges(schedule.data,regular.data):[]
-  const tasks=homeAssignments(USE_MOCKS?[...worksForGroup(user?.groupId,hwFrom,hwTo),...demoHomework(hw.data??[],locale)]:[],user?readSubmissions(user.id):{},today)
+  const tasks=homeAssignments(hw.data??[],today)
   const marks=recentGrades(grades.data??[]),notices=academicNotices(news.data??[]),upcoming=upcomingEvents(events.data??[],now)
   const evening=(activities.data??[]).filter(p=>p.date===today).sort((a,b)=>a.start.localeCompare(b.start))
   const next=(activities.data??[]).filter(p=>p.date===tomorrow).sort((a,b)=>a.start.localeCompare(b.start))
@@ -95,7 +93,7 @@ export default function StudentDashboard(){
     <section aria-labelledby="student-academics" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="student-academics" className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{w.study}</h2>
-        <p className="text-sm capitalize text-muted">{formatDate(today,locale,{weekday:'long',day:'numeric',month:'long'})}</p>
+        <p className="text-sm first-letter:uppercase text-muted">{formatDate(today,locale,{weekday:'long',day:'numeric',month:'long'})}</p>
       </div>
           <Surface title={w.today} icon={<CalendarDays/>} to="/app/schedule" label={w.week} className="border-t-2 border-t-primary">
             {schedule.error?<ErrorState message={t.common.error} onRetry={schedule.reload}/>:schedule.loading?<SkeletonRows className="p-4" rows={4}/>:day.length?<Timetable lessons={day} now={now}/>:<>
@@ -108,9 +106,9 @@ export default function StudentDashboard(){
             {schedule.error||regular.error?<ErrorState message={t.common.error} onRetry={retrySchedule}/>:schedule.loading||regular.loading?<SkeletonRows className="p-4" rows={2}/>:!changes.length?<Quiet>{w.noChanges}</Quiet>:<ul className="divide-y divide-line-soft">{changes.slice(0,3).map(c=><li key={c.key} className="px-4 py-3 sm:px-5"><Link to="/app/substitutions" className="block hover:text-primary"><p className="text-xs text-muted">{formatDate(c.lesson.date,locale,{weekday:'short',day:'numeric',month:'short'})} · {c.lesson.start}</p><p className="mt-1 text-sm font-medium">{c.lesson.subject}</p><p className="mt-1 text-xs text-warning">{c.kinds.map(k=>({cancelled:s.cancelled,teacher:s.teacher,room:s.room,subject:s.subject,other:s.other})[k]).join(' · ')}{c.lesson.substitution?.note?' — '+c.lesson.substitution.note:''}</p></Link></li>)}</ul>}
           </Surface>
           <Surface title={w.homework} icon={<ClipboardList/>} to="/app/homework" label={w.all}>
-            {!USE_MOCKS?<Quiet>{w.unavailable}</Quiet>:hw.error?<ErrorState message={t.common.error} onRetry={hw.reload}/>:hw.loading?<SkeletonRows className="p-4" rows={2}/>:<>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 text-xs text-muted sm:px-5"><span>{w.pending}: <strong className="text-ink tabular-nums">{tasks.pending.length}</strong></span>{tasks.overdue.length>0&&<span className="text-error">{w.overdue}: <strong>{tasks.overdue.length}</strong></span>}<span className="ml-auto text-faint">{w.demo}</span></div>
-              {!tasks.preview.length?<Quiet>{w.noTasks}</Quiet>:<ul className="divide-y divide-line-soft border-t border-line-soft">{tasks.preview.map(a=><li key={a.id}><Link to={'/app/homework?id='+encodeURIComponent(a.id)} className="block px-4 py-3 hover:bg-bg sm:px-5"><p className="text-xs text-muted">{a.subject}</p><p className="mt-1 text-sm font-medium text-ink line-clamp-2">{a.topic}</p><p className={cn('mt-1 text-xs',a.due<today?'text-error':'text-muted')}>{a.due<today?w.overdue+' · ':a.due===today?w.todayDue+' · ':w.due+' '}{formatDate(a.due,locale,{day:'numeric',month:'short'})}</p></Link></li>)}</ul>}
+            {hw.error?<ErrorState message={t.common.error} onRetry={hw.reload}/>:hw.loading?<SkeletonRows className="p-4" rows={2}/>:<>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 text-xs text-muted sm:px-5"><span>{w.pending}: <strong className="text-ink tabular-nums">{tasks.pending.length}</strong></span>{tasks.overdue.length>0&&<span className="text-error">{w.overdue}: <strong>{tasks.overdue.length}</strong></span>}</div>
+              {!tasks.preview.length?<Quiet>{w.noTasks}</Quiet>:<ul className="divide-y divide-line-soft border-t border-line-soft">{tasks.preview.map(a=><li key={a.id}><Link to={'/app/homework?id='+encodeURIComponent(a.id)} className="block px-4 py-3 hover:bg-bg sm:px-5"><p className="text-xs text-muted">{a.subject}</p><p className="mt-1 text-sm font-medium text-ink line-clamp-2">{a.title}</p><p className={cn('mt-1 text-xs',a.dueOn<today?'text-error':'text-muted')}>{a.dueOn<today?w.overdue+' · ':a.dueOn===today?w.todayDue+' · ':w.due+' '}{formatDate(a.dueOn,locale,{day:'numeric',month:'short'})}</p></Link></li>)}</ul>}
             </>}
           </Surface>
           <Surface title={w.grades} icon={<BookOpenCheck/>} to="/app/grades" label={w.all}>
@@ -125,7 +123,7 @@ export default function StudentDashboard(){
       <div className="flex items-center justify-between gap-3"><h2 id="student-life" className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{w.life}</h2><Link to="/app/life" className="flex shrink-0 items-center gap-1 text-sm font-medium text-primary">{w.viewLife}<ArrowRight className="size-4"/></Link></div>
       <div className="grid gap-4 md:grid-cols-2">
         <Surface title={w.evening} icon={<Moon/>} to="/app/activities" label={w.all}>
-          {activities.error?<ErrorState message={t.common.error} onRetry={activities.reload}/>:activities.loading?<SkeletonRows className="p-4" rows={2}/>:<div className="space-y-2 px-4 py-3 sm:px-5">{!evening.length?<p className="py-2 text-sm text-muted">{w.noEvening}</p>:evening.slice(0,3).map(p=><div key={p.id} className="flex justify-between gap-3 border-b border-line-soft pb-2 last:border-0"><div><p className="text-sm font-medium">{t.spaces.activities[p.activity]}</p><p className="mt-1 text-xs text-muted">{place(p)}</p></div><p className="text-xs text-muted tabular-nums shrink-0">{p.start}–{p.end}</p></div>)}{next.length>0&&<p className="border-t border-line-soft pt-3 text-xs text-muted"><strong className="font-medium text-ink">{w.tomorrow}:</strong> {next.slice(0,2).map(p=>t.spaces.activities[p.activity]+' '+p.start).join(' · ')}</p>}</div>}
+          {activities.error?<ErrorState message={t.common.error} onRetry={activities.reload}/>:activities.loading?<SkeletonRows className="p-4" rows={2}/>:<div className="space-y-2 px-4 py-3 sm:px-5">{!evening.length?<p className="py-2 text-sm text-muted">{w.noEvening}</p>:evening.slice(0,3).map(p=><div key={p.id} className="flex justify-between gap-3 border-b border-line-soft pb-2 last-of-type:border-0"><div><p className="text-sm font-medium">{t.spaces.activities[p.activity]}</p><p className="mt-1 text-xs text-muted">{place(p)}</p></div><p className="text-xs text-muted tabular-nums shrink-0">{p.start}–{p.end}</p></div>)}{next.length>0&&<p className="border-t border-line-soft pt-3 text-xs text-muted"><strong className="font-medium text-ink">{w.tomorrow}:</strong> {next.slice(0,2).map(p=>t.spaces.activities[p.activity]+' '+p.start).join(' · ')}</p>}</div>}
         </Surface>
         <Surface title={w.events} icon={<CalendarHeart/>} to="/app/registration" label={w.all}>
           {events.error?<ErrorState message={t.common.error} onRetry={events.reload}/>:events.loading?<SkeletonRows className="p-4" rows={2}/>:!upcoming.length?<Quiet>{w.noEvents}</Quiet>:<ul className="divide-y divide-line-soft">{upcoming.map(e=><li key={e.id}><Link to={'/app/registration?event='+encodeURIComponent(e.id)} className="flex items-center gap-3 px-4 py-3 hover:bg-bg sm:px-5"><div className="w-11 shrink-0 rounded-lg bg-ice py-1.5 text-center text-primary"><strong className="block text-lg leading-none tabular-nums">{Number(e.date.slice(8))}</strong><span className="text-[11px]">{formatDate(e.date,locale,{month:'short'})}</span></div><div className="min-w-0 flex-1"><p className="text-sm font-medium leading-snug">{e.title}</p><p className="mt-1 text-xs text-muted">{e.time} · {e.place}</p></div><ArrowRight className="size-4 shrink-0 text-faint"/></Link></li>)}</ul>}

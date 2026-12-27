@@ -35,6 +35,9 @@ const TITLES: Record<string, [kz: string, en: string]> = {
   'Приглашение принято': ['Шақыру қабылданды', 'Invitation accepted'],
   'Приглашение отклонено': ['Шақырудан бас тартылды', 'Invitation declined'],
   'Совместное мероприятие отменено': ['Бірлескен іс-шара болмайды', 'Joint event cancelled'],
+  'Новое задание': ['Жаңа тапсырма', 'New homework'],
+  'Сдана работа': ['Жұмыс тапсырылды', 'Work handed in'],
+  'Работа проверена': ['Жұмыс тексерілді', 'Work reviewed'],
   'Новое объявление': ['Жаңа хабарландыру', 'New announcement'],
 }
 const PHRASES: [ru: RegExp, kz: string, en: string][] = [

@@ -26,10 +26,10 @@ export const spaces: Space[] = [
 ]
 
 /** A few bookings around the current week so the calendar is not empty */
-export function seedBookings(): Booking[] {
+export function seedBookings(now = clockNow()): Booking[] {
   // n = day of the current week, 0 = Monday
-  const day = (n: number) => toISODate(addDays(startOfWeek(clockNow()), n))
-  const at = new Date(clockNow().getTime() - 86400000).toISOString()
+  const day = (n: number) => toISODate(addDays(startOfWeek(now), n))
+  const at = new Date(now.getTime() - 86400000).toISOString()
   const b = (
     id: string,
     spaceId: string,
@@ -54,14 +54,14 @@ export function seedBookings(): Booking[] {
     createdAt: at,
   })
   // the next school day, for a demo booking that runs into the evening etude
-  let next = addDays(clockNow(), 1)
+  let next = addDays(now, 1)
   while ((next.getDay() + 6) % 7 > 4) next = addDays(next, 1)
   const clash: Booking = {
     ...b('bk-13', 'sp-b-study', 0, '18:00', '19:30', [['g-vt241', '1F-2']], 'study', 'Алиев Р.', 'u-tu-ali'),
     date: toISODate(next),
   }
   // a joint event 2D-1 invites 1F-2 to (the demo teacher answers), and one he sent to 3F-1
-  const soon = (n: number) => toISODate(addDays(clockNow(), n))
+  const soon = (n: number) => toISODate(addDays(now, n))
   const invite: Booking = {
     ...b(
       'bk-14',

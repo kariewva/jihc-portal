@@ -61,10 +61,10 @@ export function buildFullSeed(now: Date): Seed {
     announcements: announcements.filter((a) => ['important', 'academic', 'group'].includes(a.category)).map((a) => ({
       id: a.id, title: a.title, body: a.body, category: a.category, pinned: a.pinned, audience: a.audience, authorId: 'demo', authorName: a.author.name, authorPosition: a.author.position, publishedAt: a.publishedAt,
     })),
-    spaceBookings: seedBookings().map(({ groupNames: _, guest, ...b }) => {
+    spaceBookings: seedBookings(now).map(({ groupNames: _, guest, ...b }) => {
       const g = seed.groups.find((x) => x.id === guest?.groupId)
       return { ...b, guestGroupId: g?.id, guestTutorId: g && (b.id === 'bk-14' ? g.tutorMaleId : g.tutorFemaleId), guestStatus: guest?.status }
     }),
-    plan: seedPlan().map(({ groupName: _, gender: _g, sharedWith: _s, pending: _p, ...p }) => p),
+    plan: seedPlan(now).map(({ groupName: _, gender: _g, sharedWith: _s, pending: _p, ...p }) => p),
   }
 }

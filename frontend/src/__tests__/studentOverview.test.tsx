@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { renderScreen, signInDemo } from '@/test/renderScreen'
 import StudentDashboard from '@/pages/student/StudentDashboard'
 import { announcements, buildLessons, events } from '@/mocks/data'
-import { demoHomework } from '@/features/study/model'
+import type { MyHomework } from '@/core/ops/homework'
 import { academicNotices, homeAssignments, lessonsToday, nextStudyDate, upcomingEvents } from '@/features/overview/model'
 
 beforeEach(() => {
@@ -31,10 +31,9 @@ it('keeps academic notices separate from social events', () => {
 })
 
 it('excludes completed homework from the overview', () => {
-  const work = demoHomework(buildLessons('student', new Date(2026, 11, 21), 5),'en')
-  expect(work.length).toBeGreaterThan(0)
-  const tasks = homeAssignments(work, {[work[0].id]:{ text:'Done',submittedAt:'2026-12-24T08:00:00Z' }},'2027-01-01')
-  expect(tasks.overdue.some(w=>w.id===work[0].id)).toBe(false)
+  const task = (id: string, answer?: MyHomework['answer']): MyHomework => ({ id, answer, groupId: 'g', subjectId: 's', subject: 'S', teacher: 'T', title: id, instructions: '', assignedOn: '2026-12-01', dueOn: '2026-12-24' })
+  const tasks = homeAssignments([task('open'), task('done', { id: 'a', text: 'Done', submittedAt: '2026-12-24T08:00:00Z' })], '2027-01-01')
+  expect(tasks.overdue.map((w) => w.id)).toEqual(['open'])
   expect(tasks.preview.length).toBeLessThanOrEqual(3)
 })
 

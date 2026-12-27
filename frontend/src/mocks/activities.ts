@@ -3,8 +3,8 @@ import { addDays, startOfWeek, toISODate } from '@/utils'
 import { clockNow } from '@/utils/clock'
 
 /** Evenings in the etude classroom for the current week; bookings in spaces come from mocks/spaces */
-export function seedPlan(): PlannedActivity[] {
-  const day = (n: number) => toISODate(addDays(startOfWeek(clockNow()), n))
+export function seedPlan(now = clockNow()): PlannedActivity[] {
+  const day = (n: number) => toISODate(addDays(startOfWeek(now), n))
   const p = (
     id: string,
     groupId: string,
@@ -38,7 +38,7 @@ export function seedPlan(): PlannedActivity[] {
   ]
   // so the student's home always shows an evening: movie time tonight for 3F-1,
   // unless 3F-1 already has something (seeded above, or bookings on Tuesday and Friday)
-  const wd = (clockNow().getDay() + 6) % 7
+  const wd = (now.getDay() + 6) % 7
   if (![0, 1, 2, 3, 4].includes(wd)) {
     list.push(p('pa-8', 'g-p221', '3F-1', wd, 'cinema', 'Ахметова А.', 'u-other', 'Снэки берём с собой'))
   }

@@ -136,6 +136,7 @@ export const routes = {
   oneAnnouncement: r('GET', '/announcements/:id', study.oneAnnouncement),
   createAnnouncement: r('POST', '/announcements', study.createAnnouncement),
   events: r('GET', '/events', study.events),
+  joinEvent: r('POST', '/events/:id/seat', study.joinEvent),
   adminOverview: r('GET', '/admin/overview', study.adminOverview),
   adminActivity: r('GET', '/admin/analytics/activity', study.adminActivity),
   groupPerformance: r('GET', '/admin/analytics/groups', study.groupPerformance),

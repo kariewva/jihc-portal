@@ -261,6 +261,8 @@ export interface SpaceBookingRow {
 }
 export interface PlanRow { id: string; groupId: string; date: string; start: string; end: string; activity: ActivityKind; place: 'classroom' | 'space'; spaceId?: string; bookingId?: string; note?: string; plannedById: string; plannedBy: string }
 
+export interface EventSeatRow { id: string; eventId: string; studentId: string; at: string }
+
 export interface Tables {
   grades: GradeRow
   gradeChanges: GradeChangeRow
@@ -270,6 +272,7 @@ export interface Tables {
   attendance: AttendanceRow
   announcements: AnnouncementRow
   events: CollegeEvent
+  eventSeats: EventSeatRow
   visits: VisitRow
   spaces: Space
   spaceBookings: SpaceBookingRow

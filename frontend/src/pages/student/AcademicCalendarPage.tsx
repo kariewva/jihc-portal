@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BookOpen, CalendarDays, ClipboardList, GraduationCap, CalendarHeart } from 'lucide-react'
-import { useAuth } from '@/features/auth/AuthProvider'
 import { useI18n } from '@/locales'
 import { weekdayShort } from '@/locales/enums'
 import { useAsync } from '@/hooks/useAsync'
 import { academicService } from '@/services/academic.service'
-import { contentService } from '@/services/content.service'
 import { USE_MOCKS } from '@/services/config'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -19,7 +17,6 @@ import { homeworkStatus } from '@/features/study/model'
 import { useOp } from '@/features/work/ui'
 import { studyCopy } from '@/features/study/copy'
 import { PeriodHeader } from '@/features/study/ui'
-import { readBookings, storageKey, type Bookings } from '@/features/life/booking'
 
 type Kind='exam'|'deadline'|'event'|'lesson'
 type CalendarItem={id:string;date:string;time?:string;title:string;sub?:string;kind:Kind;href:string}
@@ -27,25 +24,22 @@ const icons={exam:GraduationCap,deadline:ClipboardList,event:CalendarHeart,lesso
 const colors={exam:'bg-error',deadline:'bg-warning',event:'bg-primary',lesson:'bg-success'}
 export default function AcademicCalendarPage(){
   const {locale,t}=useI18n(),w=studyCopy[locale]
-  const {user}=useAuth()
   const [params]=useSearchParams()
   const date=params.get('date')??''
   const initial=isSchoolDay(date)?fromISODate(date):clockNow()
   const [month,setMonth]=useState(()=>new Date(initial.getFullYear(),initial.getMonth(),1))
   const [selected,setSelected]=useState(isSchoolDay(date)?date:'')
   const [kind,setKind]=useState<Kind|'all'>('all')
-  const [bookings,setBookings]=useState<Bookings>({})
-  useEffect(()=>{const sync=()=>{try{setBookings(readBookings())}catch{setBookings({})}};sync();const changed=(e:StorageEvent)=>{if(!e.key||e.key===storageKey)sync()};window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed)},[])
   const today=toISODate(clockNow()),monthStart=toISODate(month),monthEnd=toISODate(new Date(month.getFullYear(),month.getMonth()+1,0))
   const from=toISODate(addDays(startOfWeek(month),-7)),to=toISODate(addDays(fromISODate(monthEnd),7))
   const schedule=useAsync(()=>academicService.getSchedule({from,to}),[from,to])
-  const events=useAsync(()=>contentService.getEvents(),[])
+  const events=useOp('events')
   const homework=useOp('myHomework')
   const lessons=(schedule.data??[]).filter(l=>!l.cancelled)
   const items:CalendarItem[]=[
     ...lessons.map(l=>({id:l.id,date:l.date,time:l.start,title:l.subject,sub:l.teacher+' · '+w.room+' '+l.room,kind:(l.type==='exam'?'exam':'lesson') as Kind,href:'/app/journal?date='+l.date+'&lesson='+encodeURIComponent(l.id)})),
     ...(homework.data??[]).filter(a=>homeworkStatus(a,today)!=='submitted').map(a=>({id:'hw-'+a.id,date:a.dueOn,time:undefined,title:a.title,sub:a.subject,kind:'deadline' as const,href:'/app/homework?id='+encodeURIComponent(a.id)})),
-    ...(events.data??[]).map(e=>({id:'event-'+e.id,date:e.date,time:e.time,title:e.title,sub:e.place+(user&&bookings[e.id]?.includes(user.id)?' · '+w.registered:''),kind:'event' as const,href:'/app/registration?event='+encodeURIComponent(e.id)})),
+    ...(events.data??[]).map(e=>({id:'event-'+e.id,date:e.date,time:e.time,title:e.title,sub:e.place+(e.joined?' · '+w.registered:''),kind:'event' as const,href:'/app/registration?event='+encodeURIComponent(e.id)})),
   ].sort((a,b)=>(a.date+(a.time??'23:59')).localeCompare(b.date+(b.time??'23:59')))
   const current=items.filter(i=>i.date>=monthStart&&i.date<=monthEnd&&(kind==='all'?i.kind!=='lesson':i.kind===kind))
   const byDay=new Map<string,CalendarItem[]>()

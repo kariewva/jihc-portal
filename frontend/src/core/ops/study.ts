@@ -5,7 +5,7 @@ import type {
 } from '@/types'
 import type { AnnouncementRow, AttendanceRow, Ctx, GradeRow, GroupRow, SlotRow, WorkKind, WorkRow } from '../db'
 import {
-  activeGroups, audit, conflict, day, daysBetween, forbid, groupBy, inTimetable, invalid, missing, mondayOf, myGroups, newId, notify, oneOf, only, optional, parentsOf, plusDays, say, self, text, today, whole, type Msg,
+  activeGroups, audit, clock, conflict, day, daysBetween, forbid, groupBy, inTimetable, invalid, missing, mondayOf, myGroups, newId, notify, oneOf, only, optional, parentsOf, plusDays, say, self, text, today, whole, type Msg,
 } from '../kit'
 import { lessonsOf } from './college'
 
@@ -353,8 +353,35 @@ export async function createAnnouncement(ctx: Ctx, input: Pick<Announcement, 'ti
   }
   return announcement(ctx, row)
 }
-export async function events(ctx: Ctx): Promise<CollegeEvent[]> {
-  return (await ctx.db.list('events')).filter((e) => e.date >= today(ctx)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+export type EventView = CollegeEvent & { taken: number; joined: boolean }
+const started = (ctx: Ctx, e: CollegeEvent) => e.date + e.time <= today(ctx) + clock(ctx.now)
+/** what is ahead, and the past ones the student had a seat at */
+export async function events(ctx: Ctx): Promise<EventView[]> {
+  const [list, seats] = await Promise.all([ctx.db.list('events'), ctx.db.list('eventSeats')])
+  const me = ctx.actor.role === 'student' ? (await self(ctx)).id : undefined
+  return list
+    .map((e) => {
+      const own = seats.filter((s) => s.eventId === e.id)
+      return { ...e, taken: own.length, joined: own.some((s) => s.studentId === me) }
+    })
+    .filter((e) => e.joined || e.date >= today(ctx))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+}
+/** takes a seat or gives it back, until the event starts */
+export async function joinEvent(ctx: Ctx, input: { id: string; join: boolean }) {
+  const s = await self(ctx)
+  const e = (await ctx.db.get('events', String(input.id))) ?? missing(ctx)
+  if (started(ctx, e)) conflict(ctx, ['Мероприятие уже началось', 'Іс-шара басталып кетті', 'The event has already started'])
+  const seats = await ctx.db.list('eventSeats', { eventId: e.id })
+  const own = seats.find((x) => x.studentId === s.id)
+  if (input.join !== true) {
+    if (own) await ctx.db.remove('eventSeats', own.id)
+    return { joined: false }
+  }
+  if (own) return { joined: true }
+  if (e.capacity !== undefined && seats.length >= e.capacity) conflict(ctx, ['Мест не осталось', 'Бос орын қалмады', 'No seats left'])
+  await ctx.db.insert('eventSeats', { id: newId(), eventId: e.id, studentId: s.id, at: ctx.now.toISOString() })
+  return { joined: true }
 }
 
 /* ---------------- numbers of the administrator ---------------- */

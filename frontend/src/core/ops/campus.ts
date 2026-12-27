@@ -3,14 +3,13 @@ import type { ActivityKind, Booking, BookingInput, Gender, GroupBusy, LifeCatego
 import { bellsFor, type Course } from '@/utils/bells'
 import { findConflicts, overlaps, sameAudience } from '@/utils/conflicts'
 import type { Ctx, GroupRow, SpaceBookingRow } from '../db'
-import { activeGroups, audit, day, daysBetween, fail, forbid, invalid, missing, mondayOf, myGroups, newId, notify, oneOf, only, optional, plusDays, say, text, time, today } from '../kit'
+import { clock, activeGroups, audit, day, daysBetween, fail, forbid, invalid, missing, mondayOf, myGroups, newId, notify, oneOf, only, optional, plusDays, say, text, time, today } from '../kit'
 
 const OPEN = '08:00'
 const CLOSE = '22:30'
 const KINDS = ['cinema', 'tea', 'drawing', 'study', 'free', 'crafts', 'football', 'bbq', 'other'] as const satisfies readonly ActivityKind[]
 /** evening study: Monday to Friday and on Sunday */
 const ETUDES = [{ start: '18:40', end: '19:40' }, { start: '20:00', end: '20:40' }]
-const clock = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit' }).format(d)
 const busyError = (ctx: Ctx, name: string, b: { start: string; end: string }) => fail(ctx, 409, 'GROUP_BUSY', [`У группы ${name} уже есть активити ${b.start}–${b.end}`, `${name} тобының ${b.start}–${b.end} белсенділігі бар`, `${name} already has an activity ${b.start}–${b.end}`])
 
 /* ---------------- spaces ---------------- */

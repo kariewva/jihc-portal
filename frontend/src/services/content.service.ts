@@ -5,7 +5,7 @@ import { localizeDemo, withDemoLanguage } from '@/mocks/demoI18n'
 import type { Announcement, AnnouncementCategory, AppNotification, CollegeEvent } from '@/types'
 import { api } from './api/client'
 import { USE_MOCKS } from './config'
-import { announcements, events, notifications } from '@/mocks/data'
+import { announcements, notifications } from '@/mocks/data'
 import { academicService } from './academic.service'
 import { call } from './core.service'
 import { buildStudentGrades } from './mock/grades.mock'
@@ -99,10 +99,7 @@ const mockContent: ContentService = {
     store.unshift(a)
     return a
   },
-  async getEvents() {
-    await sleep(300)
-    return events
-  },
+  getEvents: () => call('events'),
   async getNotifications() {
     await sleep(200)
     const read = readIds()

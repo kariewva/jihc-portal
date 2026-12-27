@@ -251,7 +251,7 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
     setSaved(next)
     try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* keep current view usable */ }
   }
-  const hasAgenda = channel === 'campus' && USE_MOCKS && !!user
+  const hasAgenda = channel === 'campus' && !!user
   return <div className="mx-auto max-w-[1060px] space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       {channel !== 'campus' && <p className="text-sm text-muted">{labels.dorm}</p>}
@@ -285,7 +285,7 @@ export default function LifePage({ channel = 'campus' }: { channel?: LifeChannel
         {USE_MOCKS && channel === 'campus' && <p className="text-xs text-muted">{t.life.demoNote}</p>}
       </section>
       <aside id="life-upcoming" className="scroll-mt-24 space-y-4">
-        {channel === 'campus' && USE_MOCKS && user && <LifeAgenda key={user.id} student={user} />}
+        {channel === 'campus' && user && <LifeAgenda key={user.id} student={user} />}
         {channel !== 'campus' && <Card className="space-y-3 p-5"><h2 className="font-semibold">{labels.info}</h2>
           <Link to="/app/activities" className="flex items-center gap-2 rounded-xl bg-ice p-3 text-sm font-medium text-deep"><CalendarHeart className="size-4" />{labels.plan}</Link>
           <Link to="/app/spaces" className="flex items-center gap-2 rounded-xl bg-ice p-3 text-sm font-medium text-deep"><Home className="size-4" />{labels.spaces}</Link>

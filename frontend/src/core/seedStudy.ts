@@ -1,6 +1,6 @@
 /** Fictional grades, attendance, announcements and evenings for the backend's demo database. The browser demo has its own services for these. */
 import { seedPlan } from '@/mocks/activities'
-import { announcements, demoUsers, events } from '@/mocks/data'
+import { announcements, demoUsers } from '@/mocks/data'
 import { seedLife } from '@/mocks/life'
 import { seedBookings, spaces } from '@/mocks/spaces'
 import type { AttendanceRow, GradeRow } from './db'
@@ -57,7 +57,7 @@ export function buildFullSeed(now: Date): Seed {
     if (seen) s.attendanceRate = Math.round((seen.filter((a) => a.status === 'present' || a.status === 'late').length / seen.length) * 100)
   }
   return {
-    ...seed, grades, attendance, spaces, events, lifePosts: seedLife().map((p) => ({ ...p, channel: p.channel ?? 'campus' })),
+    ...seed, grades, attendance, spaces, lifePosts: seedLife().map((p) => ({ ...p, channel: p.channel ?? 'campus' })),
     announcements: announcements.filter((a) => ['important', 'academic', 'group'].includes(a.category)).map((a) => ({
       id: a.id, title: a.title, body: a.body, category: a.category, pinned: a.pinned, audience: a.audience, authorId: 'demo', authorName: a.author.name, authorPosition: a.author.position, publishedAt: a.publishedAt,
     })),

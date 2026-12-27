@@ -57,6 +57,8 @@ export const newId = () => crypto.randomUUID()
 /** the college lives in one time zone; dates never depend on the server's */
 export const today = (ctx: Ctx) => isoDay(ctx.now)
 export const isoDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Almaty', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+/** the time on the college clock, 'HH:MM' */
+export const clock = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit' }).format(d)
 export const plusDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10)
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
 export const mondayOf = (iso: string) => plusDays(iso, -((new Date(iso).getUTCDay() + 6) % 7))

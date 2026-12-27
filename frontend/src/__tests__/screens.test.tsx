@@ -9,6 +9,7 @@ import ActivitiesPage from '@/pages/ActivitiesPage'
 import TutorPage from '@/pages/TutorPage'
 import AnnouncementsPage from '@/pages/AnnouncementsPage'
 import HomeworkPage from '@/pages/student/HomeworkPage'
+import RegistrationPage from '@/pages/student/RegistrationPage'
 import TeacherHomeworkPage from '@/pages/teacher/TeacherHomeworkPage'
 import { InvitationsCard } from '@/features/spaces/InvitationsCard'
 
@@ -31,6 +32,18 @@ describe('screens', () => {
     await userEvent.click(screen.getByRole('button', { name: /Студент/ }))
     expect(await screen.findByText('route: other', {}, WAIT)).toBeInTheDocument()
     expect(JSON.parse(sessionStorage.getItem('jihc.session')!).user.role).toBe('student')
+  })
+
+  it('a student takes a seat at an event and gives it back', async () => {
+    signInDemo('student')
+    renderScreen(<RegistrationPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Записаться · Хакатон JIHC Code Week' }, WAIT))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox'))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Записаться' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Отменить запись · Хакатон JIHC Code Week' }, WAIT))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Подтвердить отмену' }))
+    expect(await screen.findByRole('button', { name: 'Записаться · Хакатон JIHC Code Week' }, WAIT)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Мест не осталось · Новогодний концерт' })).toBeDisabled()
   })
 
   it('a student hands in homework and the teacher sees it', async () => {

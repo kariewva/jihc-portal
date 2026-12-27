@@ -159,6 +159,8 @@ export interface CollegeEvent {
   time: string
   place: string
   category: 'academic' | 'culture' | 'sport' | 'career'
+  /** no number: everyone may come */
+  capacity?: number
 }
 
 export interface AppNotification {

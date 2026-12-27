@@ -214,6 +214,21 @@ export function coreRules(name: string, make: (now: Date) => Promise<Store>) {
       expect((await as('student', 'myHomework')).find((x) => x.id === h.id)?.answer?.feedback).toBe('Хорошо')
       expect(await status(as('student', 'answerHomework', { id: h.id, text: 'Ещё раз', submit: true }))).toBe(409)
     })
+    it('gives the last seat of an event once and takes it back until the start', async () => {
+      const seat = async () => (await as('student', 'events')).find((e) => e.id === 'e-1')!
+      const { taken } = await seat()
+      expect(await seat()).toMatchObject({ joined: false })
+      await as('student', 'joinEvent', { id: 'e-1', join: true })
+      await as('student', 'joinEvent', { id: 'e-1', join: true })
+      expect(await seat()).toMatchObject({ joined: true, taken: taken + 1 })
+      await as('student', 'joinEvent', { id: 'e-1', join: false })
+      expect(await seat()).toMatchObject({ joined: false, taken })
+
+      expect(await status(as('student', 'joinEvent', { id: 'e-3', join: true }))).toBe(409) // full
+      expect(await status(as('teacher', 'joinEvent', { id: 'e-1', join: true }))).toBe(403)
+      await db.update('events', 'e-1', { date: d(0), time: '10:35' })
+      expect(await status(as('student', 'joinEvent', { id: 'e-1', join: true }))).toBe(409) // it has started
+    })
     it('gives reports by role and scope', async () => {
       expect(await status(as('teacher', 'runReport', { dataset: 'payments', min: 0 }))).toBe(403)
       const own = await as('teacher', 'runReport', { dataset: 'grades', min: '100' })

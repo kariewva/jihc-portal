@@ -161,6 +161,9 @@ export interface CollegeEvent {
   category: 'academic' | 'culture' | 'sport' | 'career'
   /** no number: everyone may come */
   capacity?: number
+  about?: string
+  authorId?: string
+  authorName?: string
 }
 
 export interface AppNotification {

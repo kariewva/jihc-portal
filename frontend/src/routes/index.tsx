@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
+import { EVENT_HOSTS } from '@/core/ops/events'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { Role } from '@/types'
 import { homeFor, useAuth } from '@/features/auth/AuthProvider'
@@ -20,6 +21,7 @@ const AcademicCalendarPage = lazy(() => import('@/pages/student/AcademicCalendar
 const RegistrationPage = lazy(() => import('@/pages/student/RegistrationPage'))
 const AnnouncementsPage = lazy(() => import('@/pages/AnnouncementsPage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
+const EventsPage = lazy(() => import('@/pages/work/EventsPage'))
 const TeacherTopicsPage = lazy(() => import('@/pages/teacher/TeacherTopicsPage'))
 const TeacherHomeworkPage = lazy(() => import('@/pages/teacher/TeacherHomeworkPage'))
 const TeacherDashboard = lazy(() => import('@/pages/teacher/TeacherDashboard'))
@@ -112,6 +114,7 @@ export function AppRouter() {
             <Route path="calendar" element={<RequireAuth roles={['student']}><AcademicCalendarPage /></RequireAuth>} />
             <Route path="registration" element={<RequireAuth roles={['student']}><RegistrationPage /></RequireAuth>} />
             {/* shared */}
+            <Route path="events" element={<RequireAuth roles={[...EVENT_HOSTS]}><EventsPage /></RequireAuth>} />
             <Route path="schedule" element={<RequireAuth roles={['student', 'teacher']}><SchedulePage /></RequireAuth>} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="spaces" element={<SpacesPage />} />

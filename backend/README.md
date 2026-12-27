@@ -41,5 +41,4 @@ Put HTTPS in front of it: the server itself speaks plain HTTP.
 ## Not there yet
 
 - letters: a forgotten password is changed by the administrator with `npm run password`;
-- pictures for JIHC Life posts: a post links to Instagram;
-- a screen for college events: they are read from the `events` table.
+- pictures for JIHC Life posts: a post links to Instagram.

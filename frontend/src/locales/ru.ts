@@ -64,6 +64,7 @@ const ru = {
     studyPlan: 'Учебный план',
     studyHomework: 'Домашние задания',
     studyCalendar: 'Календарь',
+    events: 'Мероприятия',
     eventRegistration: 'Регистрация',
     integrations: 'Интеграции',
     groups: 'Группы',

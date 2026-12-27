@@ -38,6 +38,7 @@ import {
   TicketCheck,
   type LucideIcon,
 } from 'lucide-react'
+import { EVENT_HOSTS } from '@/core/ops/events'
 import type { User } from '@/types'
 import type { Dictionary } from '@/locales/ru'
 
@@ -58,6 +59,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
     { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
     { to: '/app/life', label: t.nav.life, icon: Camera },
   ]
+  const events: NavItem = { to: '/app/events', label: t.nav.events, icon: CalendarHeart }
   const secondary: NavItem[] = [
     { to: '/app/notifications', label: t.nav.notices, icon: Bell },
     { to: '/app/profile', label: t.common.profile, icon: UserRound },
@@ -100,7 +102,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
         { section: 'campus', to: '/app/activities', label: t.nav.activities, icon: Sparkles },
         { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
         { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
-        { to: '/app/life', label: t.nav.life, icon: Camera },
+        { to: '/app/life', label: t.nav.life, icon: Camera }, events,
         { to: '/app/boys', label: 'JIHC Boys', icon: Users },
         { to: '/app/girls', label: 'JIHC Girls', icon: Users2 },
       ],
@@ -123,7 +125,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
         { section: 'services', ...rooms }, tickets, reports,
         { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
         { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
-        { to: '/app/life', label: t.nav.life, icon: Camera },
+        { to: '/app/life', label: t.nav.life, icon: Camera }, events,
       ],
       secondary,
     }
@@ -142,7 +144,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
     deputy: [{ to: '/app/week', label: t.nav.week, icon: CalendarRange }, { to: '/app/workload', label: t.nav.workload, icon: ListChecks }, reports, rooms, tickets],
   }
   const desk = desks[role]
-  if (desk) return { main: role === 'applicant' ? desk : [...desk, ...news], secondary }
+  if (desk) return { main: role === 'applicant' ? desk : [...desk, ...news, ...(EVENT_HOSTS.some((r) => r === role) ? [events] : [])], secondary }
   return {
     main: [
       { to: '/app/admin', label: t.nav.overview, icon: LayoutDashboard },
@@ -158,7 +160,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
       { section: 'campus', to: '/app/activities', label: t.nav.activities, icon: Sparkles },
       { to: '/app/spaces', label: t.nav.spaces, icon: DoorOpen },
       { section: 'news', to: '/app/announcements', label: t.nav.announcements, icon: Megaphone },
-      { to: '/app/life', label: t.nav.life, icon: Camera },
+      { to: '/app/life', label: t.nav.life, icon: Camera }, events,
         { to: '/app/boys', label: 'JIHC Boys', icon: Users },
         { to: '/app/girls', label: 'JIHC Girls', icon: Users2 },
     ],

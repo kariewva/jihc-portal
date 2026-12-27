@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderScreen, signInDemo } from '@/test/renderScreen'
 import { resetMockBookings, spacesService } from '@/services/spaces.service'
@@ -10,6 +10,7 @@ import TutorPage from '@/pages/TutorPage'
 import AnnouncementsPage from '@/pages/AnnouncementsPage'
 import HomeworkPage from '@/pages/student/HomeworkPage'
 import RegistrationPage from '@/pages/student/RegistrationPage'
+import EventsPage from '@/pages/work/EventsPage'
 import ClassJournalPage from '@/pages/student/ClassJournalPage'
 import TeacherTopicsPage from '@/pages/teacher/TeacherTopicsPage'
 import TeacherHomeworkPage from '@/pages/teacher/TeacherHomeworkPage'
@@ -50,6 +51,25 @@ describe('screens', () => {
     signInDemo('student')
     renderScreen(<ClassJournalPage />, { path: '/app/journal', at: '/app/journal?date=2026-12-21' })
     expect(await screen.findByText('Формы и проверка ввода', {}, WAIT)).toBeInTheDocument()
+  })
+
+  it('a tutor announces an event and a student sees it', async () => {
+    signInDemo('tutor')
+    const page = renderScreen(<EventsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Открыть: Турнир по волейболу' }, WAIT))
+    expect(await screen.findByText('Кто записался')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
+    expect(screen.queryByRole('button', { name: 'Открыть: Новогодний концерт' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Новое мероприятие' }))
+    await userEvent.type(screen.getByLabelText('Название'), 'Вечер настольных игр')
+    fireEvent.change(screen.getByLabelText('Дата'), { target: { value: '2026-12-22' } })
+    await userEvent.type(screen.getByLabelText('Место'), 'Коворкинг')
+    await userEvent.click(screen.getByRole('button', { name: 'Опубликовать' }))
+    expect(await screen.findByRole('button', { name: 'Открыть: Вечер настольных игр' }, WAIT)).toBeInTheDocument()
+    page.unmount()
+    signInDemo('student')
+    renderScreen(<RegistrationPage />)
+    expect(await screen.findByRole('button', { name: 'Записаться · Вечер настольных игр' }, WAIT)).toBeInTheDocument()
   })
 
   it('a student takes a seat at an event and gives it back', async () => {

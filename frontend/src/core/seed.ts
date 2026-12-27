@@ -229,7 +229,10 @@ export function buildSeed(now: Date): Seed {
       { id: 'ha-3', homeworkId: 'hw-1', studentId: of(0, 9).id, text: 'Сделано на сетке, меню сворачивается на узком экране.', submittedAt: at(-1, 15) },
       { id: 'ha-4', homeworkId: 'hw-6', studentId: of(1, 3).id, text: 'Список работает, удаление по кнопке.', submittedAt: at(-2) },
     ],
-    events: events.map((e, i) => ({ ...e, date: plusDays(today, 3 * (i + 1)), capacity: [50, 80, 30, 32][i] })),
+    events: events.map((e, i) => {
+      const by = [demoUsers.teacher, demoUsers.deputy, demoUsers.director, demoUsers.tutor][i]
+      return { ...e, date: plusDays(today, 3 * (i + 1)), capacity: [50, 80, 30, 32][i], authorId: by.id, authorName: short(`${by.lastName} ${by.firstName}`) }
+    }),
     lessonTopics: seedTopics(slots, mondayOf(today)),
     eventSeats: events.flatMap((e, i) => students.filter((s) => s.id !== demo.id).slice(i, i + [18, 25, 30, 12][i]).map((s) => ({ id: `${e.id}-${s.id}`, eventId: e.id, studentId: s.id, at: at(-1) }))),
     // the demo keeps these in its own services; seedStudy fills them for the backend

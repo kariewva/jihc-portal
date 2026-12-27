@@ -81,7 +81,7 @@ export const schema: Shape = {
   },
   attendance: { studentId: c('text', ref('students')), groupId: c('text', ref('groups')), subjectId: c('text'), subject: c('text'), date: c('text'), pair: c('int'), status: c('text', pick(one('present', 'absent', 'late', 'excused'), 'status')), note: o('text'), teacher: c('text') },
   announcements: { title: c('text'), body: c('text'), category: c('text'), pinned: c('bool'), audience: c('text'), authorId: c('text'), authorName: c('text'), authorPosition: c('text'), publishedAt: c('text') },
-  events: { title: c('text'), date: c('text'), time: c('text'), place: c('text'), category: c('text'), capacity: o('int', 'check (capacity > 0)') },
+  events: { title: c('text'), date: c('text'), time: c('text'), place: c('text'), category: c('text'), capacity: o('int', 'check (capacity > 0)'), about: o('text'), authorId: o('text'), authorName: o('text') },
   eventSeats: { eventId: c('text', ref('events')), studentId: c('text', ref('students')), at: c('text') },
   lessonTopics: { date: c('text'), groupId: c('text', ref('groups')), pair: c('int'), subjectId: c('text'), topic: c('text'), byName: c('text') },
   visits: { userId: c('text', ref('users')), date: c('text') },

@@ -64,6 +64,7 @@ const kz: Dictionary = {
     studyPlan: 'Оқу жоспары',
     studyHomework: 'Үй тапсырмасы',
     studyCalendar: 'Күнтізбе',
+    events: 'Іс-шаралар',
     eventRegistration: 'Тіркелу',
     integrations: 'Интеграциялар',
     groups: 'Топтар',

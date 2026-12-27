@@ -64,6 +64,7 @@ const en: Dictionary = {
     studyPlan: 'Curriculum',
     studyHomework: 'Homework',
     studyCalendar: 'Calendar',
+    events: 'Events',
     eventRegistration: 'Registration',
     integrations: 'Integrations',
     groups: 'Groups',

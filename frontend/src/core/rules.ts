@@ -214,6 +214,28 @@ export function coreRules(name: string, make: (now: Date) => Promise<Store>) {
       expect((await as('student', 'myHomework')).find((x) => x.id === h.id)?.answer?.feedback).toBe('Хорошо')
       expect(await status(as('student', 'answerHomework', { id: h.id, text: 'Ещё раз', submit: true }))).toBe(409)
     })
+    it('lets the staff run their own events and tells those who registered', async () => {
+      const input = { title: 'Вечер настольных игр', date: d(5), time: '17:00', place: 'Коворкинг', category: 'culture' as const, capacity: 1 }
+      for (const role of ['teacher', 'tutor', 'psychologist', 'medic', 'deputy', 'director', 'admin'] as const) expect(await status(as(role, 'saveEvent', input))).toBe(200)
+      for (const role of ['student', 'parent', 'accountant'] as const) expect(await status(as(role, 'saveEvent', input))).toBe(403)
+      expect(await status(as('medic', 'saveEvent', { ...input, date: d(0), time: '10:00' }))).toBe(422)
+
+      const e = await as('psychologist', 'saveEvent', input)
+      await as('student', 'joinEvent', { id: e.id, join: true })
+      expect(await as('psychologist', 'eventGuests', { id: e.id })).toMatchObject([{ id: DEMO_STUDENT, groupName: '3F-1' }])
+      expect(await status(as('teacher', 'eventGuests', { id: e.id }))).toBe(403)
+      expect(await status(as('teacher', 'cancelEvent', { id: e.id }))).toBe(403)
+      expect(await status(as('student', 'eventGuests', { id: e.id }))).toBe(403)
+
+      await as('psychologist', 'saveEvent', { ...input, id: e.id, capacity: undefined, time: '18:00' })
+      const seen = (await as('student', 'events')).find((x) => x.id === e.id)!
+      expect(seen).toMatchObject({ time: '18:00', joined: true, canEdit: false })
+      expect(seen.capacity).toBeUndefined()
+      await as('admin', 'cancelEvent', { id: e.id })
+      expect((await as('student', 'events')).some((x) => x.id === e.id)).toBe(false)
+      expect((await as('student', 'notices')).map((x) => x.title)).toEqual(expect.arrayContaining(['Мероприятие перенесено', 'Мероприятие отменено']))
+      expect(await status(as('deputy', 'saveEvent', { ...input, id: 'e-2', capacity: 3 }))).toBe(409)
+    })
     it('lets a teacher write topics of their own lessons and shows them to the group', async () => {
       const week = { from: d(0), to: d(21) }
       const [l] = (await as('teacher', 'mySchedule', week)).filter((x) => x.groupId === 'g-p221' && x.date > d(6))

@@ -159,6 +159,7 @@ export function LifeAgenda({ student, expanded = false, eventId }: { student: Us
           <CalendarDays className="size-7 text-primary" />
           <h3 className="text-xl font-semibold">{selected.title}</h3>
           <p className="flex flex-wrap items-center gap-2"><Clock className="size-4" />{date(selected)} · {selected.time}<MapPin className="ml-1 size-4" />{selected.place}</p>
+          {selected.about && <p className="whitespace-pre-wrap wrap-anywhere">{selected.about}</p>}
           {count.capacity !== undefined && <p className="font-medium">{limited} · {count.left ? free + ' ' + count.left + ' / ' + count.capacity : full}</p>}
         </div>
         {cancelling || count.left ? <>

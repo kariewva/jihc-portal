@@ -261,6 +261,8 @@ export interface SpaceBookingRow {
 }
 export interface PlanRow { id: string; groupId: string; date: string; start: string; end: string; activity: ActivityKind; place: 'classroom' | 'space'; spaceId?: string; bookingId?: string; note?: string; plannedById: string; plannedBy: string }
 
+/** what a lesson is about; the subject is kept so that a changed timetable does not lend the topic to another one */
+export interface LessonTopicRow { id: string; date: string; groupId: string; pair: number; subjectId: string; topic: string; byName: string }
 export interface EventSeatRow { id: string; eventId: string; studentId: string; at: string }
 
 export interface Tables {
@@ -273,6 +275,7 @@ export interface Tables {
   announcements: AnnouncementRow
   events: CollegeEvent
   eventSeats: EventSeatRow
+  lessonTopics: LessonTopicRow
   visits: VisitRow
   spaces: Space
   spaceBookings: SpaceBookingRow

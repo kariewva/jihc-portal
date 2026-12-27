@@ -3,7 +3,7 @@ import type { ApprovalRow, Ctx, LessonChangeRow, SlotRow } from '../db'
 import type { Lesson } from '@/types'
 import { bellsFor, type Course } from '@/utils/bells'
 import {
-  activeGroups, audit, conflict, day, daysBetween, inTimetable, invalid, missing, mondayOf, newId, notify, oneOf, only, plusDays, say, staff, text, today, whole,
+  activeGroups, audit, conflict, day, daysBetween, inTimetable, invalid, missing, mondayOf, newId, notify, oneOf, only, optional, plusDays, say, staff, text, today, whole,
 } from '../kit'
 import { accounts } from './payments'
 import { freeRoomFrom } from './rooms'
@@ -23,10 +23,36 @@ export async function mySchedule(ctx: Ctx, input: { from: string; to: string; gr
     groupName = s && (await ctx.db.get('groups', s.groupId))?.name
     if (!groupName) return []
   }
-  const lessons = await lessonsOf(ctx, from, to, groupName, on(input.regular))
+  const lessons = await withTopics(ctx, await lessonsOf(ctx, from, to, groupName, on(input.regular)))
   if (!own || ctx.actor.role !== 'teacher') return lessons
   const me = await ctx.db.get('users', ctx.actor.id)
   return me ? lessons.filter((l) => l.teacher === inTimetable(me)) : []
+}
+async function withTopics(ctx: Ctx, lessons: Lesson[]): Promise<Lesson[]> {
+  const topics = lessons.length ? await ctx.db.list('lessonTopics', { groupId: [...new Set(lessons.map((l) => l.groupId))] }) : []
+  const at = new Map(topics.map((x) => [`${x.groupId}|${x.date}|${x.pair}|${x.subjectId}`, x.topic]))
+  return lessons.map((l) => ({ ...l, topic: at.get(`${l.groupId}|${l.date}|${l.pair}|${l.subjectId}`) }))
+}
+/** the teacher of the lesson, or the one replaced that day, says what it is about; an empty topic is taken away */
+export async function saveTopics(ctx: Ctx, input: { topics: { date: string; groupId: string; pair: number; topic: string }[] }) {
+  only(ctx, 'teacher')
+  if (!Array.isArray(input.topics) || !input.topics.length || input.topics.length > 200) invalid(ctx, ['Впишите хотя бы одну тему', 'Кемінде бір тақырып жазыңыз', 'Write at least one topic'])
+  const me = (await ctx.db.get('users', ctx.actor.id)) ?? missing(ctx)
+  const groups = await ctx.db.list('groups')
+  for (const x of input.topics) {
+    const date = day(ctx, x?.date)
+    const g = groups.find((y) => y.id === x.groupId) ?? missing(ctx)
+    const l = (await lessonsOf(ctx, date, date, g.name)).find((y) => y.pair === x.pair && !y.cancelled && [y.teacher, y.substitution?.originalTeacher].includes(inTimetable(me)))
+    if (!l) return invalid(ctx, ['По расписанию этого урока у вас нет: проверьте дату и пару', 'Кестеде сізде бұл сабақ жоқ: күні мен жұбын тексеріңіз', 'This lesson is not yours in the timetable: check the date and the period'])
+    const topic = optional(x.topic, 160)
+    const [old] = await ctx.db.list('lessonTopics', { groupId: g.id, date, pair: l.pair })
+    const values = { subjectId: l.subjectId, byName: ctx.actor.name }
+    if (!topic) {
+      if (old) await ctx.db.remove('lessonTopics', old.id)
+    } else if (old) await ctx.db.update('lessonTopics', old.id, { ...values, topic })
+    else await ctx.db.insert('lessonTopics', { id: newId(), date, groupId: g.id, pair: l.pair, ...values, topic })
+  }
+  return { saved: input.topics.length }
 }
 
 /* ---------------- timetable: a weekly template plus the changes of single days ---------------- */

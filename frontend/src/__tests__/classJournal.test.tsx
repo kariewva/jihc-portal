@@ -5,7 +5,7 @@ import { signInDemo, renderScreen } from '@/test/renderScreen'
 import ClassJournalPage from '@/pages/student/ClassJournalPage'
 import { buildLessons } from '@/mocks/data'
 import { buildAttendance } from '@/services/mock/grades.mock'
-import { joinLessons, lessonTopic, readNotes, saveNote } from '@/features/classJournal/model'
+import { joinLessons, readNotes, saveNote } from '@/features/classJournal/model'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -21,8 +21,6 @@ it('matches attendance with the actual timetable and does not invent records for
   expect(records.filter(r => r.lesson.date === '2026-12-23').every(r => r.attendance?.subject === r.lesson.subject)).toBe(true)
   expect(records.filter(r => r.lesson.date === '2026-12-25').every(r => !r.attendance)).toBe(true)
   expect(joinLessons([{ ...lessons[0], cancelled: true }], buildAttendance(), [])[0].attendance).toBeUndefined()
-  expect(lessonTopic(lessons[0], 'en', false)).toBeUndefined()
-  expect(lessonTopic({ ...lessons[0], topic: 'Approved topic' }, 'en', false)).toBe('Approved topic')
 })
 it('scopes notes to each user, and removes cleared notes', () => {
   saveNote('first', 'lesson', 'Test')

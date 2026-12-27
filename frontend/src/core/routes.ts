@@ -85,6 +85,7 @@ export const routes = {
   addExemption: r('POST', '/care/exemptions', services.addExemption),
 
   mySchedule: r('GET', '/me/schedule', college.mySchedule),
+  saveTopics: r('POST', '/teacher/topics', college.saveTopics),
   weeks: r('GET', '/timetable/weeks', college.weekList),
   week: r('GET', '/timetable/week', college.week),
   lessonChanges: r('GET', '/timetable/changes', college.changesFor),

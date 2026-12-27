@@ -16,13 +16,13 @@ import { Modal } from '@/components/ui/Modal'
 import { addDays, cn, formatDate, fromISODate, scoreTone, startOfWeek, toISODate } from '@/utils'
 import { clockNow } from '@/utils/clock'
 import { isSchoolDay, schoolDay } from '@/utils/schoolDays'
-import { joinLessons, lessonTopic, readNotes, saveNote, type JournalEntry } from '@/features/classJournal/model'
+import { joinLessons, readNotes, saveNote, type JournalEntry } from '@/features/classJournal/model'
 import type { AttendanceStatus } from '@/types'
 
 const copy = {
-  ru: { all: 'Все предметы', allDays: 'Вся неделя', search: 'Найти предмет или тему', topic: 'Тема занятия', noTopic: 'Тема не опубликована', lessons: 'Занятия', planned: 'Запланировано', unmarked: 'Не отмечено', cancelled: 'Отменено', note: 'Личная заметка', local: 'Заметка хранится только в этом браузере и не отправляется преподавателю.', save: 'Сохранить заметку', saved: 'Заметка сохранена', failed: 'Не удалось сохранить заметку', notes: 'С заметками', allStatus: 'Все занятия', issues: 'Пропуски и опоздания', changes: 'Замены', noResults: 'Занятия не найдены', open: 'Открыть занятие', attendance: 'Посещаемость', grades: 'Оценки по предмету за этот день', noGrades: 'Нет оценок за эту дату', schedule: 'Расписание на этот день', noteHint: 'Что повторить, что спросить…', notAvailable: 'Личные заметки пока доступны только в демо-режиме.', partial: 'Часть данных не загрузилась. Повторите попытку.', count: 'занятий', upcoming: 'Будущие занятия' },
-  kz: { all: 'Барлық пәндер', allDays: 'Бүкіл апта', search: 'Пәнді немесе тақырыпты іздеу', topic: 'Сабақ тақырыбы', noTopic: 'Тақырып жарияланбаған', lessons: 'Сабақтар', planned: 'Жоспарланған', unmarked: 'Белгіленбеген', cancelled: 'Болдырылмады', note: 'Жеке жазба', local: 'Жазба осы браузерде ғана сақталады және оқытушыға жіберілмейді.', save: 'Жазбаны сақтау', saved: 'Жазба сақталды', failed: 'Жазбаны сақтау мүмкін болмады', notes: 'Жазбалары бар', allStatus: 'Барлық сабақтар', issues: 'Қатыспаған және кешіккен', changes: 'Ауыстырулар', noResults: 'Сабақтар табылмады', open: 'Сабақты ашу', attendance: 'Қатысу', grades: 'Осы күнгі пән бағалары', noGrades: 'Бұл күнге баға жоқ', schedule: 'Осы күннің кестесі', noteHint: 'Нені қайталау, нені сұрау…', notAvailable: 'Жеке жазбалар әзірге тек демо режимінде қолжетімді.', partial: 'Кейбір деректер жүктелмеді. Қайталап көріңіз.', count: 'сабақ', upcoming: 'Алдағы сабақтар' },
-  en: { all: 'All subjects', allDays: 'Entire week', search: 'Find a subject or topic', topic: 'Lesson topic', noTopic: 'Topic not published', lessons: 'Lessons', planned: 'Scheduled', unmarked: 'Not recorded', cancelled: 'Cancelled', note: 'Personal note', local: 'Your note stays in this browser and is not sent to the teacher.', save: 'Save note', saved: 'Note saved', failed: 'Could not save note', notes: 'With notes', allStatus: 'All lessons', issues: 'Absences and lateness', changes: 'Substitutions', noResults: 'No lessons found', open: 'Open lesson', attendance: 'Attendance', grades: 'Grades for this subject on this date', noGrades: 'No grades for this date', schedule: 'Timetable for this day', noteHint: 'What to review, what to ask…', notAvailable: 'Personal notes are currently available in demo mode only.', partial: 'Some data could not be loaded. Try again.', count: 'lessons', upcoming: 'Upcoming lessons' },
+  ru: { all: 'Все предметы', allDays: 'Вся неделя', search: 'Найти предмет или тему', topic: 'Тема занятия', noTopic: 'Тема не опубликована', lessons: 'Занятия', planned: 'Запланировано', unmarked: 'Не отмечено', cancelled: 'Отменено', note: 'Личная заметка', local: 'Заметка хранится только в этом браузере и не отправляется преподавателю.', save: 'Сохранить заметку', saved: 'Заметка сохранена', failed: 'Не удалось сохранить заметку', notes: 'С заметками', allStatus: 'Все занятия', issues: 'Пропуски и опоздания', changes: 'Замены', noResults: 'Занятия не найдены', open: 'Открыть занятие', attendance: 'Посещаемость', grades: 'Оценки по предмету за этот день', noGrades: 'Нет оценок за эту дату', schedule: 'Расписание на этот день', noteHint: 'Что повторить, что спросить…', partial: 'Часть данных не загрузилась. Повторите попытку.', count: 'занятий', upcoming: 'Будущие занятия' },
+  kz: { all: 'Барлық пәндер', allDays: 'Бүкіл апта', search: 'Пәнді немесе тақырыпты іздеу', topic: 'Сабақ тақырыбы', noTopic: 'Тақырып жарияланбаған', lessons: 'Сабақтар', planned: 'Жоспарланған', unmarked: 'Белгіленбеген', cancelled: 'Болдырылмады', note: 'Жеке жазба', local: 'Жазба осы браузерде ғана сақталады және оқытушыға жіберілмейді.', save: 'Жазбаны сақтау', saved: 'Жазба сақталды', failed: 'Жазбаны сақтау мүмкін болмады', notes: 'Жазбалары бар', allStatus: 'Барлық сабақтар', issues: 'Қатыспаған және кешіккен', changes: 'Ауыстырулар', noResults: 'Сабақтар табылмады', open: 'Сабақты ашу', attendance: 'Қатысу', grades: 'Осы күнгі пән бағалары', noGrades: 'Бұл күнге баға жоқ', schedule: 'Осы күннің кестесі', noteHint: 'Нені қайталау, нені сұрау…', partial: 'Кейбір деректер жүктелмеді. Қайталап көріңіз.', count: 'сабақ', upcoming: 'Алдағы сабақтар' },
+  en: { all: 'All subjects', allDays: 'Entire week', search: 'Find a subject or topic', topic: 'Lesson topic', noTopic: 'Topic not published', lessons: 'Lessons', planned: 'Scheduled', unmarked: 'Not recorded', cancelled: 'Cancelled', note: 'Personal note', local: 'Your note stays in this browser and is not sent to the teacher.', save: 'Save note', saved: 'Note saved', failed: 'Could not save note', notes: 'With notes', allStatus: 'All lessons', issues: 'Absences and lateness', changes: 'Substitutions', noResults: 'No lessons found', open: 'Open lesson', attendance: 'Attendance', grades: 'Grades for this subject on this date', noGrades: 'No grades for this date', schedule: 'Timetable for this day', noteHint: 'What to review, what to ask…', partial: 'Some data could not be loaded. Try again.', count: 'lessons', upcoming: 'Upcoming lessons' },
 }
 const tones: Record<AttendanceStatus, Tone> = { present: 'success', absent: 'error', late: 'warning', excused: 'primary' }
 type Filter = 'all' | 'issues' | 'changes' | 'notes' | 'upcoming'
@@ -44,9 +44,9 @@ export default function ClassJournalPage() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [selected, setSelected] = useState<string | null>(params.get('lesson'))
-  const [draft, setDraft] = useState(() => USE_MOCKS && userId ? readNotes(userId)[params.get('lesson') ?? ''] ?? '' : '')
+  const [draft, setDraft] = useState(() => userId ? readNotes(userId)[params.get('lesson') ?? ''] ?? '' : '')
   const [notice, setNotice] = useState('')
-  const [notes, setNotes] = useState(() => USE_MOCKS && userId ? readNotes(userId) : {})
+  const [notes, setNotes] = useState(() => userId ? readNotes(userId) : {})
   const from = toISODate(week)
   const to = toISODate(addDays(week, 4))
   const days = Array.from({ length: 5 }, (_, i) => addDays(week, i))
@@ -64,7 +64,7 @@ export default function ClassJournalPage() {
     const l = e.lesson
     const search = query.trim().toLocaleLowerCase()
     return (!day || l.date === day) && (!subject || subject === l.subjectId)
-      && (!search || [l.subject, l.teacher, l.room, lessonTopic(l, locale, USE_MOCKS) ?? ''].some(v => v.toLocaleLowerCase().includes(search)))
+      && (!search || [l.subject, l.teacher, l.room, l.topic ?? ''].some(v => v.toLocaleLowerCase().includes(search)))
       && (filter === 'all' || (filter === 'issues' && !!e.attendance && e.attendance.status !== 'present')
         || (filter === 'changes' && (!!l.substitution || !!l.cancelled))
         || (filter === 'notes' && !!notes[l.id]) || (filter === 'upcoming' && isUpcoming(e, now)))
@@ -104,7 +104,7 @@ export default function ClassJournalPage() {
           <Select aria-label={t.ui.subject} value={subject} onChange={e => setSubject(e.target.value)}><option value="">{w.all}</option>{subjects.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>
           <Select aria-label={t.ui.status} value={filter} onChange={e => setFilter(e.target.value as Filter)}>
             <option value="all">{w.allStatus}</option><option value="issues">{w.issues}</option><option value="changes">{w.changes}</option>
-            {USE_MOCKS && <option value="notes">{w.notes}</option>}<option value="upcoming">{w.upcoming}</option>
+            <option value="notes">{w.notes}</option><option value="upcoming">{w.upcoming}</option>
           </Select>
         </div>
       </Card>
@@ -125,7 +125,7 @@ export default function ClassJournalPage() {
                   return <button key={l.id} onClick={() => open(e)} aria-label={w.open + ': ' + l.subject + ', ' + l.start} className="grid w-full grid-cols-[68px_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 sm:items-center border-b border-line-soft px-4 py-3.5 text-left last:border-b-0 hover:bg-ice/60 sm:grid-cols-[92px_minmax(0,1fr)_140px_auto]">
                     <div className="text-xs text-muted"><strong className="block text-sm font-semibold text-ink">{l.pair} {t.common.pair}</strong><span className="tabular">{l.start}–{l.end}</span></div>
                     <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="min-w-0 break-words font-semibold text-[14px]">{l.subject}</span>{l.substitution && <ArrowRightLeft className="size-3.5 text-warning" />}{notes[l.id] && <NotebookPen aria-label={w.note} className="size-3.5 text-primary" />}</div>
-                      <p className="mt-1 break-words text-sm text-muted">{lessonTopic(l, locale, USE_MOCKS) ?? w.noTopic}</p>
+                      <p className="mt-1 break-words text-sm text-muted">{l.topic ?? w.noTopic}</p>
                       <p className="mt-1 text-xs text-faint">{l.teacher} · {t.common.room} {l.room} · {lessonTypeLabel[locale][l.type]}</p>
                     </div>
                     <div className="col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end">{status(e)}</div><OpenIcon className="hidden size-4 text-faint sm:block" />
@@ -139,16 +139,16 @@ export default function ClassJournalPage() {
       <Modal open={!!detail && !pending} onClose={() => { setSelected(null); setNotice('') }} title={detail?.lesson.subject} description={detail ? formatDate(detail.lesson.date, locale, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + detail.lesson.start + '–' + detail.lesson.end : undefined} size="lg">
         {detail && <div className="space-y-4">
           <div className="rounded-xl border border-line p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs text-muted">{w.topic}</p><p className="mt-1 font-semibold">{lessonTopic(detail.lesson, locale, USE_MOCKS) ?? w.noTopic}</p></div>{status(detail)}</div>
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs text-muted">{w.topic}</p><p className="mt-1 font-semibold">{detail.lesson.topic ?? w.noTopic}</p></div>{status(detail)}</div>
             <p className="mt-3 text-sm text-muted">{detail.lesson.teacher} · {t.common.room} {detail.lesson.room} · {lessonTypeLabel[locale][detail.lesson.type]}</p>
             {detail.lesson.substitution && <p className="mt-2 text-sm text-warning">{detail.lesson.substitution.note}</p>}
             {detail.attendance?.note && <p className="mt-2 text-sm text-muted">{w.attendance}: {detail.attendance.note}</p>}
           </div>
           <div><h3 className="mb-2 text-sm font-semibold">{w.grades}</h3>{grades.error ? <p className="text-sm text-error">{w.partial}</p> : detail.grades.length ? <div className="flex flex-wrap gap-2">{detail.grades.map(g => <Badge key={g.id} tone={scoreTone(g.value / g.maxValue * 100)}>{g.title} · {g.value}/{g.maxValue}</Badge>)}</div> : <p className="text-sm text-muted">{w.noGrades}</p>}</div>
           <div><label htmlFor="journal-note" className="text-sm font-semibold">{w.note}</label>
-            {USE_MOCKS && userId ? <><p className="my-2 text-xs text-muted">{w.local}</p>
+            {userId ? <><p className="my-2 text-xs text-muted">{w.local}</p>
               <Textarea id="journal-note" value={draft} maxLength={1000} onChange={e => { setDraft(e.target.value); setNotice('') }} placeholder={w.noteHint} />
-              <div className="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" onClick={() => { try { setNotes(saveNote(userId, detail.lesson.id, draft)); setNotice(w.saved) } catch { setNotice(w.failed) } }}>{w.save}</Button><span role="status" className="text-xs text-muted">{notice}</span></div></> : <p className="mt-2 text-sm text-muted">{w.notAvailable}</p>}
+              <div className="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" onClick={() => { try { setNotes(saveNote(userId, detail.lesson.id, draft)); setNotice(w.saved) } catch { setNotice(w.failed) } }}>{w.save}</Button><span role="status" className="text-xs text-muted">{notice}</span></div></> : null}
           </div>
           <div className="flex flex-wrap gap-2"><ButtonLink size="sm" variant="outline" to={'/app/schedule?date=' + detail.lesson.date}>{w.schedule}</ButtonLink><ButtonLink size="sm" variant="outline" to={'/app/attendance?date=' + detail.lesson.date}>{t.nav.attendance}</ButtonLink><ButtonLink size="sm" variant="outline" to="/app/grades">{t.nav.grades}</ButtonLink></div>
         </div>}

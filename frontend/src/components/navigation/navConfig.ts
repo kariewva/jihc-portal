@@ -113,6 +113,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
         { to: '/app/teacher', label: t.nav.dashboard, icon: LayoutDashboard },
         { section: 'teach', to: '/app/schedule', label: t.nav.schedule, icon: CalendarDays },
         { to: '/app/teacher/journal', label: t.nav.journal, icon: BookOpenCheck },
+        { to: '/app/teacher/topics', label: t.nav.lessonTopics, icon: NotebookTabs },
         { to: '/app/teacher/homework', label: t.nav.studyHomework, icon: ListTodo },
         { to: '/app/teacher/attendance', label: t.nav.attendance, icon: ClipboardCheck },
         ...(curatorOf?.length ? [

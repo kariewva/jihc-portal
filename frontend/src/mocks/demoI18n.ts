@@ -9,6 +9,29 @@ import { currentLocale } from '@/services/config'
 type Pair = [kz: string, en: string]
 
 const DICT: Record<string, Pair> = {
+  // topics of lessons
+  'Работа с API': ['API-мен жұмыс', 'Working with APIs'],
+  'Реляционная модель': ['Реляциялық модель', 'Relational model'],
+  'Запросы SQL': ['SQL сұраныстары', 'SQL queries'],
+  'Связи и ключи': ['Байланыстар және кілттер', 'Keys and relationships'],
+  'Пределы функций': ['Функция шектері', 'Limits of functions'],
+  'Производные': ['Туындылар', 'Derivatives'],
+  'Линейные уравнения': ['Сызықтық теңдеулер', 'Linear equations'],
+  'Техническая лексика': ['Техникалық лексика', 'Technical vocabulary'],
+  'Деловая переписка': ['Іскерлік хат алмасу', 'Business correspondence'],
+  'Презентация': ['Таныстырылым', 'Presentation'],
+  'Работа с текстом': ['Мәтінмен жұмыс', 'Text analysis'],
+  'Профессиональная лексика': ['Кәсіби лексика', 'Professional vocabulary'],
+  'Грамматика': ['Грамматика', 'Grammar'],
+  'Письменная речь': ['Жазбаша сөйлеу', 'Written language'],
+  'Файловая система': ['Файлдық жүйе', 'File systems'],
+  'Управление процессами': ['Процестерді басқару', 'Process management'],
+  'Оперативная память': ['Жедел жады', 'Memory management'],
+  'Права доступа': ['Қолжетімділік құқықтары', 'Access permissions'],
+  'Общая физическая подготовка': ['Жалпы дене дайындығы', 'General fitness'],
+  'Командные упражнения': ['Командалық жаттығулар', 'Team exercises'],
+  'Координация': ['Үйлесімділік', 'Coordination'],
+  'Спортивные игры': ['Спорт ойындары', 'Sports games'],
   // homework
   'Сверстайте страницу каталога для телефона и компьютера. Приложите снимок экрана.': ['Каталог бетін телефон мен компьютерге арнап беттеңіз. Экран суретін тіркеңіз.', 'Lay out the catalogue page for phones and computers. Attach a screenshot.'],
   'Приведите таблицу заказов к третьей нормальной форме.': ['Тапсырыстар кестесін үшінші қалыпты формаға келтіріңіз.', 'Bring the orders table to the third normal form.'],

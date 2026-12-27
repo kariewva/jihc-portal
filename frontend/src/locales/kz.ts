@@ -58,6 +58,7 @@ const kz: Dictionary = {
     attendance: 'Қатысу',
     announcements: 'Оқу хабарландырулары',
     journal: 'Электрондық журнал',
+    lessonTopics: 'Сабақ тақырыптары',
     classJournal: 'Сынып журналы',
     studyChanges: 'Ауыстырулар',
     studyPlan: 'Оқу жоспары',

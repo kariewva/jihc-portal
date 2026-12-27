@@ -1,12 +1,21 @@
 /** Fictional demo records for the core. People, sums and dates are made up; nothing here is real college data. */
 import { buildGroupLessons, demoUsers, events, femaleTutor, groups, studentsByGroup } from '@/mocks/data'
 import type { Role, User } from '@/types'
-import type { ChargeRow, LessonChangeRow, PaymentRow, SlotRow, StudentRow, UserRow } from './db'
+import type { ChargeRow, LessonChangeRow, LessonTopicRow, PaymentRow, SlotRow, StudentRow, UserRow } from './db'
 import type { Seed } from './memoryStore'
 import { groupBy, isoDay, mondayOf, plusDays, short } from './kit'
 
 const SPARE_TEACHERS = ['Ахметов Б.К.', 'Есенова М.Т.', 'Калиев С.Д.', 'Мусина Г.Р.']
 const APPLICANTS = ['Ахметов Данияр', 'Оспанова Айым', 'Ли Максим', 'Серикова Дильназ']
+const TOPICS: Record<string, string[]> = {
+  's-web': ['Семантическая разметка', 'Адаптивная вёрстка', 'Компоненты и состояние', 'Работа с API'],
+  's-db': ['Реляционная модель', 'Запросы SQL', 'Связи и ключи', 'Нормализация'],
+  's-math': ['Пределы функций', 'Производные', 'Интегралы', 'Линейные уравнения'],
+  's-eng': ['Техническая лексика', 'Деловая переписка', 'Описание проекта', 'Презентация'],
+  's-kaz': ['Работа с текстом', 'Профессиональная лексика', 'Грамматика', 'Письменная речь'],
+  's-os': ['Файловая система', 'Управление процессами', 'Оперативная память', 'Права доступа'],
+  's-pe': ['Общая физическая подготовка', 'Командные упражнения', 'Координация', 'Спортивные игры'],
+}
 const SPARE_ROOMS = ['208', '211', '304', '309']
 
 /** The weekly template without clashes: a taken teacher or room is swapped for a spare one */
@@ -25,6 +34,17 @@ function seedSlots(monday: string): SlotRow[] {
     }
   }
   return out
+}
+
+/** the topics of three weeks, in order: two that have passed and the current one; what comes next is still to be written */
+function seedTopics(slots: SlotRow[], monday: string): LessonTopicRow[] {
+  return groups.flatMap((g) =>
+    Object.entries(TOPICS).flatMap(([subjectId, titles]) => {
+      const week = slots.filter((s) => s.groupName === g.name && s.subjectId === subjectId).sort((a, b) => a.weekday - b.weekday || a.pair - b.pair)
+      const lessons = [-14, -7, 0].flatMap((shift) => week.map((s) => ({ date: plusDays(monday, shift + s.weekday), pair: s.pair, byName: s.teacher })))
+      return lessons.map((l, i) => ({ id: `tp-${g.id}-${l.date}-${l.pair}`, groupId: g.id, subjectId, ...l, topic: titles[Math.floor((i * titles.length) / lessons.length)] }))
+    }),
+  )
 }
 
 /** one substitute and one change of room in this week of the demo group */
@@ -210,6 +230,7 @@ export function buildSeed(now: Date): Seed {
       { id: 'ha-4', homeworkId: 'hw-6', studentId: of(1, 3).id, text: 'Список работает, удаление по кнопке.', submittedAt: at(-2) },
     ],
     events: events.map((e, i) => ({ ...e, date: plusDays(today, 3 * (i + 1)), capacity: [50, 80, 30, 32][i] })),
+    lessonTopics: seedTopics(slots, mondayOf(today)),
     eventSeats: events.flatMap((e, i) => students.filter((s) => s.id !== demo.id).slice(i, i + [18, 25, 30, 12][i]).map((s) => ({ id: `${e.id}-${s.id}`, eventId: e.id, studentId: s.id, at: at(-1) }))),
     // the demo keeps these in its own services; seedStudy fills them for the backend
     grades: [], gradeChanges: [], works: [], attendance: [], announcements: [], visits: [], spaces: [], spaceBookings: [], plan: [], lifePosts: [],

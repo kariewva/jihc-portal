@@ -83,6 +83,7 @@ export const schema: Shape = {
   announcements: { title: c('text'), body: c('text'), category: c('text'), pinned: c('bool'), audience: c('text'), authorId: c('text'), authorName: c('text'), authorPosition: c('text'), publishedAt: c('text') },
   events: { title: c('text'), date: c('text'), time: c('text'), place: c('text'), category: c('text'), capacity: o('int', 'check (capacity > 0)') },
   eventSeats: { eventId: c('text', ref('events')), studentId: c('text', ref('students')), at: c('text') },
+  lessonTopics: { date: c('text'), groupId: c('text', ref('groups')), pair: c('int'), subjectId: c('text'), topic: c('text'), byName: c('text') },
   visits: { userId: c('text', ref('users')), date: c('text') },
   spaces: { name: c('text'), zone: c('text'), kind: c('text'), gender: o('text'), capacity: c('int'), photoUrl: o('text'), placeholderName: o('bool') },
   spaceBookings: {
@@ -97,7 +98,7 @@ export function snake(s: string) { return s.replace(/[A-Z]/g, (x) => `_${x.toLow
 export const quoted = (s: string) => `"${snake(s)}"`
 
 const unique: Partial<Record<Table, string[][]>> = {
-  grades: [['studentId', 'subjectId', 'date']], works: [['groupId', 'subjectId', 'date']], attendance: [['studentId', 'date', 'pair']], visits: [['userId', 'date']], homeworkAnswers: [['homeworkId', 'studentId']], eventSeats: [['eventId', 'studentId']],
+  grades: [['studentId', 'subjectId', 'date']], works: [['groupId', 'subjectId', 'date']], attendance: [['studentId', 'date', 'pair']], visits: [['userId', 'date']], homeworkAnswers: [['homeworkId', 'studentId']], eventSeats: [['eventId', 'studentId']], lessonTopics: [['groupId', 'date', 'pair']],
   parentLinks: [['parentId', 'studentId']], presence: [['studentId', 'day']], govTransfers: [['studentId', 'system']], lessonChanges: [['date', 'groupName', 'pair']], slots: [['groupName', 'weekday', 'pair']],
 }
 const indexed: Partial<Record<Table, string[]>> = {

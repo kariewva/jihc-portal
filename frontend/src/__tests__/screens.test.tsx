@@ -10,6 +10,8 @@ import TutorPage from '@/pages/TutorPage'
 import AnnouncementsPage from '@/pages/AnnouncementsPage'
 import HomeworkPage from '@/pages/student/HomeworkPage'
 import RegistrationPage from '@/pages/student/RegistrationPage'
+import ClassJournalPage from '@/pages/student/ClassJournalPage'
+import TeacherTopicsPage from '@/pages/teacher/TeacherTopicsPage'
 import TeacherHomeworkPage from '@/pages/teacher/TeacherHomeworkPage'
 import { InvitationsCard } from '@/features/spaces/InvitationsCard'
 
@@ -32,6 +34,22 @@ describe('screens', () => {
     await userEvent.click(screen.getByRole('button', { name: /Студент/ }))
     expect(await screen.findByText('route: other', {}, WAIT)).toBeInTheDocument()
     expect(JSON.parse(sessionStorage.getItem('jihc.session')!).user.role).toBe('student')
+  })
+
+  it('a teacher writes a topic and the student finds it in the journal', async () => {
+    signInDemo('teacher')
+    const page = renderScreen(<TeacherTopicsPage />)
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Группа и предмет' }, WAIT), '3F-1, Веб-программирование')
+    const [field] = await screen.findAllByRole('textbox', { name: /^Тема: пн, 21 дек/ }, WAIT)
+    await userEvent.clear(field)
+    await userEvent.type(field, 'Формы и проверка ввода')
+    await userEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(await screen.findByText('Темы сохранены', {}, WAIT)).toBeInTheDocument()
+    expect(screen.queryByText(/Не сохранено/)).not.toBeInTheDocument()
+    page.unmount()
+    signInDemo('student')
+    renderScreen(<ClassJournalPage />, { path: '/app/journal', at: '/app/journal?date=2026-12-21' })
+    expect(await screen.findByText('Формы и проверка ввода', {}, WAIT)).toBeInTheDocument()
   })
 
   it('a student takes a seat at an event and gives it back', async () => {

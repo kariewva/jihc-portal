@@ -214,6 +214,21 @@ export function coreRules(name: string, make: (now: Date) => Promise<Store>) {
       expect((await as('student', 'myHomework')).find((x) => x.id === h.id)?.answer?.feedback).toBe('Хорошо')
       expect(await status(as('student', 'answerHomework', { id: h.id, text: 'Ещё раз', submit: true }))).toBe(409)
     })
+    it('lets a teacher write topics of their own lessons and shows them to the group', async () => {
+      const week = { from: d(0), to: d(21) }
+      const [l] = (await as('teacher', 'mySchedule', week)).filter((x) => x.groupId === 'g-p221' && x.date > d(6))
+      const at = { date: l.date, groupId: l.groupId, pair: l.pair }
+      const seen = async () => (await as('student', 'mySchedule', week)).find((x) => x.date === l.date && x.pair === l.pair)?.topic
+      expect(await seen()).toBeUndefined()
+      await as('teacher', 'saveTopics', { topics: [{ ...at, topic: ' Формы и проверка ввода ' }] })
+      expect(await seen()).toBe('Формы и проверка ввода')
+      await as('teacher', 'saveTopics', { topics: [{ ...at, topic: '' }] })
+      expect(await seen()).toBeUndefined()
+
+      const other = (await as('student', 'mySchedule', week)).find((x) => x.teacher !== l.teacher && !x.substitution)!
+      expect(await status(as('teacher', 'saveTopics', { topics: [{ date: other.date, groupId: other.groupId, pair: other.pair, topic: 'Чужой урок' }] }))).toBe(422)
+      expect(await status(as('student', 'saveTopics', { topics: [{ ...at, topic: 'Нет' }] }))).toBe(403)
+    })
     it('gives the last seat of an event once and takes it back until the start', async () => {
       const seat = async () => (await as('student', 'events')).find((e) => e.id === 'e-1')!
       const { taken } = await seat()

@@ -161,6 +161,7 @@ export default function SchedulePage() {
         {detail && <div className="space-y-3">
           {detail.lessons.map(l => <div className="border-b border-line-soft pb-3 text-[15px] last:border-0" key={l.id}>
             <p className="font-medium">{l.pair} {t.common.pair} · {pairTime(l)}</p>
+            {l.topic && <p className="mt-1 wrap-anywhere">{l.topic}</p>}
             <p className="mt-2 flex items-center gap-2 text-muted"><UserRound className="size-4" />{l.teacher}</p>
             <p className="mt-1 flex items-center gap-2 text-muted"><MapPin className="size-4" />{t.common.room} {l.room}</p>
             <p className="mt-1 flex items-center gap-2 text-muted"><Users className="size-4" />{l.groupName} · {lessonTypeLabel[locale][l.type]}</p>

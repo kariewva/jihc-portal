@@ -89,12 +89,12 @@ export default function ClassJournalPage() {
         </div>
         {USE_MOCKS && <DemoBadge label={t.common.demo} />}
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        <button onClick={() => setDay('')} aria-pressed={!day} className={cn('shrink-0 rounded-xl border px-4 py-2.5 text-sm font-medium', !day ? 'border-primary bg-ice text-primary' : 'border-line bg-surface text-muted')}>{w.allDays}</button>
+      <div className="grid grid-cols-5 gap-1.5 sm:flex sm:gap-2">
+        <button onClick={() => setDay('')} aria-pressed={!day} className={cn('col-span-5 shrink-0 rounded-[8px] border px-4 py-2.5 text-sm font-medium', !day ? 'border-primary bg-ice text-primary' : 'border-line bg-surface text-muted')}>{w.allDays}</button>
         {days.map((d, i) => {
           const iso = toISODate(d)
-          return <button key={iso} onClick={() => setDay(iso)} aria-pressed={day === iso} className={cn('min-w-16 flex-1 rounded-xl border px-3 py-2 text-sm font-medium', day === iso ? 'border-primary bg-ice text-primary' : 'border-line bg-surface text-muted hover:bg-ice')}>
-            {weekdayShort[locale][i]} <span className="tabular ml-1">{d.getDate()}</span>
+          return <button key={iso} onClick={() => setDay(iso)} aria-pressed={day === iso} className={cn('min-w-0 flex-1 rounded-[8px] border px-1 py-2 text-sm font-medium sm:min-w-16 sm:px-3', day === iso ? 'border-primary bg-ice text-primary' : 'border-line bg-surface text-muted hover:bg-ice')}>
+            {weekdayShort[locale][i]} <span className="tabular block sm:ml-1 sm:inline">{d.getDate()}</span>
           </button>
         })}
       </div>
@@ -122,13 +122,13 @@ export default function ClassJournalPage() {
                 <header className="flex items-center gap-2 bg-bg px-4 py-2 text-xs font-semibold text-muted first-letter:uppercase"><CalendarDays className="size-4" />{formatDate(d, locale, { weekday: 'long', day: 'numeric', month: 'long' })}</header>
                 {shown.filter(e => e.lesson.date === iso).map(e => {
                   const l = e.lesson
-                  return <button key={l.id} onClick={() => open(e)} aria-label={w.open + ': ' + l.subject + ', ' + l.start} className="grid w-full grid-cols-[68px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line-soft px-4 py-3.5 text-left last:border-b-0 hover:bg-ice/60 sm:grid-cols-[92px_minmax(0,1fr)_140px_auto]">
+                  return <button key={l.id} onClick={() => open(e)} aria-label={w.open + ': ' + l.subject + ', ' + l.start} className="grid w-full grid-cols-[68px_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 sm:items-center border-b border-line-soft px-4 py-3.5 text-left last:border-b-0 hover:bg-ice/60 sm:grid-cols-[92px_minmax(0,1fr)_140px_auto]">
                     <div className="text-xs text-muted"><strong className="block text-sm font-semibold text-ink">{l.pair} {t.common.pair}</strong><span className="tabular">{l.start}–{l.end}</span></div>
-                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold text-[14px]">{l.subject}</span>{l.substitution && <ArrowRightLeft className="size-3.5 text-warning" />}{notes[l.id] && <NotebookPen aria-label={w.note} className="size-3.5 text-primary" />}</div>
+                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="min-w-0 break-words font-semibold text-[14px]">{l.subject}</span>{l.substitution && <ArrowRightLeft className="size-3.5 text-warning" />}{notes[l.id] && <NotebookPen aria-label={w.note} className="size-3.5 text-primary" />}</div>
                       <p className="mt-1 break-words text-sm text-muted">{lessonTopic(l, locale, USE_MOCKS) ?? w.noTopic}</p>
                       <p className="mt-1 text-xs text-faint">{l.teacher} · {t.common.room} {l.room} · {lessonTypeLabel[locale][l.type]}</p>
                     </div>
-                    <div className="justify-self-end">{status(e)}</div><OpenIcon className="hidden size-4 text-faint sm:block" />
+                    <div className="col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end">{status(e)}</div><OpenIcon className="hidden size-4 text-faint sm:block" />
                   </button>
                 })}
               </section>

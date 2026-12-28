@@ -5,6 +5,7 @@ import {
 } from '../kit'
 import { debtOf, statusFor } from './payments'
 import { ownFile } from './students'
+import { curatorAcademic } from './study'
 
 /* ---------------- parent ---------------- */
 export async function family(ctx: Ctx) {
@@ -47,11 +48,12 @@ export async function childStudy(ctx: Ctx, { studentId }: { studentId: string })
 /* ---------------- curator ---------------- */
 export async function curatorGroup(ctx: Ctx) {
   const list = await curated(ctx)
-  const [names, pay, records, exemptions] = await Promise.all([groupNames(ctx), statusFor(ctx, list), ctx.db.list('careRecords'), ctx.db.list('exemptions')])
+  const [names, pay, records, exemptions, academic] = await Promise.all([groupNames(ctx), statusFor(ctx, list), ctx.db.list('careRecords'), ctx.db.list('exemptions'), curatorAcademic(ctx, list.map(s => s.id), [...new Set(list.map(s => s.groupId))])])
   const now = today(ctx)
   return list
     .map((s) => ({
-      studentId: s.id, fullName: s.fullName, groupName: names.get(s.groupId) ?? '', average: s.average, attendanceRate: s.attendanceRate, pay: pay.get(s.id)!,
+      studentId: s.id, fullName: s.fullName, groupId: s.groupId, groupName: names.get(s.groupId) ?? '', average: s.average, attendanceRate: s.attendanceRate, pay: pay.get(s.id)!,
+      academic: academic.get(s.id),
       phone: s.phone, parentName: s.parentName, parentPhone: s.parentPhone,
       /** only the fact that attention is needed, never why */
       attention: records.some((r) => r.studentId === s.id && !!r.flagUntil && r.flagUntil >= now),

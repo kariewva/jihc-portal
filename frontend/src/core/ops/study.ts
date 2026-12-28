@@ -170,6 +170,25 @@ export async function recount(ctx: Ctx, studentIds: string[], what: 'grades' | '
 }
 const averages = (grades: GradeRow[], works: WorkRow[]) => [...groupBy(grades, (x) => x.subjectId).values()].map((list) => weighted(list.map((x) => ({ value: x.value, weight: workAt(works, x)?.weight ?? 1 }))))
 
+/** Read-only academic facts for an already authorized curator roster. */
+export async function curatorAcademic(ctx: Ctx, studentIds: string[], groupIds: string[]) {
+  const t = term(ctx, 'sem-1')
+  const date = today(ctx)
+  if (!studentIds.length || !groupIds.length) return new Map<string, { subjectAverages: number[]; marks: { pair: number; subjectId: string; status: AttendanceStatus }[] }>()
+  const [grades, works, marks] = await Promise.all([
+    ctx.db.list('grades', { studentId: studentIds, groupId: groupIds }),
+    ctx.db.list('works', { groupId: groupIds }),
+    ctx.db.list('attendance', { studentId: studentIds, groupId: groupIds, date }),
+  ])
+  const byStudent = groupBy(grades.filter(g => within(t)(g) && g.date <= date), g => g.studentId)
+  const daily = groupBy(marks, m => m.studentId)
+  return new Map(studentIds.map(id => [id, {
+    subjectAverages: averages(byStudent.get(id) ?? [], works),
+    marks: (daily.get(id) ?? []).map(({ pair, subjectId, status }) => ({ pair, subjectId, status })),
+  }]))
+}
+
+
 export async function saveGrade(ctx: Ctx, input: { groupId: string; subjectId: string; studentId: string; date: string; score: number; reason?: string }) {
   const date = day(ctx, input.date)
   if (date > today(ctx)) invalid(ctx, ['Урок ещё не прошёл', 'Сабақ әлі өткен жоқ', 'The lesson has not taken place yet'])

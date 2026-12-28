@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CuratorOverview from './CuratorOverview'
 import { Search } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -18,7 +19,7 @@ export default function CuratorPage() {
   const excuses = useOp('excuses', {})
   const appeals = useOp('appeals')
   const { act, busy } = useAct(excuses.reload, appeals.reload)
-  const [tab, setTab] = useState<'group' | 'appeals' | 'excuses'>('group')
+  const [tab, setTab] = useState<'overview' | 'group' | 'appeals' | 'excuses'>('overview')
   const [q, setQ] = useState('')
   const [selectedGroup, setSelectedGroup] = useState('')
   const [sorting,setSorting] = useState('name')
@@ -29,8 +30,9 @@ export default function CuratorPage() {
   return (
     <div className="space-y-5">
       <Tabs value={tab} onChange={setTab} items={[
-        { value: 'group', label: L('Студенты', 'Студенттер', 'Students') }, { value: 'appeals', label: L('Обращения', 'Өтініштер', 'Requests'), count: waiting.appeals || undefined }, { value: 'excuses', label: L('Причины пропусков', 'Босату себептері', 'Absences'), count: waiting.excuses || undefined },
+        { value: 'overview', label: L('Обзор', 'Шолу', 'Overview') }, { value: 'group', label: L('Студенты', 'Студенттер', 'Students') }, { value: 'appeals', label: L('Обращения', 'Өтініштер', 'Requests'), count: waiting.appeals || undefined }, { value: 'excuses', label: L('Причины пропусков', 'Босату себептері', 'Absences'), count: waiting.excuses || undefined },
       ]} />
+      {tab === 'overview' && <Loaded state={group}>{rows=><CuratorOverview rows={rows} appeals={appeals} selectedGroup={selectedGroup} onGroup={setSelectedGroup} openStudents={()=>setTab('group')} openAppeals={()=>setTab('appeals')}/>}</Loaded>}
       {tab === 'group' && (
         <Loaded state={group}>
           {(rows) => {
@@ -70,10 +72,11 @@ export default function CuratorPage() {
       )}
       {tab === 'appeals' && (
         <Section title={L('Обращения студентов', 'Студенттердің өтініштері', 'Requests from students')}>
+          {!!group.data&&<div className="mb-3 max-w-xs"><Select aria-label={L('Группа','Топ','Group')} value={selectedGroup} onChange={e=>setSelectedGroup(e.target.value)}><option value="">{L('Все группы','Барлық топтар','All groups')}</option>{[...new Set(group.data.map(r=>r.groupName))].map(g=><option key={g}>{g}</option>)}</Select></div>}
           <Loaded state={appeals} empty={L('Обращений нет', 'Өтініштер жоқ', 'No requests')}>
             {(rows) => (
               <Rows>
-                {rows.map((a) => (
+                {rows.filter(a=>!selectedGroup||group.data?.some(r=>r.groupName===selectedGroup&&r.studentId===a.studentId)).map((a) => (
                   <Row key={a.id} title={a.body} meta={<>{[a.fullName, a.room, day(a.createdAt)].filter(Boolean).join(' · ')}{a.answer && <span className="mt-1 block">{L('Ответ: ', 'Жауап: ', 'Answer: ')}{a.answer}</span>}</>}>
                     {a.status === 'new' ? (
                       <>
@@ -83,6 +86,7 @@ export default function CuratorPage() {
                     ) : <Badge tone={a.ticketStatus ? labels.ticket[a.ticketStatus][1] : 'success'}>{a.ticketStatus ? L(`Хозчасть: ${labels.ticket[a.ticketStatus][0]}`, `Шаруашылық: ${labels.ticket[a.ticketStatus][0]}`, `Facilities: ${labels.ticket[a.ticketStatus][0]}`) : L('Отвечено', 'Жауап берілді', 'Answered')}</Badge>}
                   </Row>
                 ))}
+                {selectedGroup&&!rows.some(a=>group.data?.some(r=>r.groupName===selectedGroup&&r.studentId===a.studentId))&&<p className="py-4 text-sm text-muted">{L('Обращений группы нет','Топ өтініштері жоқ','No requests from this group')}</p>}
               </Rows>
             )}
           </Loaded>

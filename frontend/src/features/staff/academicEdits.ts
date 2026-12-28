@@ -34,3 +34,12 @@ export function studentAttendance(base:AttendanceRecord[],studentId:string,group
     return found?{...a,status:found.status,note:undefined}:a
   })
 }
+
+/** Current demo marks for an explicitly selected group and date. */
+export function demoMarksForGroup(groupId: string, date: string) {
+  return read<Mark>(MARKS).filter(m => m.groupId === groupId && m.date === date)
+}
+
+export function demoScoresForGroup(groupId: string) {
+  return read<Score>(SCORES).filter(s => s.groupId === groupId)
+}

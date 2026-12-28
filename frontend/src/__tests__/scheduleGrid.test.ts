@@ -17,8 +17,8 @@ describe('horizontal schedule', () => {
     expect(lesson).toBeDefined()
     const blocks = gridBlocks([lesson])
     expect(blocks.map(b => [b.start, b.end])).toEqual([['12:00','12:45'], ['13:40','14:25']])
-    expect(lunchWindow(1)).toEqual({ start: '12:45', end: '13:40' })
-    expect(lunchWindow(3)).toEqual({ start: '13:35', end: '14:35' })
+    expect(lunchWindow(1)).toEqual({ start: '12:50', end: '13:35' })
+    expect(lunchWindow(3)).toEqual({ start: '13:40', end: '14:25' })
   })
   it('merges repeating adjacent equivalent lessons and separates simultaneous lessons', () => {
     const a = buildLessons('student', monday, 1)[0]

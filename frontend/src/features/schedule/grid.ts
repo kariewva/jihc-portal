@@ -1,5 +1,6 @@
 import type { Lesson } from '@/types'
 import { minutesOf } from '@/utils'
+import { LUNCH, type Course } from '@/utils/bells'
 
 export const PERIODS = [
   ['1', '08:30', '09:15'], ['2', '09:20', '10:05'],
@@ -13,10 +14,8 @@ export const GRID_START = minutesOf(PERIODS[0][1])
 export const GRID_END = minutesOf(PERIODS[PERIODS.length - 1][2])
 export const position = (time: string | number) => 100 * ((typeof time === 'string' ? minutesOf(time) : time) - GRID_START) / (GRID_END - GRID_START)
 
-/** The full break includes changing rooms before and after the meal slot. */
-export function lunchWindow(course: number) {
-  return course === 1 ? { start: '12:45', end: '13:40' } : { start: '13:35', end: '14:35' }
-}
+/** The same lunch as on the overview, without the minutes for changing rooms */
+export const lunchWindow = (course: number) => LUNCH[course as Course] ?? LUNCH[2]
 
 export interface GridBlock {
   start: string

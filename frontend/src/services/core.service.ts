@@ -4,16 +4,28 @@ import { memoryStore, type Seed } from '@/core/memoryStore'
 import { routes, type OpInput, type OpName, type OpResult } from '@/core/routes'
 import { ApiError } from '@/core/errors'
 import { isoDay, say, short } from '@/core/kit'
-import { buildSeed } from '@/core/seed'
+import { buildSeed, DEMO_STUDENT } from '@/core/seed'
 import { demoOriginal, localizeDemo } from '@/mocks/demoI18n'
 import { demoUsers } from '@/mocks/data'
 import { sessionUser } from '@/mocks/mockSession'
 import { clockNow } from '@/utils/clock'
 import { request } from './api/client'
 import { USE_MOCKS, currentLocale } from './config'
+import { buildAttendance, buildStudentGrades } from './mock/grades.mock'
 
-const KEY = 'jihc.core.v6'
+const KEY = 'jihc.core.v7'
 let store: Store | null = null
+
+/** the demo student's own pages build their grades apart, so the record that parents and staff see takes its averages from them */
+export function demoSeed(now: Date): Seed {
+  const seed = buildSeed(now)
+  const student = seed.students.find((s) => s.id === DEMO_STUDENT)!
+  const grades = buildStudentGrades('sem-1')
+  const visits = buildAttendance()
+  student.average = Math.round(grades.reduce((sum, g) => sum + g.average, 0) / grades.length)
+  if (visits.length) student.attendanceRate = Math.round((visits.filter((v) => v.status === 'present' || v.status === 'late').length / visits.length) * 100)
+  return seed
+}
 
 /** the demo lives in the tab until the next day, so a request sent as a student waits for the parent */
 function demoStore(): Store {
@@ -26,7 +38,7 @@ function demoStore(): Store {
   } catch {
     // a broken copy is simply replaced
   }
-  store = memoryStore(data ?? buildSeed(clockNow()), (d) => {
+  store = memoryStore(data ?? demoSeed(clockNow()), (d) => {
     try {
       sessionStorage.setItem(KEY, JSON.stringify({ day, data: d }))
     } catch {

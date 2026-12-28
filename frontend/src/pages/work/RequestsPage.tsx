@@ -42,7 +42,7 @@ export default function RequestsPage() {
           )}
         </Loaded>
       </Section>
-      <Section title={L('Отпуск домой', 'Үйге демалыс', 'Going home')} hint={L('Для тех, кто живёт в общежитии. Сначала отвечает родитель, потом воспитатель.', 'Жатақханада тұратындарға. Алдымен ата-ана, кейін тәрбиеші жауап береді.', 'For dormitory residents. A parent answers first, then the tutor.')} action={add('leave', L('Попросить', 'Сұрау', 'Ask'))}>
+      <Section title={L('Отпуск домой', 'Үйге демалыс', 'Going home')} hint={L('Для тех, кто живёт в общежитии. Сначала отвечает родитель, потом тьютор.', 'Жатақханада тұратындарға. Алдымен ата-ана, кейін тьютор жауап береді.', 'For dormitory residents. A parent answers first, then the tutor.')} action={add('leave', L('Попросить', 'Сұрау', 'Ask'))}>
         <Loaded state={leaves} empty={L('Запросов ещё нет', 'Сұраулар әлі жоқ', 'No requests yet')}>
           {(rows) => <Rows>{rows.map((l) => <Row key={l.id} title={`${day(l.from)} – ${day(l.to)}`} meta={l.reason}><LeaveBadge leave={l} /></Row>)}</Rows>}
         </Loaded>

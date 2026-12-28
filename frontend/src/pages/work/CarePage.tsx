@@ -81,7 +81,7 @@ function RecordForm({ kinds, medic, onClose, onDone }: { kinds: Record<CareRecor
           <Field label={L('Вид', 'Түрі', 'Kind')} htmlFor="cr-type"><Select id="cr-type" value={type} onChange={(e) => setType(e.target.value as CareRecordRow['type'])}>{Object.entries(kinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         </div>
         <Field label={L('Содержание', 'Мазмұны', 'Contents')} htmlFor="cr-body"><Textarea id="cr-body" required value={body} onChange={(e) => setBody(e.target.value)} /></Field>
-        <Field label={L('Попросить куратора и воспитателя о внимании', 'Куратор мен тәрбиешіден назар аударуды сұрау', 'Ask the curator and the tutor for attention')} htmlFor="cr-flag" hint={L('Они увидят только отметку, без причины', 'Олар себебін емес, тек белгіні көреді', 'They see only the flag, never the reason')}>
+        <Field label={L('Попросить куратора и тьютора о внимании', 'Куратор мен тьютордан назар аударуды сұрау', 'Ask the curator and the tutor for attention')} htmlFor="cr-flag" hint={L('Они увидят только отметку, без причины', 'Олар себебін емес, тек белгіні көреді', 'They see only the flag, never the reason')}>
           <Select id="cr-flag" value={flagDays} onChange={(e) => setFlag(e.target.value)}><option value="">{L('Не нужно', 'Қажет емес', 'No need')}</option>{[7, 14, 30, 60].map((n) => <option key={n} value={n}>{L(`на ${n} дней`, `${n} күнге`, `for ${n} days`)}</option>)}</Select>
         </Field>
         <Button type="submit" loading={busy}>{L('Сохранить', 'Сақтау', 'Save')}</Button>

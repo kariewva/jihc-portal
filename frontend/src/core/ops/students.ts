@@ -91,8 +91,8 @@ export async function decideLeave(ctx: Ctx, { id, ok }: { id: string; ok: boolea
   const s = await resident(ctx, l.studentId)
   if (l.decision !== 'pending') conflict(ctx, ['Решение уже принято', 'Шешім қабылданған', 'Already decided'])
   if (ok && l.consent !== 'yes') conflict(ctx, ['Сначала нужно согласие родителя', 'Алдымен ата-ананың келісімі керек', 'A parent has to agree first'])
-  await notify(ctx, [s.userId], 'requests', 'Отпуск домой', ok ? 'Воспитатель отпустил домой' : 'Воспитатель отказал в отпуске', '/app/requests')
-  await notify(ctx, await parentsOf(ctx, s.id), 'requests', 'Отпуск домой', ok ? 'Воспитатель отпустил домой' : 'Воспитатель отказал в отпуске', '/app/family')
+  await notify(ctx, [s.userId], 'requests', 'Отпуск домой', ok ? 'Тьютор отпустил домой' : 'Тьютор отказал в отпуске', '/app/requests')
+  await notify(ctx, await parentsOf(ctx, s.id), 'requests', 'Отпуск домой', ok ? 'Тьютор отпустил домой' : 'Тьютор отказал в отпуске', '/app/family')
   return ctx.db.update('leaves', l.id, ok ? { decision: 'yes', leftAt: ctx.now.toISOString() } : { decision: 'no' })
 }
 export async function returned(ctx: Ctx, { id }: { id: string }) {

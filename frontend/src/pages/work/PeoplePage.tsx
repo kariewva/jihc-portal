@@ -31,7 +31,9 @@ export default function PeoplePage() {
   const [q, setQ] = useState('')
   const role = params.get('role') ?? ''
   const filter = params.get('status') ?? ''
-  const mode = params.get('action') ?? ''
+  const asked = params.get('action') ?? ''
+  // the server cannot reset a password yet, so only the demo offers it
+  const mode = asked === 'reset' && !USE_MOCKS ? '' : asked
   const setFilter = (key: string, val: string) => setParams(prev=>{const next=new URLSearchParams(prev);if(val)next.set(key,val);else next.delete(key);return next})
   const [reset, setReset] = useState<Person | null>(null)
   const {act, busy} = useAct()
@@ -40,7 +42,7 @@ export default function PeoplePage() {
   const isAccess = mode === 'access'
   const [edit, setEdit] = useState<Person | 'new' | null>(null)
   const status = { active: [L('Работает', 'Белсенді', 'Active'), 'success'], invited: [L('Приглашён', 'Шақырылған', 'Invited'), 'primary'], blocked: [L('Отключён', 'Өшірілген', 'Blocked'), 'error'] } as const
-  const scope = (p: Person) => [p.scopes.curator.length && L(`куратор ${p.scopes.curator.join(', ')}`, `куратор ${p.scopes.curator.join(', ')}`, `curator of ${p.scopes.curator.join(', ')}`), p.scopes.tutor.length && L(`воспитатель ${p.scopes.tutor.join(', ')}`, `тәрбиеші ${p.scopes.tutor.join(', ')}`, `tutor of ${p.scopes.tutor.join(', ')}`), p.scopes.rooms.length && L(`кабинеты: ${p.scopes.rooms.length}`, `кабинеттер: ${p.scopes.rooms.length}`, `rooms: ${p.scopes.rooms.length}`), p.scopes.children.join(', '), ...p.permissions.map((x) => permissions[x])].filter(Boolean).join(' · ')
+  const scope = (p: Person) => [p.scopes.curator.length && L(`куратор ${p.scopes.curator.join(', ')}`, `куратор ${p.scopes.curator.join(', ')}`, `curator of ${p.scopes.curator.join(', ')}`), p.scopes.tutor.length && L(`тьютор ${p.scopes.tutor.join(', ')}`, `тьютор ${p.scopes.tutor.join(', ')}`, `tutor of ${p.scopes.tutor.join(', ')}`), p.scopes.rooms.length && L(`кабинеты: ${p.scopes.rooms.length}`, `кабинеттер: ${p.scopes.rooms.length}`, `rooms: ${p.scopes.rooms.length}`), p.scopes.children.join(', '), ...p.permissions.map((x) => permissions[x])].filter(Boolean).join(' · ')
   return (
     <Loaded state={state}>
       {(rows) => (
@@ -60,7 +62,7 @@ export default function PeoplePage() {
                 <td className="wrap-anywhere text-muted">{p.email}</td>
                 <td className="text-muted">{scope(p)}</td>
                 <td>{p.status === 'active' ? <span className="text-muted">{status.active[0]}</span> : <Badge tone={status[p.status][1]}>{status[p.status][0]}</Badge>}</td>
-                <Actions>{isReset ? <Button size="sm" variant="outline" disabled={!USE_MOCKS||p.status!=='active'} onClick={()=>setReset(p)}>{L('Сбросить пароль','Қалпына келтіру','Reset password')}</Button> : isAccess ? <Button size="sm" variant="outline" disabled={p.id===user?.id} onClick={()=>setAccess(p)}>{p.status==='active'?L('Заблокировать','Бұғаттау','Block'):L('Активировать','Белсендіру','Activate')}</Button> : <Button size="sm" variant="ghost" onClick={() => setEdit(p)}>{L('Изменить', 'Өзгерту', 'Edit')}</Button>}</Actions>
+                <Actions>{isReset ? <Button size="sm" variant="outline" disabled={p.status!=='active'} onClick={()=>setReset(p)}>{L('Сбросить пароль','Қалпына келтіру','Reset password')}</Button> : isAccess ? <Button size="sm" variant="outline" disabled={p.id===user?.id} onClick={()=>setAccess(p)}>{p.status==='active'?L('Заблокировать','Бұғаттау','Block'):L('Активировать','Белсендіру','Activate')}</Button> : <Button size="sm" variant="ghost" onClick={() => setEdit(p)}>{L('Изменить', 'Өзгерту', 'Edit')}</Button>}</Actions>
               </tr>
             ))}
           </Table>

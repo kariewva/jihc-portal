@@ -108,12 +108,12 @@ export default function CuratorOverview({rows, appeals, selectedGroup, onGroup, 
         <div className="w-full sm:w-48"><Select aria-label={L('Сортировка','Сұрыптау','Sort')} value={order} onChange={e=>setOrder(e.target.value)}><option value="name">{L('По имени','Аты бойынша','Name')}</option><option value="average">{L('По среднему баллу','Орташа балл бойынша','Average score')}</option><option value="attendance">{L('По пропускам сегодня','Бүгінгі босатулар бойынша','Absences today')}</option></Select></div>
       </div>
       <div className="px-4 pb-3 sm:px-5">
-        <Table min={520} head={[L('Студент','Студент','Student'),L('Балл','Балл','Score'),'GPA',L('Отметки сегодня','Бүгінгі белгілер','Marks today')]}>
+        <Table stack head={[L('Студент','Студент','Student'),L('Балл','Балл','Score'),'GPA',L('Отметки сегодня','Бүгінгі белгілер','Marks today')]}>
           {shown.map(r=><tr key={r.studentId}>
             <td className="font-medium">{r.fullName}</td>
-            <td className={cn('tabular-nums',r.metrics.average!==null&&r.metrics.average<70&&'text-error font-medium')}>{dateText(r.metrics.average,1)}</td>
-            <td className="tabular-nums">{dateText(r.metrics.gpa,2)}</td>
-            <td>{!ready||!markedAvailable||!live.length?'—':<div className="flex flex-wrap items-center gap-1.5">{live.map(l=>{const m=r.daily.find(x=>x.pair===l.pair&&x.subjectId===l.subjectId);const label=m?attendanceLabel[locale][m.status]:L('Не отмечено','Белгіленбеген','Unmarked');return <span key={l.id} title={l.pair+' · '+l.subject+' · '+label} aria-label={l.pair+' · '+l.subject+' · '+label} className={cn('inline-flex size-7 items-center justify-center rounded-md border text-xs font-medium tabular-nums',!m?'border-line text-faint':m.status==='absent'?'border-error/30 bg-error/10 text-error':m.status==='late'?'border-warning/30 bg-warning/10 text-warning':m.status==='excused'?'border-line bg-bg text-muted':'border-primary/25 bg-ice text-primary')}>{l.pair}</span>})}</div>}</td>
+            <td className={cn('tabular-nums',r.metrics.average!==null&&r.metrics.average<70&&'text-error font-medium')}><span className="font-normal text-muted sm:hidden">{L('Балл','Балл','Score')} </span>{dateText(r.metrics.average,1)}</td>
+            <td className="tabular-nums"><span className="text-muted sm:hidden">GPA </span>{dateText(r.metrics.gpa,2)}</td>
+            <td className="max-sm:ml-auto">{!ready||!markedAvailable||!live.length?'—':<div className="flex flex-wrap items-center gap-1.5">{live.map(l=>{const m=r.daily.find(x=>x.pair===l.pair&&x.subjectId===l.subjectId);const label=m?attendanceLabel[locale][m.status]:L('Не отмечено','Белгіленбеген','Unmarked');return <span key={l.id} title={l.pair+' · '+l.subject+' · '+label} aria-label={l.pair+' · '+l.subject+' · '+label} className={cn('inline-flex size-7 items-center justify-center rounded-md border text-xs font-medium tabular-nums',!m?'border-line text-faint':m.status==='absent'?'border-error/30 bg-error/10 text-error':m.status==='late'?'border-warning/30 bg-warning/10 text-warning':m.status==='excused'?'border-line bg-bg text-muted':'border-primary/25 bg-ice text-primary')}>{l.pair}</span>})}</div>}</td>
           </tr>)}
         </Table>
         {!shown.length&&<p className="py-4 text-sm text-muted">{L('Ничего не найдено','Ештеңе табылмады','No matching students')}</p>}

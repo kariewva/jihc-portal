@@ -59,7 +59,7 @@ function Child({ child }: { child: OpResult<'family'>[number] }) {
       ]} />
       <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
         {child.dormRoom && (
-          <Section title={L('Отпуск домой', 'Үйге демалыс', 'Going home')} hint={L('Воспитатель отпустит только с вашего согласия', 'Тәрбиеші тек сіздің келісіміңізбен жібереді', 'The tutor lets your child go only if you agree')}>
+          <Section title={L('Отпуск домой', 'Үйге демалыс', 'Going home')} hint={L('Тьютор отпустит только с вашего согласия', 'Тьютор тек сіздің келісіміңізбен жібереді', 'The tutor lets your child go only if you agree')}>
             <Loaded state={leaves} empty={L('Запросов нет', 'Сұраулар жоқ', 'No requests')}>
               {(rows) => (
                 <Rows>
@@ -99,9 +99,9 @@ export function LeaveBadge({ leave: l }: { leave: Pick<OpResult<'leaves'>[number
   const L = useL()
   if (l.returnedAt) return <Badge>{L('Вернулся', 'Оралды', 'Returned')}</Badge>
   if (l.decision === 'yes') return <Badge tone="success">{L('Отпущен домой', 'Үйге жіберілді', 'Allowed to go')}</Badge>
-  if (l.decision === 'no') return <Badge tone="error">{L('Воспитатель отказал', 'Тәрбиеші бас тартты', 'Refused by the tutor')}</Badge>
+  if (l.decision === 'no') return <Badge tone="error">{L('Тьютор отказал', 'Тьютор бас тартты', 'Refused by the tutor')}</Badge>
   if (l.consent === 'no') return <Badge tone="error">{L('Родитель не разрешил', 'Ата-ана рұқсат бермеді', 'Refused by the parent')}</Badge>
-  if (l.consent === 'yes') return <Badge tone="primary">{L('Ждёт воспитателя', 'Тәрбиешіні күтуде', 'Waiting for the tutor')}</Badge>
+  if (l.consent === 'yes') return <Badge tone="primary">{L('Ждёт тьютора', 'Тьюторды күтуде', 'Waiting for the tutor')}</Badge>
   return <Badge tone="warning">{L('Ждёт родителя', 'Ата-ананы күтуде', 'Waiting for the parent')}</Badge>
 }
 

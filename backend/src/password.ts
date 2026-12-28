@@ -1,5 +1,5 @@
 /**
- * Gives a person a new password and prints it once.
+ * Gives a person a temporary password and prints it once; the portal asks for a new one at the first sign-in.
  *   npm run password -- person@jihc.kz
  *   npm run password -- person@jihc.kz --admin "Фамилия Имя"   makes the first administrator
  */
@@ -21,7 +21,7 @@ try {
       user = await store.insert('users', { id: randomUUID(), role: 'admin', lastName, firstName: first.join(' '), email: email.toLowerCase(), status: 'active', permissions: [] })
     }
     if (!user) throw new Error('No such person')
-    await setPassword(sql, user.id, password)
+    await setPassword(sql, user.id, password, { temporary: true })
   })
   console.log(`New password for ${email}: ${password}`)
 } catch (e) {

@@ -122,6 +122,7 @@ export function createSql(): string {
 drop trigger if exists audit_final on "audit";
 create trigger audit_final before update or delete on "audit" for each row execute function audit_is_final();`)
   out.push(`create table if not exists credentials (user_id text primary key references users(id) on delete cascade, password_hash text not null);
+alter table credentials add column if not exists temporary boolean not null default false;
 create table if not exists sessions (token_hash text primary key, user_id text not null references users(id) on delete cascade, is_demo boolean not null, expires_at timestamptz not null);`)
   return out.join('\n')
 }

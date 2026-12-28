@@ -9,14 +9,14 @@ export interface AuthService {
   /** Demo Access — only ever returns fictional test accounts */
   demoLogin(role: Role, gender?: Gender): Promise<Session>
   logout(): Promise<void>
-  requestPasswordReset(email: string): Promise<void>
+  changePassword(current: string, next: string): Promise<void>
 }
 
 const httpAuth: AuthService = {
   login: (req) => api.post<Session>('/auth/login', req),
   demoLogin: (role, gender) => api.post<Session>('/auth/demo', { role, gender }),
   logout: () => api.post<void>('/auth/logout'),
-  requestPasswordReset: (email) => api.post<void>('/auth/password/forgot', { email }),
+  changePassword: (current, next) => api.post<void>('/auth/password', { current, next }),
 }
 
 function demoSession(role: Role, user = demoUsers[role]): Session {
@@ -50,8 +50,8 @@ const mockAuth: AuthService = {
   async logout() {
     await sleep(100)
   },
-  async requestPasswordReset() {
-    await sleep(600)
+  async changePassword() {
+    throw new ApiError(403, 'FORBIDDEN', { ru: 'В демо пароль не меняется', kz: 'Демода құпиясөз өзгермейді', en: 'The demo has no password to change' }[currentLocale()])
   },
 }
 

@@ -2,62 +2,25 @@ import { localizeDemo } from '@/mocks/demoI18n'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Logo } from '@/components/shared/Logo'
 import { GlassScene } from '@/components/shared/GlassScene'
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
-import { Field, Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { homeFor, useAuth } from '@/features/auth/AuthProvider'
 import { LoginForm } from '@/features/auth/LoginForm'
 import { DemoAccess } from '@/features/auth/DemoAccess'
-import { authService } from '@/services/auth.service'
 import { useI18n } from '@/locales'
 import type { Session } from '@/types'
 
 function ForgotPassword({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n()
-  const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
-  const close = () => {
-    onClose()
-    setTimeout(() => setState('idle'), 300)
-  }
   return (
-    <Modal open={open} onClose={close} title={t.auth.resetTitle} description={t.auth.resetText} size="sm">
-      {state === 'done' ? (
-        <div className="flex items-start gap-3 rounded-[14px] bg-success-soft p-4 text-[14px] text-success">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
-          {t.auth.resetDone}
-        </div>
-      ) : (
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            if (!/\S+@\S+\.\S+/.test(email)) return
-            setState('sending')
-            await authService.requestPasswordReset(email)
-            setState('done')
-          }}
-        >
-          <Field label={t.auth.email} htmlFor="reset-email">
-            <Input
-              id="reset-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              icon={<Mail />}
-              placeholder="name@jihc.kz"
-            />
-          </Field>
-          <Button variant="glow" type="submit" className="w-full" loading={state === 'sending'}>
-            {t.auth.resetSend}
-          </Button>
-        </form>
-      )}
+    <Modal open={open} onClose={onClose} title={t.auth.resetTitle} size="sm">
+      <p className="text-[15px] leading-relaxed">{t.auth.resetText}</p>
+      <Button className="mt-5" onClick={onClose}>{t.common.close}</Button>
     </Modal>
   )
 }

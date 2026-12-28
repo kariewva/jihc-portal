@@ -36,6 +36,8 @@ export interface Session {
   user: User
   /** true when the session was created through Demo Access */
   isDemo: boolean
+  /** signed in with a temporary password: a new one comes first */
+  mustChangePassword?: boolean
 }
 
 export interface LoginRequest {

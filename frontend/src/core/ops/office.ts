@@ -103,13 +103,20 @@ export async function saveUser(ctx: Ctx, input: Pick<UserRow, 'firstName' | 'las
   await audit(ctx, 'user.save', 'user', saved.id, [`${saved.lastName} ${saved.firstName}`, ...changed, row.permissions.join(', ')].filter(Boolean).join('; '))
   return saved
 }
-/** Demonstration only: record a reset request, never generate or expose credentials. */
-export async function requestUserReset(ctx: Ctx, { id }: { id: string }) {
+/** without the letters and digits that are easy to mix up when a password is read aloud */
+const PLAIN = 'abcdefghjkmnpqrstuvwxyz23456789'
+const temporaryPassword = () => [...crypto.getRandomValues(new Uint8Array(12))].map((n, i) => (i && i % 4 === 0 ? '-' : '') + PLAIN[n % PLAIN.length]).join('')
+
+/** Gives a person a temporary password. It is returned once and never written to the log; the browser demo has no passwords to change. */
+export async function resetPassword(ctx: Ctx, { id }: { id: string }) {
   only(ctx, 'admin')
   const user = (await ctx.db.get('users', id)) ?? missing(ctx)
-  if (user.status !== 'active') conflict(ctx, ['Сброс доступен только для активных аккаунтов', 'Қалпына келтіру тек белсенді аккаунттарға қолжетімді', 'Reset is available only for active accounts'])
-  await audit(ctx, 'user.reset.request', 'user', user.id, `${user.lastName} ${user.firstName}`)
-  return { id: user.id }
+  if (user.id === ctx.actor.id) conflict(ctx, ['Свой пароль меняют в настройках', 'Өз құпиясөзіңізді баптауларда өзгертіңіз', 'Change your own password in the settings'])
+  if (user.status === 'blocked') conflict(ctx, ['Сначала откройте доступ этому аккаунту', 'Алдымен осы аккаунтқа қолжетімділік беріңіз', 'Unblock this account first'])
+  const password = temporaryPassword()
+  await ctx.setPassword?.(user.id, password)
+  await audit(ctx, 'user.password', 'user', user.id, `${user.lastName} ${user.firstName}`)
+  return { password }
 }
 export async function auditLog(ctx: Ctx) {
   only(ctx, 'admin', 'director')

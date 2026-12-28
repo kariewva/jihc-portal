@@ -19,9 +19,17 @@ const NOBODY = await hashPassword(randomBytes(16).toString('hex'))
 
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex')
 
-export async function setPassword(sql: Sql, userId: string, password: string) {
-  await sql.query('insert into credentials (user_id, password_hash) values ($1, $2) on conflict (user_id) do update set password_hash = excluded.password_hash', [userId, await hashPassword(password)])
-  await sql.query('delete from sessions where user_id = $1', [userId])
+/** a temporary password opens the portal only to choose a new one; every other session of the person ends */
+export async function setPassword(sql: Sql, userId: string, password: string, { temporary = false, keep = '' } = {}) {
+  await sql.query('insert into credentials (user_id, password_hash, temporary) values ($1, $2, $3) on conflict (user_id) do update set password_hash = excluded.password_hash, temporary = excluded.temporary', [userId, await hashPassword(password), temporary])
+  await sql.query('delete from sessions where user_id = $1 and token_hash <> $2', [userId, keep && tokenHash(keep)])
+}
+export async function isPassword(sql: Sql, userId: string, password: string) {
+  const { rows } = await sql.query('select password_hash from credentials where user_id = $1', [userId])
+  return samePassword(password, String(rows[0]?.password_hash ?? NOBODY))
+}
+async function isTemporary(sql: Sql, userId: string) {
+  return !!(await sql.query('select 1 from credentials where user_id = $1 and temporary', [userId])).rows.length
 }
 export async function checkPassword(sql: Sql, store: Store, email: string, password: string): Promise<UserRow | undefined> {
   const [user] = await store.list('users', { email: email.trim().toLowerCase() })
@@ -43,14 +51,15 @@ export async function openSession(sql: Sql, store: Store, u: UserRow, isDemo: bo
   await sql.query('delete from sessions where expires_at < now()')
   await sql.query('insert into sessions (token_hash, user_id, is_demo, expires_at) values ($1, $2, $3, $4)', [tokenHash(accessToken), u.id, isDemo, expiresAt])
   if (u.status === 'invited') await store.update('users', u.id, { status: 'active' })
-  return { accessToken, expiresAt, user: await sessionUserOf(store, u), isDemo }
+  return { accessToken, expiresAt, user: await sessionUserOf(store, u), isDemo, ...(!isDemo && (await isTemporary(sql, u.id)) ? { mustChangePassword: true } : {}) }
 }
-export async function actorOf(sql: Sql, store: Store, token: string | undefined): Promise<Actor | undefined> {
+export async function actorOf(sql: Sql, store: Store, token: string | undefined): Promise<{ actor: Actor; mustChange: boolean } | undefined> {
   if (!token) return undefined
-  const { rows } = await sql.query('select user_id from sessions where token_hash = $1 and expires_at > now()', [tokenHash(token)])
+  const { rows } = await sql.query('select user_id, is_demo from sessions where token_hash = $1 and expires_at > now()', [tokenHash(token)])
   const u = rows[0] && (await store.get('users', String(rows[0].user_id)))
   // a blocked person loses access at once, not when the session ends
-  return u && u.status !== 'blocked' ? { id: u.id, role: u.role, name: `${u.lastName} ${u.firstName[0]}.`, gender: u.gender, permissions: u.permissions } : undefined
+  if (!u || u.status === 'blocked') return undefined
+  return { actor: { id: u.id, role: u.role, name: `${u.lastName} ${u.firstName[0]}.`, gender: u.gender, permissions: u.permissions }, mustChange: !rows[0].is_demo && (await isTemporary(sql, u.id)) }
 }
 export const closeSession = (sql: Sql, token: string) => sql.query('delete from sessions where token_hash = $1', [tokenHash(token)])
 

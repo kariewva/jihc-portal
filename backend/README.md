@@ -20,7 +20,7 @@ Then start the frontend with `VITE_USE_MOCKS=false`.
 | --- | --- |
 | `npm run dev` / `npm start` | server with restart on changes / plain server |
 | `npm run seed` | fills an **empty** database with fictional data |
-| `npm run password` | first administrator, or a new password for a person |
+| `npm run password` | first administrator, or a temporary password for a person |
 | `npm test` | rules and requests on a temporary PostgreSQL |
 | `npm run check` | types |
 
@@ -40,4 +40,4 @@ Put HTTPS in front of it: the server itself speaks plain HTTP.
 
 ## Not there yet
 
-- letters: a forgotten password is changed by the administrator with `npm run password`.
+- letters: the portal sends no e-mail, so the administrator gives a temporary password on the page of accounts.

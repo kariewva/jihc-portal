@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { EVENT_HOSTS } from '@/core/ops/events'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { Role } from '@/types'
+import NewPasswordPage from '@/pages/NewPasswordPage'
 import { homeFor, useAuth } from '@/features/auth/AuthProvider'
 import LandingPage from '@/pages/LandingPage'
 
@@ -70,9 +71,10 @@ function PageFallback() {
 
 /** UI-level guard only. Real authorization is enforced by the backend. */
 function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {
-  const { user } = useAuth()
+  const { user, session } = useAuth()
   const location = useLocation()
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (session?.mustChangePassword) return <NewPasswordPage />
   if (roles && !roles.includes(user.role)) return <Navigate to={homeFor[user.role]} replace />
   return <>{children}</>
 }

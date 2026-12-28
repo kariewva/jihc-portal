@@ -328,5 +328,12 @@ export interface Store {
 }
 
 export interface Actor { id: string; role: Role; name: string; gender?: Gender; permissions: Permission[] }
-export interface Ctx { db: Store; actor: Actor; now: Date; locale: Locale }
+export interface Ctx {
+  db: Store
+  actor: Actor
+  now: Date
+  locale: Locale
+  /** given by the backend only: passwords never pass through the store */
+  setPassword?: (userId: string, password: string) => Promise<void>
+}
 

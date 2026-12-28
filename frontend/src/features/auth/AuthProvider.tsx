@@ -12,6 +12,7 @@ interface AuthValue {
   login: (req: LoginRequest) => Promise<Session>
   demoLogin: (role: Role, gender?: User['gender']) => Promise<Session>
   logout: () => Promise<void>
+  changePassword: (current: string, next: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
@@ -61,11 +62,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null)
   }, [])
 
+  const changePassword = useCallback(async (current: string, next: string) => {
+    await authService.changePassword(current, next)
+    const s = readSession()
+    if (!s) return
+    const fresh = { ...s, mustChangePassword: false }
+    persist(fresh, !!localStorage.getItem(STORAGE_KEYS.session))
+    setSession(fresh)
+  }, [])
+
   // a demo profile follows the language (Latin letters in English); a real one is shown as the backend sends it
   const locale = useLocaleKey()
   const user = useMemo(() => (session?.isDemo && locale ? localizeDemo(session.user) : (session?.user ?? null)), [session, locale])
 
-  const value = useMemo(() => ({ session, user, login, demoLogin, logout }), [session, user, login, demoLogin, logout])
+  const value = useMemo(() => ({ session, user, login, demoLogin, logout, changePassword }), [session, user, login, demoLogin, logout, changePassword])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

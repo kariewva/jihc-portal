@@ -1,17 +1,18 @@
 import cors from '@fastify/cors'
 import Fastify, { type FastifyRequest } from 'fastify'
-import type { Actor, Ctx, Store } from '@/core/db'
+import type { Ctx, Store } from '@/core/db'
 import { ApiError } from '@/core/errors'
 import { isoDay, newId, say, type Msg } from '@/core/kit'
 import { routes } from '@/core/routes'
 import type { Locale, Role } from '@/types'
-import { actorOf, attempts, checkPassword, closeSession, openSession } from './auth.ts'
+import { actorOf, attempts, checkPassword, closeSession, isPassword, openSession, setPassword } from './auth.ts'
 import type { Database } from './database.ts'
 import { pgStore, type Sql } from './pgStore.ts'
 
 export interface AppOptions { db: Database; key: Buffer; origins: string[]; demoAccess: boolean; now?: () => Date; log?: boolean }
 
 const UNAUTHORIZED: Msg = ['Войдите в портал', 'Порталға кіріңіз', 'Sign in first']
+const PAUSE: Msg = ['Слишком много попыток, подождите 15 минут', 'Әрекет тым көп, 15 минут күтіңіз', 'Too many attempts, wait 15 minutes']
 const localeOf = (req: FastifyRequest): Locale => {
   const l = String(req.headers['accept-language'] ?? '').slice(0, 2)
   return l === 'kk' || l === 'kz' ? 'kz' : l === 'en' ? 'en' : 'ru'
@@ -56,9 +57,10 @@ export async function buildApp({ db, key, origins, demoAccess, now = () => new D
   const inside = <T>(req: FastifyRequest, run: (ctx: Ctx) => Promise<T>) =>
     work(async (sql, store) => {
       const locale = localeOf(req)
-      const actor: Actor | undefined = await actorOf(sql, store, tokenOf(req))
-      if (!actor) throw new ApiError(401, 'UNAUTHORIZED', say({ locale }, UNAUTHORIZED))
-      return run({ db: store, actor, now: now(), locale })
+      const session = await actorOf(sql, store, tokenOf(req))
+      if (!session) throw new ApiError(401, 'UNAUTHORIZED', say({ locale }, UNAUTHORIZED))
+      if (session.mustChange) throw new ApiError(403, 'PASSWORD_CHANGE', say({ locale }, ['Сначала придумайте новый пароль', 'Алдымен жаңа құпиясөз ойлап табыңыз', 'Choose a new password first']))
+      return run({ db: store, actor: session.actor, now: now(), locale, setPassword: (userId, password) => setPassword(sql, userId, password, { temporary: true }) })
     })
 
   await app.register(
@@ -70,7 +72,7 @@ export async function buildApp({ db, key, origins, demoAccess, now = () => new D
         const locale = localeOf(req)
         const { email, password, remember } = body(req)
         const id = `${req.ip}|${String(email).toLowerCase()}`
-        if (wrong.blocked(id)) throw new ApiError(429, 'RATE_LIMITED', say({ locale }, ['Слишком много попыток, подождите 15 минут', 'Әрекет тым көп, 15 минут күтіңіз', 'Too many attempts, wait 15 minutes']))
+        if (wrong.blocked(id)) throw new ApiError(429, 'RATE_LIMITED', say({ locale }, PAUSE))
         const session = await work(async (sql, store) => {
           const user = typeof email === 'string' && typeof password === 'string' && password.length <= 200 ? await checkPassword(sql, store, email, password) : undefined
           return user && openSession(sql, store, user, false, remember === true)
@@ -98,8 +100,26 @@ export async function buildApp({ db, key, origins, demoAccess, now = () => new D
         if (token) await closeSession(db.sql, token)
         return reply.code(204).send()
       })
-      // letters are not connected yet: the administrator gives a new password (npm run password)
-      api.post('/auth/password/forgot', async (_req, reply) => reply.code(204).send())
+      // a person changes their own password; other devices sign in again
+      api.post('/auth/password', async (req, reply) => {
+        const locale = localeOf(req)
+        const { current, next } = body(req)
+        const token = tokenOf(req) ?? ''
+        const right = await work(async (sql, store) => {
+          const session = await actorOf(sql, store, token)
+          if (!session) throw new ApiError(401, 'UNAUTHORIZED', say({ locale }, UNAUTHORIZED))
+          const id = `password|${session.actor.id}`
+          if (wrong.blocked(id)) throw new ApiError(429, 'RATE_LIMITED', say({ locale }, PAUSE))
+          if (typeof next !== 'string' || next.length < 8 || next.length > 200) throw new ApiError(422, 'VALIDATION_ERROR', say({ locale }, ['Новый пароль: от 8 символов', 'Жаңа құпиясөз: кемінде 8 таңба', 'New password: at least 8 characters']))
+          if (typeof current !== 'string' || current.length > 200 || !(await isPassword(sql, session.actor.id, current))) return void wrong.add(id)
+          if (next === current) throw new ApiError(422, 'VALIDATION_ERROR', say({ locale }, ['Новый пароль должен отличаться от старого', 'Жаңа құпиясөз ескісінен өзгеше болуы керек', 'The new password must differ from the old one']))
+          await setPassword(sql, session.actor.id, next, { keep: token })
+          wrong.clear(id)
+          return true
+        })
+        if (!right) throw new ApiError(422, 'INVALID_CREDENTIALS', say({ locale }, ['Текущий пароль неверный', 'Қазіргі құпиясөз қате', 'The current password is wrong']))
+        return reply.code(204).send()
+      })
 
       for (const { method, path, run } of Object.values(routes)) {
         api.route({

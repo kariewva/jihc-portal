@@ -3,7 +3,6 @@ import { ArrowUpRight, CalendarRange, KeyRound, ShieldCheck, UserCog, UserRoundC
 import { Loaded, useL, useOp } from '@/features/work/ui'
 import { useI18n } from '@/locales'
 import { formatDate } from '@/utils'
-import { USE_MOCKS } from '@/services/config'
 import { PERMISSIONS, ROLES } from '@/core/ops/office'
 import type { OpResult } from '@/core/routes'
 
@@ -41,7 +40,7 @@ export default function AdminDashboard() {
           <div className="flex flex-wrap gap-2" aria-label={L('Быстрые действия','Жылдам әрекеттер','Quick actions')}>
             {[
               [L('Изменить роль','Рөлді өзгерту','Change role'),usersPath+'?action=role',UserCog],
-              ...(USE_MOCKS ? [[L('Сбросить пароль','Құпиясөзді қалпына келтіру','Reset password'),usersPath+'?action=reset',KeyRound]] : []),
+              [L('Сбросить пароль','Құпиясөзді қалпына келтіру','Reset password'),usersPath+'?action=reset',KeyRound],
               [L('Управлять доступом','Қолжетімділікті басқару','Manage access'),usersPath+'?action=access',ShieldCheck],
               [L('Учебный год','Оқу жылы','Academic year'),'/app/admin/year',CalendarRange],
             ].map(([label,to,Icon])=>{const Glyph=Icon as typeof Users;return <Link key={String(to)} to={String(to)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium hover:text-primary"><Glyph className="size-4 text-primary"/>{String(label)}</Link>})}

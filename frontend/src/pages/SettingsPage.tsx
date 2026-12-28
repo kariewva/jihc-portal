@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Section } from '@/features/work/ui'
+import { Section, useL } from '@/features/work/ui'
 import { Checkbox } from '@/components/ui/Input'
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher'
 import { useToast } from '@/components/ui/Toast'
+import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { API_BASE_URL, USE_MOCKS } from '@/services/config'
 import { disableDemoClock, enableDemoClock, isDemoClock } from '@/utils/clock'
@@ -10,6 +11,7 @@ import { useI18n } from '@/locales'
 
 export default function SettingsPage() {
   const { t } = useI18n()
+  const L = useL()
   const { session } = useAuth()
   const toast = useToast()
   const [demoClock, setDemoClock] = useState(isDemoClock())
@@ -21,6 +23,12 @@ export default function SettingsPage() {
           <LanguageSwitcher />
         </div>
       </Section>
+
+      {session && !session.isDemo && (
+        <Section title={L('Пароль', 'Құпиясөз', 'Password')} hint={L('После смены на других устройствах понадобится войти заново', 'Өзгерткеннен кейін басқа құрылғыларда қайта кіру керек болады', 'Other devices will have to sign in again after the change')}>
+          <ChangePasswordForm className="max-w-sm pt-4" />
+        </Section>
+      )}
 
       {session?.isDemo && (
         <Section title={t.settings.demoClock} hint={t.settings.demoClockSub}>

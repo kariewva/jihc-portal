@@ -143,6 +143,8 @@ export function buildSeed(now: Date): Seed {
     presence: [],
     excuses: [{ id: 'ex-1', studentId: demo.id, from: on(-6), to: on(-6), reason: 'Приём у врача', status: 'pending', authorId: demoUsers.parent.id, createdAt: at(-5) }],
     appeals: [
+      { id: 'ap-dorm-1', studentId: boy.id, topic: 'dorm', room: boy.dormRoom, body: 'Можно ли перенести вечернюю активность в спортивный зал?', status: 'new', createdAt: at(-1, 18) },
+      { id: 'ap-dorm-2', studentId: demo.id, topic: 'dorm', room: demo.dormRoom, body: 'Где можно получить запасной ключ от комнаты?', status: 'new', createdAt: at(-2, 17) },
       { id: 'ap-1', studentId: demo.id, topic: 'repair', room: '305', body: 'Не работает проектор, третий день пары идут без экрана.', status: 'new', createdAt: at(-1, 12) },
       { id: 'ap-2', studentId: demo.id, topic: 'study', body: 'Можно ли пересдать рубежный контроль по математике?', status: 'answered', answer: 'Да, подойдите к преподавателю до конца недели.', createdAt: at(-8) },
     ],

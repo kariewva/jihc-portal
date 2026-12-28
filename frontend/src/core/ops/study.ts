@@ -102,6 +102,7 @@ export async function groupStudents(ctx: Ctx, { id }: { id: string }): Promise<S
   } else only(ctx, 'admin', 'office', 'deputy', 'director')
   const [students, users] = await Promise.all([ctx.db.list('students', { groupId: id }), ctx.db.list('users', { role: 'student' })])
   return students
+    .filter(s => ctx.actor.role !== 'tutor' || (!!ctx.actor.gender && s.gender === ctx.actor.gender))
     .map((s) => ({ id: s.id, fullName: s.fullName, gender: s.gender, groupId: s.groupId, email: users.find((u) => u.id === s.userId)?.email ?? '', average: s.average, attendanceRate: s.attendanceRate }))
     .sort((a, b) => a.fullName.localeCompare(b.fullName, 'ru'))
 }

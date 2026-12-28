@@ -102,9 +102,13 @@ export async function returned(ctx: Ctx, { id }: { id: string }) {
 /** residents of the tutor's dormitory, only from the tutor's groups */
 export async function residents(ctx: Ctx): Promise<StudentRow[]> {
   only(ctx, 'tutor')
-  const ids = (await myGroups(ctx)).map((g) => g.id)
-  if (!ids.length) return []
-  return (await ctx.db.list('students', { groupId: ids, gender: ctx.actor.gender })).filter((s) => s.dormRoom)
+  return (await tutorStudents(ctx)).filter((s) => s.dormRoom)
+}
+async function tutorStudents(ctx: Ctx): Promise<StudentRow[]> {
+  only(ctx, 'tutor')
+  if (!ctx.actor.gender) return []
+  const ids = (await myGroups(ctx)).map(g => g.id)
+  return ids.length ? ctx.db.list('students', { groupId: ids, gender: ctx.actor.gender }) : []
 }
 async function resident(ctx: Ctx, studentId: string) {
   return (await residents(ctx)).find((s) => s.id === studentId) ?? missing(ctx)
@@ -163,36 +167,42 @@ export async function decideExcuse(ctx: Ctx, { id, ok }: { id: string; ok: boole
   return ctx.db.update('excuses', id, { status: ok ? 'accepted' : 'rejected' })
 }
 
-/* ---------------- appeals to the curator; the curator may turn one into a repair request ---------------- */
+/* ---------------- appeals: academic to the curator, dormitory to the assigned tutor ---------------- */
 export async function appeals(ctx: Ctx) {
-  const ids = ctx.actor.role === 'teacher' ? (await curated(ctx)).map((s) => s.id) : [(await self(ctx)).id]
-  const rows = await ctx.db.list('appeals', { studentId: ids })
+  const role = ctx.actor.role
+  const ids = role === 'teacher' ? (await curated(ctx)).map(s => s.id) : role === 'tutor' ? (await tutorStudents(ctx)).map(s => s.id) : [(await self(ctx)).id]
+  const rows = ids.length ? (await ctx.db.list('appeals', { studentId: ids })).filter(a => role === 'teacher' ? a.topic !== 'dorm' : role === 'tutor' ? a.topic === 'dorm' : true) : []
   const tickets = new Map((await ctx.db.list('tickets')).map((t) => [t.id, t.status]))
   return (await named(ctx, rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)))).map((a) => ({ ...a, ticketStatus: a.ticketId ? tickets.get(a.ticketId) : undefined }))
 }
 export async function sendAppeal(ctx: Ctx, input: Pick<AppealRow, 'topic' | 'room' | 'body'>) {
   const s = await self(ctx)
+  const topic = oneOf(ctx, input.topic, ['repair', 'study', 'other', 'dorm'] as const)
+  const recipient = topic === 'dorm' ? await tutorOf(ctx, s) : await curatorOf(ctx, s)
+  if (topic === 'dorm' && !recipient) invalid(ctx, ['Тьютор пока не назначен', 'Тьютор әлі тағайындалмаған', 'No tutor has been assigned yet'])
   const a = await ctx.db.insert('appeals', {
-    id: newId(), studentId: s.id, topic: oneOf(ctx, input.topic, ['repair', 'study', 'other'] as const), room: optional(input.room, 40),
+    id: newId(), studentId: s.id, topic, room: optional(input.room, 40),
     body: text(ctx, input.body, ['Что случилось', 'Не болды', 'What happened'], { min: 5 }), status: 'new', createdAt: ctx.now.toISOString(),
   })
-  await notify(ctx, [await curatorOf(ctx, s)], 'requests', 'Новое обращение', `${short(s.fullName)}: ${a.body.slice(0, 80)}`, '/app/curator')
+  await notify(ctx, [recipient], 'requests', 'Новое обращение', `${short(s.fullName)}: ${a.body.slice(0, 80)}`, topic === 'dorm' ? '/app/tutor' : '/app/curator')
   return a
 }
-async function curatedAppeal(ctx: Ctx, id: string) {
+async function assignedAppeal(ctx: Ctx, id: string) {
   const a = (await ctx.db.get('appeals', id)) ?? missing(ctx)
-  const s = (await curated(ctx)).find((x) => x.id === a.studentId) ?? missing(ctx)
+  const isTutor = ctx.actor.role === 'tutor'
+  if ((a.topic === 'dorm') !== isTutor) missing(ctx)
+  const s = (isTutor ? await tutorStudents(ctx) : await curated(ctx)).find(x => x.id === a.studentId) ?? missing(ctx)
   if (a.status !== 'new') conflict(ctx, ['На обращение уже ответили', 'Өтінішке жауап берілген', 'Already answered'])
   return { a, s }
 }
 export async function answerAppeal(ctx: Ctx, { id, answer }: { id: string; answer: string }) {
-  const { a, s } = await curatedAppeal(ctx, id)
+  const { a, s } = await assignedAppeal(ctx, id)
   const reply = text(ctx, answer, ['Ответ', 'Жауап', 'Answer'])
-  await notify(ctx, [s.userId], 'requests', 'Куратор ответил', reply.slice(0, 120), '/app/requests')
+  await notify(ctx, [s.userId], 'requests', ctx.actor.role === 'tutor' ? 'Тьютор ответил' : 'Куратор ответил', reply.slice(0, 120), '/app/requests')
   return ctx.db.update('appeals', a.id, { status: 'answered', answer: reply })
 }
 export async function forwardAppeal(ctx: Ctx, { id }: { id: string }) {
-  const { a, s } = await curatedAppeal(ctx, id)
+  const { a, s } = await assignedAppeal(ctx, id)
   const t = await openTicket(ctx, { title: a.body.slice(0, 80), category: 'repair', room: a.room ?? '—', description: a.body }, true)
   await notify(ctx, [s.userId], 'requests', 'Обращение передано в хозчасть', a.body.slice(0, 80), '/app/requests')
   return ctx.db.update('appeals', a.id, { status: 'forwarded', ticketId: t.id })

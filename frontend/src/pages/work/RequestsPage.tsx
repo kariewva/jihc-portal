@@ -22,14 +22,14 @@ export default function RequestsPage() {
   const excuses = useOp('excuses', {})
   const appeals = useOp('appeals')
   const [form, setForm] = useState<'leave' | 'excuse' | 'appeal' | null>(null)
-  const topic: Record<AppealRow['topic'], string> = { repair: L('Поломка', 'Ақау', 'Repair'), study: L('Учёба', 'Оқу', 'Study'), other: L('Другое', 'Басқа', 'Other') }
+  const topic: Record<AppealRow['topic'], string> = { repair: L('Поломка', 'Ақау', 'Repair'), study: L('Учёба', 'Оқу', 'Study'), other: L('Другое', 'Басқа', 'Other'), dorm: L('Общежитие · тьютору', 'Жатақхана · тьюторға', 'Dormitory · tutor') }
   const state: Record<AppealRow['status'], [string, Tone]> = {
-    new: [L('Ждёт куратора', 'Кураторды күтуде', 'Waiting for the curator'), 'primary'], answered: [L('Есть ответ', 'Жауап бар', 'Answered'), 'success'], forwarded: [L('В хозчасти', 'Шаруашылық бөлімінде', 'With facilities'), 'warning'], closed: [L('Решено', 'Шешілді', 'Solved'), 'neutral'],
+    new: [L('Ждёт ответа', 'Жауап күтуде', 'Awaiting reply'), 'primary'], answered: [L('Есть ответ', 'Жауап бар', 'Answered'), 'success'], forwarded: [L('В хозчасти', 'Шаруашылық бөлімінде', 'With facilities'), 'warning'], closed: [L('Решено', 'Шешілді', 'Solved'), 'neutral'],
   }
   const add = (kind: NonNullable<typeof form>, label: string) => <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => setForm(kind)}>{label}</Button>
   return (
     <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
-      <Section title={L('Куратору', 'Кураторға', 'To the curator')} hint={L('Поломка, учёба или любой вопрос', 'Ақау, оқу немесе кез келген сұрақ', 'A repair, a study question or anything else')} action={add('appeal', L('Написать', 'Жазу', 'Write'))}>
+      <Section title={L('Обращения', 'Өтініштер', 'Requests')} hint={L('Учебные вопросы — куратору, по общежитию — тьютору.', 'Оқу сұрақтары — кураторға, жатақхана бойынша — тьюторға.', 'Academic questions go to the curator; dormitory questions go to the tutor.')} action={add('appeal', L('Написать', 'Жазу', 'Write'))}>
         <Loaded state={appeals} empty={L('Обращений ещё нет', 'Өтініштер әлі жоқ', 'No requests yet')}>
           {(rows) => (
             <Rows>
@@ -104,11 +104,11 @@ function AppealForm({ topics, onClose, onDone }: { topics: Record<AppealRow['top
   const [room, setRoom] = useState('')
   const [body, setBody] = useState('')
   return (
-    <Modal open onClose={onClose} title={L('Написать куратору', 'Кураторға жазу', 'Write to the curator')}>
-      <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await act('sendAppeal', { topic, room, body }, L('Отправлено куратору', 'Кураторға жіберілді', 'Sent to the curator'))) onClose() }}>
+    <Modal open onClose={onClose} title={L('Новое обращение', 'Жаңа өтініш', 'New request')}>
+      <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await act('sendAppeal', { topic, room, body }, topic === 'dorm' ? L('Отправлено тьютору', 'Тьюторға жіберілді', 'Sent to the tutor') : L('Отправлено куратору', 'Кураторға жіберілді', 'Sent to the curator'))) onClose() }}>
         <div className={FULL_FORM}>
           <Field label={L('О чём', 'Не туралы', 'About')} htmlFor="ap-topic"><Select id="ap-topic" value={topic} onChange={(e) => setTopic(e.target.value as AppealRow['topic'])}>{Object.entries(topics).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-          {topic === 'repair' && <Field label={L('Кабинет или место', 'Кабинет немесе орын', 'Room or place')} htmlFor="ap-room"><Input id="ap-room" value={room} onChange={(e) => setRoom(e.target.value)} /></Field>}
+          {(topic === 'repair' || topic === 'dorm') && <Field label={L('Кабинет или место', 'Кабинет немесе орын', 'Room or place')} htmlFor="ap-room"><Input id="ap-room" value={room} onChange={(e) => setRoom(e.target.value)} /></Field>}
         </div>
         <Field label={L('Что случилось', 'Не болды', 'What happened')} htmlFor="ap-body"><Textarea id="ap-body" required minLength={5} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
         <Button type="submit" className="w-full" loading={busy}>{L('Отправить', 'Жіберу', 'Send')}</Button>

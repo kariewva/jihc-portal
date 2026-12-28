@@ -115,7 +115,7 @@ export interface ExcuseRow {
 export interface AppealRow {
   id: string
   studentId: string
-  topic: 'repair' | 'study' | 'other'
+  topic: 'repair' | 'study' | 'other' | 'dorm'
   room?: string
   body: string
   status: 'new' | 'answered' | 'forwarded' | 'closed'

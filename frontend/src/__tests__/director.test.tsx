@@ -45,4 +45,24 @@ describe('the director’s summary', () => {
     await userEvent.click(within(table).getByRole('button', { name: /Due/ }))
     await waitFor(() => expect(first()).toHaveTextContent(top), WAIT)
   })
+  it('keeps the college risk total consistent with the grade report and group breakdown', async () => {
+    const summary = await call('summary')
+    const report = await call('runReport', {dataset:'grades', min:70})
+    expect(summary.lowGrades).toBe(report.rows.length)
+    expect(summary.groups.reduce((n,g)=>n+g.lowGrades,0)).toBe(summary.lowGrades)
+    expect(summary.courses.reduce((n,c)=>n+c.students,0)).toBe(summary.students)
+    const group = summary.groups[0]
+    await userEvent.click(await screen.findByRole('button',{name:group.name},WAIT))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('link',{name:'Below 70 report'})).toHaveAttribute('href', `/app/reports?dataset=grades&group=${encodeURIComponent(group.id)}`)
+    expect((await call('runReport',{dataset:'grades',min:70,groupId:group.id})).rows.length).toBe(group.lowGrades)
+  })
+
+  it('can publish an academic announcement but not a group-category post', async () => {
+    const input = {title:'Director test announcement',body:'This is an isolated test of the director announcement.',category:'academic' as const,audience:'All students',pinned:false}
+    expect(await call('createAnnouncement', input)).toMatchObject({title:input.title})
+    await expect(call('createAnnouncement',{...input,category:'group'})).rejects.toMatchObject({status:403})
+  })
+
 })
+

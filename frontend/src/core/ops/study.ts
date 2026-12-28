@@ -357,8 +357,8 @@ export async function oneAnnouncement(ctx: Ctx, { id }: { id: string }) {
   return announcement(ctx, (await readable(ctx)).find((a) => a.id === id) ?? missing(ctx))
 }
 export async function createAnnouncement(ctx: Ctx, input: Pick<Announcement, 'title' | 'body' | 'category' | 'audience' | 'pinned'>) {
-  only(ctx, 'teacher', 'tutor', 'admin', 'deputy')
-  if (ctx.actor.role === 'deputy' && !['academic','important'].includes(input.category)) forbid(ctx)
+  only(ctx, 'teacher', 'tutor', 'admin', 'deputy', 'director')
+  if (['deputy', 'director'].includes(ctx.actor.role) && !['academic','important'].includes(input.category)) forbid(ctx)
   const groups = await activeGroups(ctx)
   const audience = AUDIENCES.find((a) => a.includes(input.audience))?.[0] ?? groups.find((g) => g.name === input.audience)?.name ?? invalid(ctx, ['Выберите, кому адресовано объявление', 'Хабарландыру кімге арналғанын таңдаңыз', 'Choose who the announcement is for'])
   if (ctx.actor.role === 'tutor' && !(await myGroups(ctx)).some((g) => g.name === audience)) forbid(ctx)
@@ -368,7 +368,7 @@ export async function createAnnouncement(ctx: Ctx, input: Pick<Announcement, 'ti
     authorId: ctx.actor.id, authorName: ctx.actor.name, authorPosition: u?.position ?? '', publishedAt: ctx.now.toISOString(),
   })
   const group = groups.find((g) => g.name === audience)
-  if (ctx.actor.role === 'deputy') {
+  if (['deputy', 'director'].includes(ctx.actor.role)) {
     const active = new Set(groups.map(g=>g.id))
     const students = audience===TEACHERS ? [] : (await ctx.db.list('students', group ? {groupId:group.id} : {})).filter(s=>active.has(s.groupId))
     const teachers = audience===TEACHERS || audience===EVERYONE ? await ctx.db.list('users',{role:'teacher'}) : []

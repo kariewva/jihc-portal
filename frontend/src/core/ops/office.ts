@@ -25,7 +25,7 @@ export async function runReport(ctx: Ctx, input: { dataset: Dataset; min: number
   const dataset = oneOf(ctx, input.dataset, DATASETS)
   only(ctx, ...ACCESS[dataset])
   const min = whole(ctx, Number(input.min), 0, 100_000_000)
-  const mine = (await (ctx.actor.role === 'deputy' ? activeGroups(ctx) : myGroups(ctx))).map((g) => g.id)
+  const mine = (await ((ctx.actor.role === 'deputy' || (ctx.actor.role === 'director' && ['grades','attendance'].includes(dataset))) ? activeGroups(ctx) : myGroups(ctx))).map((g) => g.id)
   const names = await groupNames(ctx)
   const students = (await ctx.db.list('students')).filter((s) => mine.includes(s.groupId) && (!input.groupId || s.groupId === input.groupId) && (ctx.actor.role !== 'tutor' || s.gender === ctx.actor.gender))
   const ids = new Map(students.map((s) => [s.id, s]))

@@ -24,10 +24,10 @@ export default function ReportsPage() {
   const saved = useOp('reports')
   const groups = useOp('groupPicker')
   const { act, busy } = useAct(saved.reload)
-  const [f, setF] = useState<{ dataset: Dataset; min: string; groupId: string }>({ dataset: initial, min: START[initial], groupId: '' })
+  const [f, setF] = useState<{ dataset: Dataset; min: string; groupId: string }>({ dataset: initial, min: START[initial], groupId: params.get('group') ?? '' })
   const [name, setName] = useState('')
   // the first report is on the screen at once: an empty page says nothing
-  const [ask, setAsk] = useState<OpInput<'runReport'>>({ dataset: f.dataset, min: Number(f.min) })
+  const [ask, setAsk] = useState<OpInput<'runReport'>>({ dataset: f.dataset, min: Number(f.min), groupId: f.groupId || undefined })
   const answer = useOp('runReport', ask)
   const result = answer.data
   const names: Record<Dataset, string> = { attendance: L('Пропуски', 'Сабақ босату', 'Absences'), grades: L('Успеваемость', 'Үлгерім', 'Grades'), payments: L('Долги по оплате', 'Төлем қарыздары', 'Payments due'), tickets: L('Заявки в хозчасть', 'Шаруашылық өтінімдері', 'Repair requests'), library: L('Невозвращённые книги', 'Қайтарылмаған кітаптар', 'Unreturned books') }

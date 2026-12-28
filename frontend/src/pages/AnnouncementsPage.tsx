@@ -73,7 +73,7 @@ function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClo
   const schema = useMemo(() => makeSchema(t), [t])
   const { user } = useAuth()
   const isTutor = user?.role === 'tutor'
-  const isDeputy = user?.role === 'deputy'
+  const isDeputy = user?.role === 'deputy' || user?.role === 'director'
   const assigned = useAsync(() => (isTutor ? tutorService.getTutorGroups() : Promise.resolve([])), [user?.id])
   const groups = useAsync(async () => (isTutor ? [] : call('groupPicker')), [isTutor])
   const audiences = isTutor
@@ -163,7 +163,7 @@ export default function AnnouncementsPage() {
   const [q, setQ] = useState(params.get('q') ?? '')
   const [debounced, setDebounced] = useState(q)
   const [creating, setCreating] = useState(params.get('new') === '1')
-  const canCreate = user?.role === 'teacher' || user?.role === 'admin' || user?.role === 'deputy'
+  const canCreate = user?.role === 'teacher' || user?.role === 'admin' || user?.role === 'deputy' || user?.role === 'director'
 
   useEffect(() => {
     const id = setTimeout(() => setDebounced(q), 250)

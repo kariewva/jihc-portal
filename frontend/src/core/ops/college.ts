@@ -332,6 +332,12 @@ export async function summary(ctx: Ctx) {
   const month = (kind: string) => care.filter((c) => c.kind === kind && c.day.slice(0, 7) === now.slice(0, 7)).length
   return {
     students: students.length,
+    lowGrades: students.filter(s => s.average < 70).length,
+    courses: [...new Set(groups.map(g => g.course))].sort((a,b) => a-b).map(course => {
+      const ids = new Set(groups.filter(g => g.course === course).map(g => g.id))
+      const list = students.filter(s => ids.has(s.groupId))
+      return { course, students: list.length, average: avg(list.map(s=>s.average)), lowGrades: list.filter(s=>s.average<70).length }
+    }),
     average: avg(students.map((s) => s.average)),
     attendance: avg(students.map((s) => s.attendanceRate)),
     tickets: { open: open.length, old: open.filter((t) => daysBetween(t.createdAt.slice(0, 10), now) > 7).length, days: avg(closed.map((t) => daysBetween(t.createdAt.slice(0, 10), t.closedAt!.slice(0, 10)))) },
@@ -339,7 +345,7 @@ export async function summary(ctx: Ctx) {
     debt: money.reduce((a, m) => a + m.debt, 0),
     groups: groups.map((g) => {
       const list = students.filter((s) => s.groupId === g.id)
-      return { name: g.name, curator: g.curator, students: list.length, average: avg(list.map((s) => s.average)), attendance: avg(list.map((s) => s.attendanceRate)) }
+      return { id: g.id, course: g.course, lowGrades: list.filter(s => s.average < 70).length, name: g.name, curator: g.curator, students: list.length, average: avg(list.map((s) => s.average)), attendance: avg(list.map((s) => s.attendanceRate)) }
     }).sort((a, b) => b.average - a.average),
     services: {
       psych: month('psych'), medical: month('medical'), exemptions: exemptions.filter((e) => e.from <= now && e.to >= now).length,

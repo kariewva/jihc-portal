@@ -44,7 +44,7 @@ export default function TicketsPage() {
       {(rows) => (
         <div className="space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[15px] text-muted">{facilities ? L('Заявки всего колледжа', 'Бүкіл колледждің өтінімдері', 'Requests from the whole college') : L('Ваши заявки: сломалось, не работает, не хватает', 'Сіздің өтінімдеріңіз: сынды, істемейді, жетіспейді', 'Your requests: broken, not working, missing')}</p>
+              <p className="text-[15px] text-muted">{(facilities || ['director','admin'].includes(user?.role ?? '')) ? L('Заявки всего колледжа', 'Бүкіл колледждің өтінімдері', 'Requests from the whole college') : L('Ваши заявки: сломалось, не работает, не хватает', 'Сіздің өтінімдеріңіз: сынды, істемейді, жетіспейді', 'Your requests: broken, not working, missing')}</p>
             <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{L('Новая заявка', 'Жаңа өтінім', 'New request')}</Button>
           </div>
           {!rows.length && <p className="py-3 text-[15px]">{L('Заявок пока нет', 'Өтінімдер әзірге жоқ', 'No requests yet')}</p>}
@@ -87,3 +87,4 @@ function TicketForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     </Modal>
   )
 }
+

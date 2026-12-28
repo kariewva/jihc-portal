@@ -73,6 +73,7 @@ export function Debts({
   onView,
   openId,
   onOpen,
+  grouped = false,
 }: {
   rows: AccountRow[]
   filter: Filter
@@ -80,6 +81,7 @@ export function Debts({
   onView: (v: View) => void
   openId: string | null
   onOpen: (id: string) => void
+  grouped?: boolean
 }) {
   const L = useL()
   const labels = useLabels()
@@ -92,8 +94,19 @@ export function Debts({
   // a search looks through everyone: a person who asks at the desk may owe nothing
   const inView = (r: AccountRow) => searching || view.scope === 'all' || (view.scope === 'paid' ? r.status === 'paid' : r.debt > 0 && (!view.when || whenOf(r) === view.when))
   const shown = filter.shown.filter(inView)
-  const blocks = [...WHENS, null]
+  const groupKeys = [...new Set(shown.map(r => r.groupId))]
+    .sort((a, b) => {
+      const x = shown.find(r => r.groupId === a)!, y = shown.find(r => r.groupId === b)!
+      return (x.course ?? 99) - (y.course ?? 99) || x.groupName.localeCompare(y.groupName, 'ru', { numeric: true })
+    })
+  const blocks = grouped ? groupKeys.map(key => {
+    const list = shown.filter(r => r.groupId === key).sort((a,b) => a.fullName.localeCompare(b.fullName, 'ru'))
+    const r = list[0]
+    return { key, when: null, list, heading: [r.course ? L(`Курс ${r.course}`, `${r.course}-курс`, `Year ${r.course}`) : '', r.groupName].filter(Boolean).join(' · ') }
+  }) : [...WHENS, null]
     .map((when) => ({
+      key: when ?? "none",
+      heading: when ? words.when[when] : L("Долга нет", "Қарыз жоқ", "Nothing due"),
       when,
       list: shown
         .filter((r) => whenOf(r) === when)
@@ -197,10 +210,10 @@ export function Debts({
           const part = b.list.slice(0, Math.max(0, limit - starts[i]))
           if (!part.length) return null
           return (
-            <section key={b.when ?? 'none'} className="pb-6">
+            <section key={b.key} className="pb-6">
               <h2 className="sticky top-[var(--header-h)] z-10 flex items-baseline justify-between gap-4 border-b border-ink bg-surface pt-3 pb-2 text-[14px] font-semibold">
-                <span className={cn(b.when === 'overdue' && 'text-error')}>{b.when ? words.when[b.when] : L('Долга нет', 'Қарыз жоқ', 'Nothing due')}</span>
-                {b.when ? (
+                <span className={cn(b.when === 'overdue' && 'text-error')}>{b.heading}</span>
+                {b.when || grouped ? (
                   <span className="tabular">{sum(b.list.reduce((a, r) => a + r.debt, 0))} ₸</span>
                 ) : (
                   <span className="tabular font-normal text-muted">{b.list.length}</span>
@@ -259,3 +272,4 @@ export function Debts({
     </div>
   )
 }
+

@@ -58,7 +58,7 @@ export interface ParentCodeRow { id: string; studentId: string; code: string; ex
 
 /* ---------------- accounting ---------------- */
 export type ChargeKind = 'tuition' | 'dorm' | 'meals' | 'other'
-export type PayMethod = 'cash' | 'transfer' | 'card' | 'import'
+export type PayMethod = 'cash' | 'transfer' | 'card' | 'kaspi' | 'import'
 export interface ChargeRow {
   id: string
   studentId: string
@@ -329,3 +329,4 @@ export interface Store {
 
 export interface Actor { id: string; role: Role; name: string; gender?: Gender; permissions: Permission[] }
 export interface Ctx { db: Store; actor: Actor; now: Date; locale: Locale }
+

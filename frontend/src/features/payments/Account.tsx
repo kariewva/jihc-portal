@@ -178,7 +178,7 @@ function Money({ account, charges, canEdit, onDone }: { account: AccountRow; cha
           </Field>
           <fieldset>
             <legend className="mb-1.5 text-[13px] font-medium">{L('Как заплатили', 'Қалай төледі', 'How it was paid')}</legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {PAY_METHODS.map((m) => (
                 <label
                   key={m}
@@ -313,3 +313,4 @@ function History({ charges, payments, canEdit, onDone }: { charges: ChargeView[]
     </div>
   )
 }
+

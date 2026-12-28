@@ -11,7 +11,7 @@ export function useLabels() {
       tuition: L('Обучение', 'Оқу ақысы', 'Tuition'), dorm: L('Общежитие', 'Жатақхана', 'Dormitory'), meals: L('Питание', 'Тамақтану', 'Meals'), other: L('Другое', 'Басқа', 'Other'),
     } satisfies Record<ChargeKind, string>,
     method: {
-      cash: L('Наличные', 'Қолма-қол', 'Cash'), transfer: L('Перевод', 'Аударым', 'Transfer'), card: L('Карта в кассе', 'Кассадағы карта', 'Card at the desk'), import: L('Из файла', 'Файлдан', 'From a file'),
+      cash: L('Наличные', 'Қолма-қол', 'Cash'), transfer: L('Банковский перевод', 'Банк аударымы', 'Bank transfer'), kaspi: 'Kaspi QR', card: L('Карта в кассе', 'Кассадағы карта', 'Card at the desk'), import: L('Из файла', 'Файлдан', 'From a file'),
     } satisfies Record<PayMethod, string>,
     pay: {
       paid: [L('Оплачено', 'Төленген', 'Paid'), 'success'], due: [L('Ждёт оплаты', 'Төлем күтуде', 'Due'), 'primary'], overdue: [L('Просрочено', 'Мерзімі өткен', 'Overdue'), 'error'],
@@ -30,3 +30,4 @@ export function useLabels() {
     funding: { paid: L('Платно', 'Ақылы', 'Fee-paying'), grant: L('Грант', 'Грант', 'Grant') },
   }
 }
+

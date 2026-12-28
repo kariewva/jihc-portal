@@ -5,7 +5,7 @@ import {
 } from '../kit'
 
 export const CHARGE_KINDS = ['tuition', 'dorm', 'meals', 'other'] as const satisfies ChargeKind[]
-export const PAY_METHODS = ['cash', 'transfer', 'card'] as const satisfies PayMethod[]
+export const PAY_METHODS = ['cash', 'transfer', 'card', 'kaspi'] as const satisfies PayMethod[]
 /** a reminder goes out this many days before the date */
 export const REMIND_DAYS = 7
 
@@ -16,6 +16,7 @@ export interface AccountRow {
   fullName: string
   groupId: string
   groupName: string
+  course?: number
   funding: Funding
   dorm: boolean
   contractNo?: string
@@ -57,8 +58,9 @@ async function ledger(ctx: Ctx, where?: { studentId: string }) {
   return { by, payments }
 }
 export async function accounts(ctx: Ctx): Promise<AccountRow[]> {
-  const [students, names, { by }] = await Promise.all([ctx.db.list('students'), groupNames(ctx), ledger(ctx)])
-  return students.map((s) => accountOf(s, names.get(s.groupId) ?? '', by.get(s.id) ?? [])).sort((a, b) => a.fullName.localeCompare(b.fullName, 'ru'))
+  const [students, groups, { by }] = await Promise.all([ctx.db.list('students'), ctx.db.list('groups'), ledger(ctx)])
+  const info = new Map(groups.map(g => [g.id, g]))
+  return students.map((s) => ({ ...accountOf(s, info.get(s.groupId)?.name ?? '', by.get(s.id) ?? []), course: info.get(s.groupId)?.course })).sort((a, b) => a.fullName.localeCompare(b.fullName, 'ru'))
 }
 export const debtOf = async (ctx: Ctx, s: StudentRow) => accountOf(s, '', (await ledger(ctx, { studentId: s.id })).by.get(s.id) ?? [])
 
@@ -257,3 +259,4 @@ export async function statusFor(ctx: Ctx, students: StudentRow[]) {
   const { by } = await ledger(ctx)
   return new Map(students.map((s) => [s.id, accountOf(s, '', by.get(s.id) ?? []).status]))
 }
+

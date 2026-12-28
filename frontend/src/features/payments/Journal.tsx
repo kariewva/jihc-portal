@@ -11,14 +11,14 @@ export type JournalRow = PaymentRow & { fullName: string; groupName: string; tit
 const dateField = 'h-10 rounded-[8px] border border-[#c3cddb] bg-surface px-2.5 text-[14px]'
 
 /** Payments by day, with the total of each day: what the desk checks against the cash box and the bank */
-export function Journal({ rows, onOpen }: { rows: JournalRow[]; onOpen: (id: string) => void }) {
+export function Journal({ rows, onOpen, initialDay = "" }: { rows: JournalRow[]; onOpen: (id: string) => void; initialDay?: string }) {
   const L = useL()
   const labels = useLabels()
   const { money, dayFull } = useFormat()
   const [kind, setKind] = useState('')
   const [method, setMethod] = useState('')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [from, setFrom] = useState(initialDay)
+  const [to, setTo] = useState(initialDay)
   const [limit, setLimit] = useState(PAGE)
   const shown = rows
     .filter((r) => (!kind || r.kind === kind) && (!method || r.method === method) && (!from || r.paidOn >= from) && (!to || r.paidOn <= to))
@@ -134,3 +134,4 @@ export function Recent({ rows, canEdit, onOpen }: { rows: JournalRow[]; canEdit:
     </div>
   )
 }
+

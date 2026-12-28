@@ -15,11 +15,11 @@ it('routes dorm appeals only to the assigned tutor and protects the roster and r
   const now=new Date('2026-12-28T12:00:00+05:00')
   const seed=buildSeed(now)
   const db=memoryStore(seed)
-  const group=seed.groups.find(g=>g.curatorId&&g.tutorMaleId&&g.tutorFemaleId)!
-  const pupil=seed.students.find(s=>s.groupId===group.id&&s.gender==='female')!
+  const pupil=seed.students.find(s=>s.userId&&s.gender==='female')!
+  const group=seed.groups.find(g=>g.id===pupil.groupId)!
   const actor=(id:string,role:Actor['role'],gender?:Actor['gender']):Actor=>({id,role,gender,name:'Test',permissions:[]})
   const ctx=(a:Actor):Ctx=>({db,actor:a,now,locale:'ru'})
-  const student=ctx(actor(pupil.userId,'student','female'))
+  const student=ctx(actor(pupil.userId!,'student','female'))
   const tutor=ctx(actor(group.tutorFemaleId!,'tutor','female'))
   const other=ctx(actor(group.tutorMaleId!,'tutor','male'))
   const teacher=ctx(actor(group.curatorId!,'teacher'))
@@ -38,3 +38,4 @@ it('routes dorm appeals only to the assigned tutor and protects the roster and r
   await answerAppeal(tutor,{id:dorm.id,answer:'Можно обратиться вечером'})
   expect((await appeals(student)).find(a=>a.id===dorm.id)?.answer).toBe('Можно обратиться вечером')
 })
+

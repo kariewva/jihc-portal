@@ -40,6 +40,21 @@ export function resetDemoCore() {
   sessionStorage.removeItem(KEY)
 }
 
+/** A demo visitor is counted once per day, even across page refreshes. */
+const pendingVisits = new Set<string>()
+export async function recordDemoVisit(userId: string) {
+  if (!USE_MOCKS) return
+  const date = isoDay(clockNow())
+  const id = `visit-${userId}-${date}`
+  if (pendingVisits.has(id)) return
+  pendingVisits.add(id)
+  try {
+    const db = demoStore()
+    if (!(await db.get('visits', id))) await db.insert('visits', { id, userId, date })
+  } finally {
+    pendingVisits.delete(id)
+  }
+}
 /** papers and state systems need the name as it is written, not its demo translation */
 const AS_WRITTEN = new Set<OpName>(['govStudent', 'govExport', 'certificateFacts'])
 
@@ -52,6 +67,7 @@ export async function call<K extends OpName>(name: K, ...[input]: Args<K>): Prom
     const u = sessionUser()
     const locale = currentLocale()
     if (!u) throw new ApiError(401, 'UNAUTHORIZED', say({ locale }, ['Войдите в портал', 'Порталға кіріңіз', 'Sign in first']))
+    await recordDemoVisit(u.id)
     const known = await demoStore().get('users', u.id)
     const actor = { id: u.id, role: u.role, name: u.name || short(demoUsers[u.role].lastName), gender: u.gender, permissions: known?.permissions ?? [] }
     const result = await run({ db: demoStore(), actor, now: clockNow(), locale }, demoOriginal(input ?? {}))
@@ -66,3 +82,4 @@ export async function call<K extends OpName>(name: K, ...[input]: Args<K>): Prom
   const plain = method === 'GET' || method === 'DELETE'
   return request<OpResult<K>>(url, { method, ...(plain ? { query: rest as Record<string, string> } : { body: rest }) })
 }
+

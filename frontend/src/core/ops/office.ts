@@ -103,6 +103,14 @@ export async function saveUser(ctx: Ctx, input: Pick<UserRow, 'firstName' | 'las
   await audit(ctx, 'user.save', 'user', saved.id, [`${saved.lastName} ${saved.firstName}`, ...changed, row.permissions.join(', ')].filter(Boolean).join('; '))
   return saved
 }
+/** Demonstration only: record a reset request, never generate or expose credentials. */
+export async function requestUserReset(ctx: Ctx, { id }: { id: string }) {
+  only(ctx, 'admin')
+  const user = (await ctx.db.get('users', id)) ?? missing(ctx)
+  if (user.status !== 'active') conflict(ctx, ['Сброс доступен только для активных аккаунтов', 'Қалпына келтіру тек белсенді аккаунттарға қолжетімді', 'Reset is available only for active accounts'])
+  await audit(ctx, 'user.reset.request', 'user', user.id, `${user.lastName} ${user.firstName}`)
+  return { id: user.id }
+}
 export async function auditLog(ctx: Ctx) {
   only(ctx, 'admin', 'director')
   return (await ctx.db.list('audit')).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 300)

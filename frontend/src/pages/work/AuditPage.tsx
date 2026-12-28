@@ -16,7 +16,7 @@ export default function AuditPage() {
     'grade.change': L('Исправил оценку', 'Бағаны түзетті', 'Corrected a grade'), 'year.move': L('Перевёл группы на новый год', 'Топтарды жаңа жылға көшірді', 'Moved groups to the new year'),
     'lesson.substitute': L('Поставил замену', 'Ауыстыру қойды', 'Substituted a teacher'), 'lesson.room': L('Сменил кабинет', 'Кабинетті ауыстырды', 'Changed a room'), 'lesson.cancel': L('Отменил урок', 'Сабақты болдырмады', 'Cancelled a lesson'), 'week.confirm': L('Подтвердил неделю', 'Аптаны бекітті', 'Confirmed a week'), 'teacher.absence': L('Записал отсутствие', 'Болмауын жазды', 'Recorded an absence'), 'timetable.import': L('Загрузил расписание', 'Кестені жүктеді', 'Loaded a timetable'),
     'workload.save': L('Изменил нагрузку', 'Жүктемені өзгертті', 'Changed the workload'), 'workload.remove': L('Удалил нагрузку', 'Жүктемені жойды', 'Removed workload'), 'approval.send': L('Отправил на утверждение', 'Бекітуге жіберді', 'Sent for approval'), 'approval.approve': L('Утвердил', 'Бекітті', 'Approved'), 'approval.return': L('Вернул на доработку', 'Толықтыруға қайтарды', 'Returned'),
-    'room.save': L('Изменил помещение', 'Бөлмені өзгертті', 'Changed a room record'), 'user.save': L('Изменил права', 'Құқықтарды өзгертті', 'Changed rights'), 'catalogs.save': L('Изменил справочники', 'Анықтамалықтарды өзгертті', 'Changed catalogues'), 'report.export': L('Скачал отчёт', 'Есепті жүктеді', 'Downloaded a report'),
+    'room.save': L('Изменил помещение', 'Бөлмені өзгертті', 'Changed a room record'), 'user.reset.request': L('Запросил сброс пароля (демо)', 'Құпиясөзді қалпына келтіруді сұрады (демо)', 'Requested a password reset (demo)'), 'user.save': L('Изменил права', 'Құқықтарды өзгертті', 'Changed rights'), 'catalogs.save': L('Изменил справочники', 'Анықтамалықтарды өзгертті', 'Changed catalogues'), 'report.export': L('Скачал отчёт', 'Есепті жүктеді', 'Downloaded a report'),
   }
   return (
     <Section title={L('Журнал действий', 'Әрекеттер журналы', 'Activity log')} hint={L('Записи нельзя изменить или удалить', 'Жазбаларды өзгертуге немесе жоюға болмайды', 'Entries cannot be changed or removed')}>
@@ -31,3 +31,4 @@ export default function AuditPage() {
     </Section>
   )
 }
+

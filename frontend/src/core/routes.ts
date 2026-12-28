@@ -171,6 +171,7 @@ export const routes = {
   logExport: r('POST', '/reports/exported', office.logExport),
   people: r('GET', '/admin/people', office.people),
   saveUser: r('POST', '/admin/people', office.saveUser),
+  requestUserReset: r('POST', '/admin/people/:id/reset-request', office.requestUserReset),
   auditLog: r('GET', '/admin/audit', office.auditLog),
   catalogs: r('GET', '/catalogs', office.catalogs),
   saveCatalogs: r('PUT', '/catalogs', office.saveCatalogs),

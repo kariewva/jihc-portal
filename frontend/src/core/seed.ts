@@ -73,6 +73,10 @@ export function buildSeed(now: Date): Seed {
     id: u.id, role: u.role as Role, firstName: u.firstName, lastName: u.lastName, middleName: u.middleName, email: u.email, gender: u.gender, position: u.position, status: 'active',
     permissions: u.role === 'teacher' ? ['books'] : [],
   }))
+  users.push(
+    { id: 'u-demo-invited', firstName: 'Алия', lastName: 'Исаева', email: 'invited@college.test', role: 'office', status: 'invited', permissions: [] },
+    { id: 'u-demo-blocked', firstName: 'Данияр', lastName: 'Нуров', email: 'blocked@college.test', role: 'librarian', status: 'blocked', permissions: [] },
+  )
   const students: StudentRow[] = groups.flatMap((g, gi) =>
     studentsByGroup[g.id].map((s, i) => {
       const paid = s.id !== DEMO_STUDENT ? (i + gi) % 3 !== 0 : true
@@ -238,6 +242,7 @@ export function buildSeed(now: Date): Seed {
     lessonTopics: seedTopics(slots, mondayOf(today)),
     eventSeats: events.flatMap((e, i) => students.filter((s) => s.id !== demo.id).slice(i, i + [18, 25, 30, 12][i]).map((s) => ({ id: `${e.id}-${s.id}`, eventId: e.id, studentId: s.id, at: at(-1) }))),
     // the demo keeps these in its own services; seedStudy fills them for the backend
-    grades: [], gradeChanges: [], works: [], attendance: [], announcements: [], visits: [], spaces: [], spaceBookings: [], plan: [], lifePosts: [],
+    grades: [], gradeChanges: [], works: [], attendance: [], announcements: [], visits: Array.from({length: 6}, (_, i) => on(i - 6)).flatMap((date, i) => users.filter((u, j) => u.status === 'active' && (i + j) % 4 !== 0).map(u => ({id: `visit-${u.id}-${date}`, userId:u.id, date}))), spaces: [], spaceBookings: [], plan: [], lifePosts: [],
   }
 }
+

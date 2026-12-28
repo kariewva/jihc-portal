@@ -4,9 +4,7 @@ import { Input, Select } from '@/components/ui/Input'
 import { ErrorState, SkeletonRows, EmptyState } from '@/components/ui/Feedback'
 import { downloadCsv } from '@/utils/sheet'
 import { useL } from '@/features/work/ui'
-import { useAsync } from '@/hooks/useAsync'
-import { adminService } from '@/services/admin.service'
-import { Section, Table } from '@/features/work/ui'
+import { Section, Table, useOp } from '@/features/work/ui'
 import { ActivityChart } from '@/features/admin/charts'
 import { cn } from '@/utils'
 import { useI18n } from '@/locales'
@@ -14,8 +12,8 @@ import { useI18n } from '@/locales'
 export default function AdminAnalyticsPage() {
   const { t } = useI18n()
   const L=useL(),[query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[sort,setSort]=useState('attendance')
-  const perf = useAsync(() => adminService.getPerformanceByGroup(), [])
-  const activity = useAsync(() => adminService.getActivity(), [])
+  const perf = useOp('groupPerformance')
+  const activity = useOp('adminActivity')
   const all=perf.data??[]
   const sorted=all.filter(g=>g.group.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||(filter==='average'?g.average<70:g.attendance<80))).sort((a,b)=>sort==='average'?a.average-b.average:sort==='name'?a.group.localeCompare(b.group):a.attendance-b.attendance)
   // the bar and the number together: the worst groups are read first, from the top
@@ -51,3 +49,4 @@ export default function AdminAnalyticsPage() {
     </div>
   )
 }
+

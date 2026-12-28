@@ -385,18 +385,19 @@ export async function adminOverview(ctx: Ctx): Promise<AdminOverview> {
   only(ctx, 'admin')
   const [groups, students, users, slots, visits] = await Promise.all([activeGroups(ctx), ctx.db.list('students'), ctx.db.list('users', { role: 'teacher' }), ctx.db.list('slots'), ctx.db.list('visits', { date: today(ctx) })])
   const ids = new Set(groups.map((g) => g.id))
-  return { students: students.filter((s) => ids.has(s.groupId)).length, teachers: new Set([...slots.map((s) => s.teacher), ...users.map(inTimetable)]).size, groups: groups.length, subjects: new Set(slots.map((s) => s.subjectId)).size, activeToday: visits.length }
+  return { students: students.filter((s) => ids.has(s.groupId)).length, teachers: new Set([...slots.map((s) => s.teacher), ...users.map(inTimetable)]).size, groups: groups.length, subjects: new Set(slots.map((s) => s.subjectId)).size, activeToday: new Set(visits.map(v => v.userId)).size }
 }
-/** how many students and teachers opened the portal on each day of this week */
+/** Unique portal visitors per day over the last seven days, including all roles. */
 export async function adminActivity(ctx: Ctx) {
   only(ctx, 'admin')
-  const monday = mondayOf(today(ctx))
-  const days = Array.from({ length: 6 }, (_, i) => plusDays(monday, i))
+  const days = Array.from({ length: 7 }, (_, i) => plusDays(today(ctx), i - 6))
   const [visits, users] = await Promise.all([ctx.db.list('visits', { date: days }), ctx.db.list('users')])
   const role = new Map(users.map((u) => [u.id, u.role]))
   return days.map((date) => {
-    const count = (r: string) => visits.filter((v) => v.date === date && role.get(v.userId) === r).length
-    return { date, students: count('student'), teachers: count('teacher') }
+    const ids = [...new Set(visits.filter(v => v.date === date).map(v=>v.userId))]
+    const students = ids.filter(id => role.get(id) === 'student').length
+    const teachers = ids.filter(id => role.get(id) === 'teacher').length
+    return { date, students, teachers, others: ids.length-students-teachers, total: ids.length }
   })
 }
 export async function groupPerformance(ctx: Ctx) {

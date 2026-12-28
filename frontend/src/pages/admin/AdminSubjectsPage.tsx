@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
-import { useAsync } from '@/hooks/useAsync'
-import { adminService } from '@/services/admin.service'
-import { Table } from '@/features/work/ui'
+import { Table, useOp } from '@/features/work/ui'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { EmptyState, SkeletonRows } from '@/components/ui/Feedback'
@@ -15,8 +13,8 @@ export default function AdminSubjectsPage() {
   const { t } = useI18n()
   const toast = useToast()
   const [q, setQ] = useState('')
-  const subjects = useAsync(() => adminService.getSubjects(), [])
-  const groups = useAsync(() => adminService.getGroups(), [])
+  const subjects = useOp('allSubjects')
+  const groups = useOp('allGroups')
 
   const groupName = (id: string) => groups.data?.find((g) => g.id === id)?.name ?? ''
   const rows = useMemo(() => {
@@ -60,3 +58,4 @@ export default function AdminSubjectsPage() {
     </div>
   )
 }
+

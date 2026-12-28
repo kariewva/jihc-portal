@@ -1,12 +1,10 @@
-import { useAsync } from '@/hooks/useAsync'
-import { adminService } from '@/services/admin.service'
-import { Loaded, Section, Table } from '@/features/work/ui'
+import { Loaded, Section, Table, useOp } from '@/features/work/ui'
 import { useI18n } from '@/locales'
 import { fmt } from '@/utils'
 
 export default function AdminGroupsPage() {
   const { t } = useI18n()
-  const groups = useAsync(() => adminService.getGroups(), [])
+  const groups = useOp('allGroups')
   return (
     <Loaded state={groups}>
       {(list) => (
@@ -29,3 +27,4 @@ export default function AdminGroupsPage() {
     </Loaded>
   )
 }
+

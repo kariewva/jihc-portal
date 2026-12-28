@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import type { YearResult } from '@/types'
-import { useAsync } from '@/hooks/useAsync'
-import { yearService } from '@/services/year.service'
-import { Section, Table } from '@/features/work/ui'
+import { call } from '@/services/core.service'
+import { Section, Table, useOp } from '@/features/work/ui'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
@@ -14,7 +13,7 @@ import { fmt, formatDate } from '@/utils'
 export default function AdminYearPage() {
   const { t, locale } = useI18n()
   const toast = useToast()
-  const preview = useAsync(() => yearService.getPreview(), [])
+  const preview = useOp('yearPreview')
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState<YearResult | null>(null)
@@ -28,7 +27,7 @@ export default function AdminYearPage() {
     setSaving(true)
     setError(null)
     try {
-      const r = await yearService.applyTransition()
+      const r = await call('moveYear')
       setResult(r)
       setAsking(false)
       toast({ kind: 'success', title: fmt(t.year.doneTitle, { year: r.toYear }) })
@@ -140,3 +139,4 @@ export default function AdminYearPage() {
     </div>
   )
 }
+

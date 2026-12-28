@@ -73,6 +73,8 @@ const DICT: Record<string, Pair> = {
   'Поездка домой': ['Үйге бару', 'A trip home'],
   'Приём у врача': ['Дәрігер қабылдауы', 'Doctor’s appointment'],
   'Не работает проектор, третий день пары идут без экрана.': ['Проектор істемейді, үшінші күн сабақ экрансыз өтіп жатыр.', 'The projector is broken: three days of lessons without a screen.'],
+  'Можно ли перенести вечернюю активность в спортивный зал?': ['Кешкі іс-шараны спорт залына ауыстыруға бола ма?', 'Can we move the evening activity to the gym?'],
+  'Где можно получить запасной ключ от комнаты?': ['Бөлменің қосалқы кілтін қайдан алуға болады?', 'Where can I get a spare room key?'],
   'Не работает проектор': ['Проектор істемейді', 'The projector is broken'],
   'Можно ли пересдать рубежный контроль по математике?': ['Математикадан аралық бақылауды қайта тапсыруға бола ма?', 'Can I retake the maths midterm?'],
   'Да, подойдите к преподавателю до конца недели.': ['Иә, апта соңына дейін оқытушыға барыңыз.', 'Yes, see the teacher before the end of the week.'],
@@ -431,3 +433,4 @@ export function withDemoLanguage<S extends object>(service: S): S {
     },
   })
 }
+

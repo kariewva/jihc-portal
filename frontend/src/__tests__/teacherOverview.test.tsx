@@ -42,7 +42,7 @@ it('opens the exact lesson actions, hides actions on cancellation and does not a
   const cancelled = {...lesson, id:'cancelled', start:'17:05', end:'17:50', pair:6, subject:'Cancelled class', cancelled:true}
   vi.spyOn(academicService, 'getSchedule').mockResolvedValue([lesson, cancelled, nextDay])
   renderScreen(<TeacherDashboard/>, {locale:'en'})
-  const topic = await screen.findByRole('link', {name:'Lesson topic · '+lesson.groupName+' · '+lesson.subject+' · '+lesson.start})
+  const topic = await screen.findByRole('link', {name:'Lesson topic · '+lesson.groupName+' · Web programming · '+lesson.start})
   expect(topic).toHaveAttribute('href','/app/teacher/topics?'+lessonQuery(lesson))
   const row = topic.closest('li')!
   expect(within(row).getByRole('link',{name:/Grades ·/})).toHaveAttribute('href','/app/teacher/journal?'+lessonQuery(lesson))
@@ -63,3 +63,4 @@ it('shows today as a day off, rather than tomorrow’s schedule', async () => {
   expect(screen.queryByText(lesson.subject)).not.toBeInTheDocument()
   expect(screen.getByRole('link',{name:'Grades'})).toHaveAttribute('href','/app/teacher/journal')
 })
+

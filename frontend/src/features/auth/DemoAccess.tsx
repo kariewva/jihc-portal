@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, CalendarRange, ChartColumn, ChevronDown, FilePen,
 import type { Gender, Role } from '@/types'
 import { DemoBadge } from '@/components/ui/Badge'
 import { useI18n } from '@/locales'
+import { ApiError } from '@/services/api/client'
 import { cn } from '@/utils'
 
 const icons: Record<Role, typeof GraduationCap> = {
@@ -33,11 +34,15 @@ export function DemoAccess({ onPick, highlight }: { onPick: (r: Role, gender?: G
   const labels = { ru: ['Юноши', 'Девушки'], kz: ['Ұлдар', 'Қыздар'], en: ['Boys', 'Girls'] }[locale]
   const [more, setMore] = useState(false)
   const [busy, setBusy] = useState<Role | null>(null)
+  const [error, setError] = useState<{ role: Role; text: string }>()
 
   const pick = async (r: Role) => {
     setBusy(r)
+    setError(undefined)
     try {
       await onPick(r, r === 'tutor' ? gender : undefined)
+    } catch (e) {
+      setError({ role: r, text: e instanceof ApiError ? e.message : t.common.error })
     } finally {
       setBusy(null)
     }
@@ -86,6 +91,7 @@ export function DemoAccess({ onPick, highlight }: { onPick: (r: Role, gender?: G
                 <ArrowRight className="size-4 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
               )}
             </button>
+            {error?.role === r && <p role="alert" className="mt-1 rounded-[12px] bg-error-soft px-3.5 py-2.5 text-[13px] font-medium text-error">{error.text}</p>}
             {r === 'tutor' && <div className="mt-1 flex gap-2">
               {(['male', 'female'] as const).map((g, i) => <button type="button" key={g}
                 disabled={!!busy} aria-pressed={gender === g} onClick={() => setGender(g)}

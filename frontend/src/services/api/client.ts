@@ -13,6 +13,12 @@ function getToken(): string | null {
   }
 }
 
+const OFFLINE = {
+  ru: 'Сервер не отвечает. Попробуйте ещё раз чуть позже',
+  kk: 'Сервер жауап бермейді. Сәл кейінірек қайталап көріңіз',
+  en: 'The server is not responding. Try again a little later',
+}
+
 type Query = Record<string, string | number | boolean | undefined>
 
 interface RequestOptions {
@@ -43,7 +49,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
       signal: opts.signal,
     })
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Network error')
+    throw new ApiError(0, 'NETWORK_ERROR', OFFLINE[acceptLanguage() as keyof typeof OFFLINE] ?? OFFLINE.ru)
   }
 
   if (res.status === 204) return undefined as T

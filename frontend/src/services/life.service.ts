@@ -6,6 +6,7 @@ import { withDemoLanguage } from '@/mocks/demoI18n'
 import type { LifeCategory, LifeChannel, LifePost, LifePostInput } from '@/types'
 import { api, ApiError } from './api/client'
 import { USE_MOCKS } from './config'
+import { forgetUploads, uploadPhotos } from './photo'
 import { seedLife } from '@/mocks/life'
 import { localized as msg, sessionUser as me } from '@/mocks/mockSession'
 import { sleep } from '@/utils'
@@ -29,7 +30,11 @@ export interface LifeService {
 
 const httpLife: LifeService = {
   getPosts: (category, channel = 'campus') => api.get('/life/posts', { category: category === 'all' ? undefined : category, channel }),
-  createPost: (input) => api.post('/life/posts', input),
+  async createPost({ photos = [], ...input }) {
+    const post = await api.post<LifePost>('/life/posts', { ...input, photos: await uploadPhotos(photos) })
+    forgetUploads()
+    return post
+  },
   deletePost: (id) => api.delete(`/life/posts/${id}`),
 }
 
@@ -102,7 +107,8 @@ const mockLife: LifeService = {
       category: input.channel && input.channel !== 'campus' ? 'dorm' : input.category,
       channel: input.channel,
       authorId: me()?.id,
-      cover: input.cover,
+      cover: input.photos?.[0],
+      gallery: input.photos && input.photos.length > 1 ? input.photos.slice(1) : undefined,
       instagramUrl: input.instagramUrl?.trim() || undefined,
       publishedAt: new Date().toISOString(),
       author: me()?.name ?? '',

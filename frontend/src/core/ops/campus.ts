@@ -202,14 +202,25 @@ export async function lifePosts(ctx: Ctx, q: { category?: string; channel?: stri
   if (channel !== 'campus') only(ctx, 'student', 'tutor', 'admin')
   return (await ctx.db.list('lifePosts', { channel })).filter((p) => !q.category || q.category === 'all' || p.category === q.category).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
 }
+/** pictures of a post are files of its author, kept as `file:<id>` */
+async function lifePhotos(ctx: Ctx, ids: unknown): Promise<string[]> {
+  if (ids === undefined || ids === null) return []
+  if (!Array.isArray(ids) || ids.length > 10) return invalid(ctx, ['Можно добавить до 10 фото', '10 фотоға дейін қосуға болады', 'Up to 10 photos can be added'])
+  const unique = [...new Set(ids.map(String))]
+  const files = unique.length ? await ctx.db.list('files', { id: unique }) : []
+  if (files.length !== unique.length || files.some((f) => f.ownerId !== ctx.actor.id)) missing(ctx)
+  if (files.some((f) => !f.mime.startsWith('image/'))) invalid(ctx, ['Нужны фото, а не документ', 'Құжат емес, фото керек', 'Photos are needed, not a document'])
+  return unique.map((id) => `file:${id}`)
+}
 export async function publishLife(ctx: Ctx, input: LifePostInput): Promise<LifePost> {
   const channel = oneOf(ctx, input.channel ?? 'campus', CHANNELS)
   mayPublish(ctx, channel)
   const link = optional(input.instagramUrl, 300)
   if (link && !INSTAGRAM.test(link)) invalid(ctx, ['Нужна ссылка на пост в Instagram', 'Instagram-дағы постқа сілтеме керек', 'A link to an Instagram post is needed'])
+  const [cover, ...gallery] = await lifePhotos(ctx, input.photos)
   return ctx.db.insert('lifePosts', {
     id: newId(), channel, title: text(ctx, input.title, ['Заголовок', 'Тақырып', 'Title'], { min: 5, max: 200 }), text: text(ctx, input.text, ['Текст', 'Мәтін', 'Text'], { min: 20, max: 5000 }), category: channel === 'campus' ? oneOf(ctx, input.category, CATEGORIES) : 'dorm',
-    instagramUrl: link, authorId: ctx.actor.id, author: ctx.actor.name, publishedAt: ctx.now.toISOString(),
+    cover, gallery: gallery.length ? gallery : undefined, instagramUrl: link, authorId: ctx.actor.id, author: ctx.actor.name, publishedAt: ctx.now.toISOString(),
   })
 }
 export async function removeLife(ctx: Ctx, { id }: { id: string }) {
@@ -217,6 +228,7 @@ export async function removeLife(ctx: Ctx, { id }: { id: string }) {
   mayPublish(ctx, p.channel ?? 'campus')
   if (ctx.actor.role !== 'admin' && p.authorId !== ctx.actor.id) forbid(ctx)
   await ctx.db.remove('lifePosts', id)
+  for (const src of [p.cover, ...(p.gallery ?? [])]) if (src?.startsWith('file:')) await ctx.db.remove('files', src.slice(5))
 }
 
 /* ---------------- the new academic year: 1 June – 30 September ---------------- */

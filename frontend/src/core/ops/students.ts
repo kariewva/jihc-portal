@@ -51,6 +51,9 @@ export async function file(ctx: Ctx, { id }: { id: string }): Promise<FileRow> {
   if (excuse && ctx.actor.role === 'teacher' && (await curatorOf(ctx, await student(ctx, excuse.studentId))) === ctx.actor.id) return f
   const [answer] = await ctx.db.list('homeworkAnswers', { fileId: id })
   if (answer?.submittedAt && ctx.actor.role === 'teacher' && (await ctx.db.get('homework', answer.homeworkId))?.teacherId === ctx.actor.id) return f
+  // a photo of JIHC Life is open to those who may read its post
+  const post = (await ctx.db.list('lifePosts')).find((p) => [p.cover, ...(p.gallery ?? [])].includes(`file:${id}`))
+  if (post && ((post.channel ?? 'campus') === 'campus' || ['student', 'tutor', 'admin'].includes(ctx.actor.role))) return f
   return missing(ctx)
 }
 

@@ -5,12 +5,13 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LifeAgenda } from '@/features/life/LifeAgenda'
-import { Bookmark, Camera, ExternalLink, Home, Plus, Trash2, Trophy, CalendarHeart, Heart, ArrowRight } from 'lucide-react'
+import { Bookmark, Camera, ExternalLink, Home, Plus, Trash2, Trophy, CalendarHeart, Heart, ArrowRight, X } from 'lucide-react'
 import type { LifeCategory, LifeChannel, LifePost } from '@/types'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useAsync } from '@/hooks/useAsync'
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, isInstagramLink, lifeService, canPublishLife } from '@/services/life.service'
 import { USE_MOCKS } from '@/services/config'
+import { MAX_PHOTOS, PHOTO_TYPES, shrinkPhoto } from '@/services/photo'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, Select, Textarea } from '@/components/ui/Input'
@@ -23,7 +24,7 @@ import { cn, fmt, formatDate } from '@/utils'
 const CATEGORIES: LifeCategory[] = ['achievement', 'council', 'events', 'sport', 'culture', 'study', 'dorm']
 
 
-const empty = { cover: '', title: '', text: '', category: 'events' as LifeCategory, instagramUrl: '' }
+const empty = { photos: [] as string[], title: '', text: '', category: 'events' as LifeCategory, instagramUrl: '' }
 
 function NewPost({ channel, open, onClose, onCreated }: { channel: LifeChannel; open: boolean; onClose: () => void; onCreated: () => void }) {
   const { t, locale } = useI18n()
@@ -34,6 +35,23 @@ function NewPost({ channel, open, onClose, onCreated }: { channel: LifeChannel; 
   const [reading, setReading] = useState(false)
   const badLink = !!draft.instagramUrl.trim() && !isInstagramLink(draft.instagramUrl)
   const ready = !reading && draft.title.trim().length >= 5 && draft.text.trim().length >= 20 && !badLink
+
+  const add = async (files: File[]) => {
+    setError(null)
+    setReading(true)
+    const fresh: string[] = []
+    let refused = files.length > MAX_PHOTOS - draft.photos.length ? fmt(t.life.photosHint, { max: MAX_PHOTOS }) : null
+    for (const file of files.slice(0, MAX_PHOTOS - draft.photos.length)) {
+      try {
+        fresh.push(await shrinkPhoto(file))
+      } catch {
+        refused = fmt(t.life.badPhoto, { name: file.name })
+      }
+    }
+    setDraft((d) => ({ ...d, photos: [...new Set([...d.photos, ...fresh])] }))
+    setError(refused)
+    setReading(false)
+  }
 
   const submit = async () => {
     setSaving(true)
@@ -69,29 +87,19 @@ function NewPost({ channel, open, onClose, onCreated }: { channel: LifeChannel; 
       }
     >
       <div className="grid gap-4">
-        {USE_MOCKS && <Field label={t.life.cover + ' · JPG, PNG, WebP ≤ 5 MB'} htmlFor="lp-cover">
-          <input id="lp-cover" type="file" accept="image/jpeg,image/png,image/webp" className="w-full text-sm file:mr-3 file:rounded-xl file:bg-ice file:px-3 file:py-2 file:text-deep"
-            disabled={reading || saving} onChange={e => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (!file) return
-              if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-                setError('JPG, PNG, WebP ≤ 5 MB')
-                return
-              }
-              setError(null)
-              setReading(true)
-              const reader = new FileReader()
-              reader.onload = () => setDraft(prev => ({ ...prev, cover: String(reader.result) }))
-              reader.onerror = () => setError(t.common.error)
-              reader.onloadend = () => setReading(false)
-              reader.readAsDataURL(file)
-            }} />
-          {draft.cover && <div className="mt-2">
-            <img className="h-36 w-full rounded-xl object-cover" src={draft.cover} alt={t.life.cover} />
-            <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, cover: '' })}>{t.life.delete}</Button>
-          </div>}
-        </Field>}
+        <Field label={t.life.photos} htmlFor="lp-photos" hint={fmt(t.life.photosHint, { max: MAX_PHOTOS })}>
+          <input id="lp-photos" type="file" multiple accept={PHOTO_TYPES.join(',')} disabled={reading || saving || draft.photos.length >= MAX_PHOTOS}
+            className="w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-ice file:px-3 file:py-2 file:text-deep disabled:opacity-60"
+            onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = '' }} />
+          {draft.photos.length > 0 && <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {draft.photos.map((src, i) => <li key={src} className="relative">
+              <img className="aspect-square w-full rounded-[10px] object-cover" src={src} alt={`${t.life.photo} ${i + 1}`} />
+              {i === 0 && <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 py-0.5 text-[11px] text-white">{t.life.cover}</span>}
+              <button type="button" aria-label={`${t.life.removePhoto} ${i + 1}`} disabled={saving} onClick={() => setDraft((d) => ({ ...d, photos: d.photos.filter((x) => x !== src) }))}
+                className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-black/65 text-white hover:bg-black"><X className="size-4" /></button>
+            </li>)}
+          </ul>}
+        </Field>
         <Field label={t.life.title} htmlFor="lp-title">
           <Input id="lp-title" value={draft.title} maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </Field>

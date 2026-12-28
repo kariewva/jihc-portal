@@ -383,7 +383,8 @@ export interface LifePost {
   instagramUrl?: string
 }
 
-export type LifePostInput = Pick<LifePost, 'title' | 'text' | 'category' | 'instagramUrl' | 'cover' | 'channel'>
+/** photos: pictures as data addresses on the page, ids of uploaded files on the server; the first one is the cover */
+export type LifePostInput = Pick<LifePost, 'title' | 'text' | 'category' | 'instagramUrl' | 'channel'> & { photos?: string[] }
 
 /* ---------------- New academic year ---------------- */
 

@@ -56,7 +56,7 @@ it('likes a photo on double tap without inflating the local count, and opens the
 
 it('opens a new publication as a story and keeps it in the archive', async () => {
   signInDemo('admin')
-  const post = await lifeService.createPost({ title: 'Story test today', text: 'A new campus announcement for today only.', category: 'events', cover: '/life/cup.jpg' })
+  const post = await lifeService.createPost({ title: 'Story test today', text: 'A new campus announcement for today only.', category: 'events', photos: ['/life/cup.jpg'] })
   renderScreen(<LifePage />, { locale: 'en' })
   const story = await screen.findByRole('button', { name: post.title })
   await userEvent.click(story)

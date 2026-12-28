@@ -4,6 +4,7 @@ import type { LifePost } from '@/types'
 import { useI18n } from '@/locales'
 import { cn } from '@/utils'
 import { LifeCover } from './LifeCover'
+import { LifePhoto } from './LifePhoto'
 import { photosOf, reelOf } from './story'
 import { HeartBurst, type Burst } from './HeartBurst'
 
@@ -82,7 +83,7 @@ export function PostMedia({ post, start = 0, className = 'aspect-[4/5] w-full', 
             aria-label={post.title}
           >
             {photos.map((url, i) => (
-              <img
+              <LifePhoto
                 key={url}
                 src={url}
                 alt={`${post.title} · ${i + 1}`}

@@ -7,7 +7,10 @@ import { useNow } from '@/hooks/useNow'
 import { USE_MOCKS } from '@/services/config'
 import { Modal } from '@/components/ui/Modal'
 import { cn, formatDate } from '@/utils'
+import { LifePhoto } from './LifePhoto'
 import { demoStoryIds, photosOf, storyEntries, storyDay, type StoryEntry } from './story'
+
+const MotionPhoto = motion.create(LifePhoto)
 
 const copy = {
   ru: { stories: 'Истории', empty: 'Нет новых историй за последние 30 дней', previous: 'Предыдущий кадр', next: 'Следующий кадр', viewed: 'Просмотрено', demo: 'Демо-истории · фото из архива', archive: 'Архивное фото', pause: 'Пауза', play: 'Продолжить' },
@@ -107,7 +110,7 @@ export function StoryRail({ posts, userId }: { posts: LifePost[]; userId: string
                   initial={{ rotate: -140 }} animate={{ rotate: reduced ? 0 : 360 }} whileHover={{ rotate: reduced ? 0 : 540 }}
                   transition={{ duration: 1.1, delay: reduced ? 0 : Math.min(i * .065, .3), ease: 'easeInOut' }} />
                   : <span className="absolute inset-0 rounded-full bg-line" />}
-                <img src={p.cover} alt="" loading="lazy" className={cn('relative size-[69px] rounded-full border-[3px] border-surface object-cover', !item && 'opacity-55')} />
+                <LifePhoto src={p.cover} alt="" loading="lazy" className={cn('relative size-[69px] rounded-full border-[3px] border-surface object-cover', !item && 'opacity-55')} />
               </span>
               <span className="w-full truncate text-center text-xs text-muted group-hover:text-primary">{title}</span>
             </button>
@@ -127,14 +130,14 @@ export function StoryRail({ posts, userId }: { posts: LifePost[]; userId: string
           onPointerUp={e => { if (swipe.current !== null && Math.abs(e.clientX - swipe.current) > 45) { suppressClick.current = true; move(e.clientX < swipe.current ? 1 : -1) } swipe.current = null }}
           onPointerCancel={() => { swipe.current = null; suppressClick.current = false }}>
           <AnimatePresence initial={false} mode="sync">
-            <motion.img key={entry.id + '-' + frame} src={displayed} draggable={false} alt={post.title + ' · ' + (frame + 1)}
+            <MotionPhoto key={entry.id + '-' + frame} src={displayed} draggable={false} alt={post.title + ' · ' + (frame + 1)}
               className="absolute inset-0 size-full select-none object-contain"
               initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18 }} />
           </AnimatePresence>
           <div className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/75 to-transparent px-3 pb-6 pt-3">
             <div className="flex gap-1" aria-hidden>{frames.map((_, i) => <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-white/30"><span className="block h-full rounded-full bg-white" style={{ width: i < frame ? '100%' : i === frame ? (reduced ? 100 : elapsed / STORY_MS * 100) + '%' : '0%' }} /></span>)}</div>
             <div className="mt-3 flex items-center gap-2">
-              <img src={post.cover} alt="" className="size-9 rounded-full border border-white/60 object-cover" />
+              <LifePhoto src={post.cover} alt="" className="size-9 rounded-full border border-white/60 object-cover" />
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{post.author}</p><p className="text-xs text-white/80">{entry.demo ? labels.archive + ' · ' + formatDate(post.publishedAt, locale, storyDay) : formatDate(entry.publishedAt, locale, storyDay)}</p></div>
               {!reduced && <button type="button" aria-label={paused ? labels.play : labels.pause} onClick={() => setPaused(v => !v)} className="grid size-9 place-items-center rounded-full bg-black/35 hover:bg-white/20">{paused ? <Play className="size-5" /> : <Pause className="size-5" />}</button>}
             </div>

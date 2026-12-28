@@ -236,6 +236,22 @@ export function coreRules(name: string, make: (now: Date) => Promise<Store>) {
       expect((await as('student', 'notices')).map((x) => x.title)).toEqual(expect.arrayContaining(['Мероприятие перенесено', 'Мероприятие отменено']))
       expect(await status(as('deputy', 'saveEvent', { ...input, id: 'e-2', capacity: 3 }))).toBe(409)
     })
+    it('keeps photos of a post for its readers and removes them with it', async () => {
+      const send = (role: Role, mime = 'image/jpeg') => as(role, 'upload', { name: 'photo.jpg', mime, data: 'AAAA' })
+      const post = { title: 'Вечер в общежитии', text: 'Собрались в холле и посмотрели фильм.', category: 'dorm' as const, channel: 'boys' as const }
+      const [a, b] = [await send('tutor'), await send('tutor')]
+      expect(await status(as('student', 'file', { id: a.id }))).toBe(404)
+      expect(await status(as('tutor', 'publishLife', { ...post, photos: [(await send('admin')).id] }))).toBe(404)
+      expect(await status(as('tutor', 'publishLife', { ...post, photos: [(await send('tutor', 'application/pdf')).id] }))).toBe(422)
+      expect(await status(as('tutor', 'publishLife', { ...post, photos: Array.from({ length: 11 }, () => a.id) }))).toBe(422)
+
+      const p = await as('tutor', 'publishLife', { ...post, photos: [a.id, b.id] })
+      expect(p).toMatchObject({ cover: `file:${a.id}`, gallery: [`file:${b.id}`] })
+      expect((await as('student', 'file', { id: b.id })).data).toBe('AAAA')
+      expect(await status(as('teacher', 'file', { id: b.id }))).toBe(404)
+      await as('tutor', 'removeLife', { id: p.id })
+      expect(await status(as('tutor', 'file', { id: a.id }))).toBe(404)
+    })
     it('lets a teacher write topics of their own lessons and shows them to the group', async () => {
       const week = { from: d(0), to: d(21) }
       const [l] = (await as('teacher', 'mySchedule', week)).filter((x) => x.groupId === 'g-p221' && x.date > d(6))

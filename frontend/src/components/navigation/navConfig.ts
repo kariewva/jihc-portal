@@ -141,7 +141,7 @@ export function navFor({ role, curatorOf }: Pick<User, 'role' | 'curatorOf'>, t:
     medic: [{ to: '/app/care', label: t.nav.care, icon: HeartPulse }, rooms, tickets],
     librarian: [{ to: '/app/library', label: t.nav.library, icon: BookOpen }, reports, rooms, tickets],
     director: [{ to: '/app/director', label: t.nav.director, icon: LayoutDashboard }, { to: '/app/payments', label: t.nav.payments, icon: Wallet }, { to: '/app/workload', label: t.nav.workload, icon: ListChecks }, { to: '/app/week', label: t.nav.week, icon: CalendarRange }, reports, { to: '/app/audit', label: t.nav.rights, icon: ShieldCheck }, rooms, tickets],
-    deputy: [{ to: '/app/week', label: t.nav.week, icon: CalendarRange }, { to: '/app/workload', label: t.nav.workload, icon: ListChecks }, reports, rooms, tickets],
+    deputy: [{ to: '/app/deputy', label: t.nav.dashboard, icon: LayoutDashboard }, { to: '/app/week', label: t.nav.week, icon: CalendarRange }, { to: '/app/workload', label: t.nav.workload, icon: ListChecks }, reports, rooms, tickets],
   }
   const desk = desks[role]
   if (desk) return { main: role === 'applicant' ? desk : [...desk, ...news, ...(EVENT_HOSTS.some((r) => r === role) ? [events] : [])], secondary }
@@ -176,3 +176,4 @@ export function titleFor(pathname: string, user: Pick<User, 'role' | 'curatorOf'
   if (pathname === '/app/certificates') return t.nav.certificates
   return all.find((i) => pathname === i.to || pathname.startsWith(i.to + '/'))?.label ?? 'JIHC Portal'
 }
+

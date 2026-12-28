@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { RoomRow } from '@/core/db'
 import { isoDay, mondayOf, plusDays } from '@/core/kit'
@@ -25,7 +26,8 @@ export default function RoomsPage() {
   const bookings = useOp('roomBookings')
   const { act, busy } = useAct(bookings.reload)
   const [tab, setTab] = useState<'rooms' | 'mine' | 'waiting'>('rooms')
-  const [picked, setPicked] = useState('')
+  const [params] = useSearchParams()
+  const [picked, setPicked] = useState(params.get('room') ?? '')
   const [edit, setEdit] = useState<Room | 'new' | null>(null)
   const manager = user?.role === 'admin' || user?.role === 'office'
   const status = { pending: [L('Ждёт ответа', 'Жауап күтуде', 'Waiting'), 'primary'], approved: [L('Согласована', 'Келісілді', 'Approved'), 'success'], rejected: [L('Отклонена', 'Бас тартылды', 'Declined'), 'error'], cancelled: [L('Отменена', 'Болдырылмады', 'Cancelled'), 'neutral'] } as const
@@ -161,3 +163,4 @@ function RoomForm({ room, onClose, onDone }: { room?: Room; onClose: () => void;
     </Modal>
   )
 }
+

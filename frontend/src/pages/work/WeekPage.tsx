@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { FileUp, UserX } from 'lucide-react'
 import { isoDay, plusDays } from '@/core/kit'
 import type { SlotImport } from '@/core/ops/college'
@@ -24,11 +25,12 @@ export default function WeekPage() {
   const { user } = useAuth()
   const canEdit = user?.role === 'deputy'
   const weeks = useOp('weeks')
-  const [monday, setMonday] = useState('')
+  const [params] = useSearchParams()
+  const [monday, setMonday] = useState(params.get('monday') ?? '')
   const current = monday || weeks.data?.find((w) => !w.confirmed && w.monday >= isoDay(clockNow()))?.monday || weeks.data?.[1]?.monday || ''
   const week = useOp('week', { monday: current }, !current)
   const { act, busy } = useAct(weeks.reload, week.reload)
-  const [group, setGroup] = useState('')
+  const [group, setGroup] = useState(params.get('group') ?? '')
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [form, setForm] = useState<'absence' | 'import' | null>(null)
   const refresh = () => { weeks.reload(); week.reload() }
@@ -37,6 +39,7 @@ export default function WeekPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="w-full sm:w-72">
           <Select value={current} onChange={(e) => setMonday(e.target.value)} aria-label={L('Неделя', 'Апта', 'Week')}>
+            {current && weeks.data && !weeks.data.some(w=>w.monday===current) && <option value={current}>{day(current)} – {day(plusDays(current,4))}</option>}
             {weeks.data?.map((w) => <option key={w.monday} value={w.monday}>{day(w.monday)} – {day(plusDays(w.monday, 4))}{w.confirmed ? L(', подтверждена', ', бекітілген', ', confirmed') : ''}</option>)}
           </Select>
         </div>
@@ -48,7 +51,7 @@ export default function WeekPage() {
       <Loaded state={week}>
         {(w) => {
           const groups = [...new Set(w.lessons.map((l) => l.groupName))].sort()
-          const shown = group || groups[0]
+          const shown = groups.includes(group) ? group : groups[0]
           return (
             <>
               <Section title={w.confirmed ? L('Неделя подтверждена', 'Апта бекітілген', 'The week is confirmed') : w.blocking ? L(`Нужно решить: ${w.blocking}`, `Шешу керек: ${w.blocking}`, `To resolve: ${w.blocking}`) : L('Можно подтверждать', 'Бекітуге болады', 'Ready to confirm')}
@@ -71,7 +74,7 @@ export default function WeekPage() {
   )
 }
 
-function Timetable({ lessons, monday, canEdit, onPick }: { lessons: Lesson[]; monday: string; canEdit: boolean; onPick: (l: Lesson) => void }) {
+export function Timetable({ lessons, monday, canEdit, onPick, compact = false }: { lessons: Lesson[]; monday: string; canEdit: boolean; onPick: (l: Lesson) => void; compact?: boolean }) {
   const L = useL()
   const { locale } = useI18n()
   const days = Array.from({ length: 5 }, (_, i) => plusDays(monday, i))
@@ -79,9 +82,9 @@ function Timetable({ lessons, monday, canEdit, onPick }: { lessons: Lesson[]; mo
   const now = isoDay(clockNow())
   const name = (d: string) => formatDate(d, locale, { weekday: 'short', day: 'numeric', month: 'short' })
   const cell = (l: Lesson) => (
-    <button key={l.id} disabled={!canEdit || l.date < now} onClick={() => onPick(l)} className={cn('-mx-2 block w-[calc(100%+16px)] rounded-[8px] px-2 py-1.5 text-left enabled:hover:bg-line-soft', l.cancelled && 'text-error line-through')}>
-      <span className="block wrap-anywhere text-[15px] leading-snug font-medium">{l.subject}</span>
-      <span className="mt-0.5 block text-[14px] text-muted">{l.teacher}, {l.room}</span>
+    <button key={l.id} disabled={!canEdit || l.date < now} onClick={() => onPick(l)} className={cn('-mx-2 block w-[calc(100%+16px)] rounded-[8px] px-2 py-1.5 text-left enabled:hover:bg-line-soft', compact && 'mx-0 w-full bg-line-soft/50 px-2.5', l.cancelled && 'text-error line-through')}>
+      <span className={cn("block wrap-anywhere leading-snug font-medium", compact ? "text-[13px]" : "text-[15px]")}>{l.subject}</span>
+      <span className={cn("mt-0.5 block text-muted", compact ? "text-xs" : "text-[14px]")}>{l.teacher}, {l.room}</span>
       {l.substitution && !l.cancelled && <span className="mt-0.5 block text-[14px] text-warning">{l.substitution.note}</span>}
     </button>
   )
@@ -98,7 +101,7 @@ function Timetable({ lessons, monday, canEdit, onPick }: { lessons: Lesson[]; mo
           {pairs.map((p) => (
             <tr key={p} className="align-top">
               <th className="tabular py-3.5 text-[14px] font-normal text-muted"><b className="block text-[15px] font-semibold text-ink">{p}</b>{lessons.find((l) => l.pair === p)!.start}</th>
-              {days.map((d) => <td key={d} className="py-2 pr-5">{lessons.filter((l) => l.date === d && l.pair === p).map(cell)}</td>)}
+              {days.map((d) => <td key={d} className={cn('py-2 pr-5', compact && 'pr-2')}>{lessons.filter((l) => l.date === d && l.pair === p).map(cell)}</td>)}
             </tr>
           ))}
         </tbody>
@@ -133,31 +136,33 @@ function Issues({ week: w, canEdit, onPick }: { week: WeekData; canEdit: boolean
   )
 }
 
-function LessonForm({ lesson: l, week: w, onClose, onDone }: { lesson: Lesson; week: WeekData; onClose: () => void; onDone: () => void }) {
+export function LessonForm({ lesson: l, week: w, onClose, onDone, initialKind = 'substitute' }: { lesson: Lesson; week: WeekData; onClose: () => void; onDone: () => void; initialKind?: 'substitute' | 'room' | 'cancel' }) {
   const L = useL()
   const { day } = useFormat()
   const rooms = useOp('rooms')
+  const absences = useOp('teacherAbsences')
   const { act, busy } = useAct(onDone)
-  const [kind, setKind] = useState<'substitute' | 'room' | 'cancel'>('substitute')
+  const [kind, setKind] = useState<'substitute' | 'room' | 'cancel'>(initialKind)
   const same = w.lessons.filter((x) => x.date === l.date && x.pair === l.pair && !x.cancelled)
-  const free = [...new Set(w.lessons.map((x) => x.teacher))].filter((t) => t !== l.teacher && !same.some((x) => x.teacher === t)).sort()
+  const free = [...new Set(w.lessons.map((x) => x.teacher))].filter((t) => t !== l.teacher && !same.some((x) => x.teacher === t) && !absences.data?.some(a=>a.teacher===t&&a.from<=l.date&&a.to>=l.date)).sort()
   const freeRooms = (rooms.data ?? []).filter((r) => !same.some((x) => x.room === r.name))
-  const [teacher, setTeacher] = useState(free[0] ?? '')
+  const [teacher, setTeacher] = useState('')
+  const pickedTeacher = free.includes(teacher) ? teacher : free[0] ?? ''
   const [room, setRoom] = useState('')
   return (
     <Modal open onClose={onClose} title={l.subject} description={`${l.groupName}, ${day(l.date)}, ${l.start} · ${l.teacher}, ${l.room}`}>
-      <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await act('changeLesson', { date: l.date, groupName: l.groupName, pair: l.pair, kind, teacher, room: room || freeRooms[0]?.name }, L('Изменено, группа получит уведомление', 'Өзгертілді, топқа хабарлама барады', 'Changed, the group is notified'))) onClose() }}>
+      <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await act('changeLesson', { date: l.date, groupName: l.groupName, pair: l.pair, kind, teacher: pickedTeacher, room: room || freeRooms[0]?.name }, L('Изменено, группа получит уведомление', 'Өзгертілді, топқа хабарлама барады', 'Changed, the group is notified'))) onClose() }}>
         <div className={FULL_FORM}>
           <Field label={L('Что сделать', 'Не істеу керек', 'What to do')} htmlFor="wk-kind"><Select id="wk-kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}><option value="substitute">{L('Поставить замену', 'Ауыстыру қою', 'Substitute the teacher')}</option><option value="room">{L('Сменить кабинет', 'Кабинетті ауыстыру', 'Change the room')}</option><option value="cancel">{L('Отменить урок', 'Сабақты болдырмау', 'Cancel the lesson')}</option></Select></Field>
-          {kind === 'substitute' && <Field label={L('Кто заменит', 'Кім ауыстырады', 'Who teaches')} htmlFor="wk-t" hint={L('Только свободные на этой паре', 'Осы сабақта бос оқытушылар ғана', 'Only those free at that time')}><Select id="wk-t" value={teacher} onChange={(e) => setTeacher(e.target.value)}>{free.map((t) => <option key={t}>{t}</option>)}</Select></Field>}
+          {kind === 'substitute' && <Field label={L('Кто заменит', 'Кім ауыстырады', 'Who teaches')} htmlFor="wk-t" hint={L('Только свободные на этой паре', 'Осы сабақта бос оқытушылар ғана', 'Only those free at that time')}><Select id="wk-t" value={pickedTeacher} onChange={(e) => setTeacher(e.target.value)}>{free.map((t) => <option key={t}>{t}</option>)}</Select></Field>}
           {kind === 'room' && <Field label={L('Кабинет', 'Кабинет', 'Room')} htmlFor="wk-r"><Select id="wk-r" value={room || freeRooms[0]?.name} onChange={(e) => setRoom(e.target.value)}>{freeRooms.map((r) => <option key={r.id}>{r.name}</option>)}</Select></Field>}
         </div>
-        <Button type="submit" loading={busy} variant={kind === 'cancel' ? 'danger' : 'primary'}>{L('Применить', 'Қолдану', 'Apply')}</Button>
+        <Button type="submit" loading={busy} disabled={kind==='substitute' ? absences.loading || !!absences.error || !pickedTeacher : kind==='room' ? !freeRooms.length : false} variant={kind === 'cancel' ? 'danger' : 'primary'}>{L('Применить', 'Қолдану', 'Apply')}</Button>
       </form>
     </Modal>
   )
 }
-function AbsenceForm({ teachers, onClose, onDone }: { teachers: string[]; onClose: () => void; onDone: () => void }) {
+export function AbsenceForm({ teachers, onClose, onDone }: { teachers: string[]; onClose: () => void; onDone: () => void }) {
   const L = useL()
   const { act, busy } = useAct(onDone)
   const now = isoDay(clockNow())
@@ -208,3 +213,4 @@ function ImportForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     </Modal>
   )
 }
+

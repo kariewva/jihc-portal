@@ -49,6 +49,7 @@ const ApplicationPage = lazy(() => import('@/pages/work/ApplicationPage'))
 const TicketsPage = lazy(() => import('@/pages/work/TicketsPage'))
 const LibraryPage = lazy(() => import('@/pages/work/LibraryPage'))
 const CarePage = lazy(() => import('@/pages/work/CarePage'))
+const DeputyPage = lazy(() => import('@/pages/work/DeputyPage'))
 const WeekPage = lazy(() => import('@/pages/work/WeekPage'))
 const WorkloadPage = lazy(() => import('@/pages/work/WorkloadPage'))
 const DirectorPage = lazy(() => import('@/pages/work/DirectorPage'))
@@ -145,6 +146,7 @@ export function AppRouter() {
             <Route path="tickets" element={<RequireAuth roles={['teacher', 'tutor', 'admin', 'deputy', 'director', 'office', 'accountant', 'admission', 'psychologist', 'medic', 'librarian', 'facilities']}><TicketsPage /></RequireAuth>} />
             <Route path="library" element={<RequireAuth roles={['librarian', 'student']}><LibraryPage /></RequireAuth>} />
             <Route path="care" element={<RequireAuth roles={['psychologist', 'medic']}><CarePage /></RequireAuth>} />
+            <Route path="deputy" element={<RequireAuth roles={['deputy']}><DeputyPage /></RequireAuth>} />
             <Route path="week" element={<RequireAuth roles={['deputy', 'director', 'admin', 'office']}><WeekPage /></RequireAuth>} />
             <Route path="workload" element={<RequireAuth roles={['deputy', 'director']}><WorkloadPage /></RequireAuth>} />
             <Route path="director" element={<RequireAuth roles={['director']}><DirectorPage /></RequireAuth>} />
@@ -167,3 +169,4 @@ export function AppRouter() {
     </BrowserRouter>
   )
 }
+

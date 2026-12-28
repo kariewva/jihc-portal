@@ -73,6 +73,7 @@ function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClo
   const schema = useMemo(() => makeSchema(t), [t])
   const { user } = useAuth()
   const isTutor = user?.role === 'tutor'
+  const isDeputy = user?.role === 'deputy'
   const assigned = useAsync(() => (isTutor ? tutorService.getTutorGroups() : Promise.resolve([])), [user?.id])
   const groups = useAsync(async () => (isTutor ? [] : call('groupPicker')), [isTutor])
   const audiences = isTutor
@@ -91,11 +92,15 @@ function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClo
     defaultValues: { title: '', body: '', category: isTutor ? 'group' : 'academic', audience: isTutor ? '' : t.announcements.allStudents, pinned: false },
   })
   const submit = handleSubmit(async (v) => {
-    const a = await contentService.createAnnouncement(v)
-    onCreated(a)
-    toast({ kind: 'success', title: t.announcements.published, text: t.announcements.publishedText })
-    reset()
-    onClose()
+    try {
+      const a = await contentService.createAnnouncement(v)
+      onCreated(a)
+      toast({ kind: 'success', title: t.announcements.published, text: t.announcements.publishedText })
+      reset()
+      onClose()
+    } catch (e) {
+      toast({ kind: 'error', title: e instanceof Error ? e.message : t.common.error })
+    }
   })
   return (
     <Modal
@@ -121,7 +126,7 @@ function CreateAnnouncement({ open, onClose, onCreated }: { open: boolean; onClo
         <Field label={t.announcements.category} htmlFor="an-cat">
           <Select id="an-cat" {...register('category')}>
             {cats
-              .filter((c) => c !== 'all')
+              .filter((c) => c !== 'all' && (!isDeputy || c !== 'group'))
               .map((c) => (
                 <option key={c} value={c}>
                   {categoryLabel[locale][c]}
@@ -158,7 +163,7 @@ export default function AnnouncementsPage() {
   const [q, setQ] = useState(params.get('q') ?? '')
   const [debounced, setDebounced] = useState(q)
   const [creating, setCreating] = useState(params.get('new') === '1')
-  const canCreate = user?.role === 'teacher' || user?.role === 'admin'
+  const canCreate = user?.role === 'teacher' || user?.role === 'admin' || user?.role === 'deputy'
 
   useEffect(() => {
     const id = setTimeout(() => setDebounced(q), 250)
@@ -252,7 +257,8 @@ export default function AnnouncementsPage() {
         )}
       </Modal>
 
-      {canCreate && <CreateAnnouncement open={creating} onClose={() => setCreating(false)} onCreated={() => reload()} />}
+      {canCreate && <CreateAnnouncement open={creating} onClose={() => { setCreating(false); if (params.has('new')) {const next = new URLSearchParams(params); next.delete('new'); setParams(next,{replace:true})} }} onCreated={() => reload()} />}
     </div>
   )
 }
+

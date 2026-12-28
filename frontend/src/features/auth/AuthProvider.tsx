@@ -91,5 +91,6 @@ export const homeFor: Record<Role, string> = {
   medic: '/app/care',
   librarian: '/app/library',
   director: '/app/director',
-  deputy: '/app/week',
+  deputy: '/app/deputy',
 }
+

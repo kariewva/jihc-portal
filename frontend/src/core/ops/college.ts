@@ -282,6 +282,43 @@ export async function approvals(ctx: Ctx) {
 }
 
 /* ---------------- director: everything except the contents of care records ---------------- */
+/** A deputy's academic overview. Never expose financial or counselling records here. */
+export async function deputyOverview(ctx: Ctx, input: { monday: string }) {
+  only(ctx, 'deputy')
+  const monday = mondayOf(day(ctx, input.monday))
+  const todayDate = today(ctx)
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit' }).format(ctx.now)
+  const [groups, everyone, rooms, bookings, lessons, absences] = await Promise.all([
+    activeGroups(ctx), ctx.db.list('students'), ctx.db.list('rooms'),
+    ctx.db.list('roomBookings', { date: todayDate, status: ['pending', 'approved'] }),
+    lessonsOf(ctx, todayDate, todayDate), ctx.db.list('teacherAbsences'),
+  ])
+  const ids = new Set(groups.map(g => g.id))
+  const students = everyone.filter(s => ids.has(s.groupId))
+  const avg = (values: number[]) => values.length ? Math.round(values.reduce((a,b)=>a+b,0)/values.length) : null
+  const stats = (list: typeof students) => ({
+    students: list.length,
+    average: avg(list.map(s=>s.average)),
+    attendance: avg(list.map(s=>s.attendanceRate)),
+    lowGrades: list.filter(s=>s.average<70).length,
+    lowAttendance: list.filter(s=>100-s.attendanceRate>=15).length,
+  })
+  const roomStatus = rooms.map(r => {
+    const lesson = lessons.find(l=>!l.cancelled && l.room===r.name && l.start<=time && time<l.end)
+    const booking = bookings.find(b=>b.roomId===r.id && b.start<=time && time<b.end && b.status==='approved')
+    const pending = bookings.find(b=>b.roomId===r.id && b.start<=time && time<b.end && b.status==='pending')
+    const status = lesson || booking ? 'occupied' : time<r.opens || time>=r.closes ? 'closed' : pending ? 'pending' : 'free'
+    return { id:r.id, name:r.name, status, detail:lesson ? `${lesson.groupName} · ${lesson.subject}` : undefined, until:lesson?.end ?? booking?.end ?? pending?.end }
+  }).sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}))
+  return {
+    date: todayDate, time, monday,
+    ...stats(students),
+    groups: groups.map(g=>({id:g.id,name:g.name,...stats(students.filter(s=>s.groupId===g.id))})),
+    rooms: roomStatus,
+    absences: absences.filter(a=>a.from<=plusDays(monday,4)&&a.to>=monday).sort((a,b)=>a.from.localeCompare(b.from)),
+  }
+}
+
 export async function summary(ctx: Ctx) {
   only(ctx, 'director')
   const [everyone, groups, tickets, money, care, exemptions, books, loans, applications] = await Promise.all([
@@ -312,3 +349,4 @@ export async function summary(ctx: Ctx) {
     approvals: await approvals(ctx),
   }
 }
+

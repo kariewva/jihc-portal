@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Download, Save, X } from 'lucide-react'
 import type { Dataset, ReportRow } from '@/core/db'
 import { datasetsFor } from '@/core/ops/office'
@@ -17,10 +18,13 @@ export default function ReportsPage() {
   const { user } = useAuth()
   const role = user!.role
   const allowed = datasetsFor(role)
+  const [params] = useSearchParams()
+  const requested = params.get('dataset') as Dataset
+  const initial = allowed.includes(requested) ? requested : allowed[0]
   const saved = useOp('reports')
   const groups = useOp('groupPicker')
   const { act, busy } = useAct(saved.reload)
-  const [f, setF] = useState<{ dataset: Dataset; min: string; groupId: string }>({ dataset: allowed[0], min: START[allowed[0]], groupId: '' })
+  const [f, setF] = useState<{ dataset: Dataset; min: string; groupId: string }>({ dataset: initial, min: START[initial], groupId: '' })
   const [name, setName] = useState('')
   // the first report is on the screen at once: an empty page says nothing
   const [ask, setAsk] = useState<OpInput<'runReport'>>({ dataset: f.dataset, min: Number(f.min) })
@@ -71,3 +75,4 @@ export default function ReportsPage() {
     </div>
   )
 }
+

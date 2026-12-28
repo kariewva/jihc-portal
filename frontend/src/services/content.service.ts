@@ -72,7 +72,8 @@ const mockContent: ContentService = {
     await sleep(380)
     const s = q?.search?.trim().toLowerCase()
     // search what the user reads: the demo text in the current language
-    return localizeDemo(store)
+    const posted = me() ? await call('announcements', {}) : []
+    return [...localizeDemo(store), ...posted]
       .filter((a) => !q?.category || q.category === 'all' || a.category === q.category)
       .filter((a) => !s || a.title.toLowerCase().includes(s) || a.excerpt.toLowerCase().includes(s))
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt))
@@ -80,24 +81,10 @@ const mockContent: ContentService = {
   async getAnnouncement(id) {
     await sleep(200)
     const a = store.find((x) => x.id === id)
-    if (!a) throw new Error('Not found')
-    return a
+    return a ? localizeDemo(a) : call('oneAnnouncement', {id})
   },
   async createAnnouncement(input) {
-    await sleep(500)
-    const actor = me()
-    if (!actor || !['teacher', 'admin'].includes(actor.role) || !['important', 'academic', 'group'].includes(input.category)) {
-      throw new Error('Academic announcements require teaching or administration access')
-    }
-    const a: Announcement = {
-      ...input,
-      id: `a-${Date.now()}`,
-      excerpt: input.body.slice(0, 160),
-      author: { name: 'Вы', position: 'Демо' },
-      publishedAt: new Date().toISOString(),
-    }
-    store.unshift(a)
-    return a
+    return call('createAnnouncement', input)
   },
   getEvents: () => call('events'),
   async getNotifications() {
@@ -128,3 +115,4 @@ function withCoreNotices(base: ContentService): ContentService {
   }
 }
 export const contentService: ContentService = withCoreNotices(USE_MOCKS ? withDemoLanguage(mockContent) : httpContent)
+

@@ -102,6 +102,7 @@ export const routes = {
   sendApproval: r('POST', '/approvals/:kind/send', college.sendApproval),
   decideApproval: r('POST', '/approvals/:kind/decision', college.decideApproval),
   summary: r('GET', '/director/summary', college.summary),
+  deputyOverview: r('GET', '/deputy/overview', college.deputyOverview),
 
   rooms: r('GET', '/rooms', rooms.rooms),
   roomWeek: r('GET', '/rooms/:id/week', rooms.roomWeek),
@@ -181,3 +182,4 @@ export const routes = {
 export type OpName = keyof typeof routes
 export type OpInput<K extends OpName> = Parameters<(typeof routes)[K]['run']>[1]
 export type OpResult<K extends OpName> = Awaited<ReturnType<(typeof routes)[K]['run']>>
+

@@ -4,6 +4,8 @@ import { api } from './api/client'
 import { USE_MOCKS } from './config'
 import { groups, studentsByGroup, subjects } from '@/mocks/data'
 import { addDays, round1, sleep, toISODate } from '@/utils'
+import { academicService } from './academic.service'
+import { clockNow } from '@/utils/clock'
 
 type Lesson = { groupId: string; subjectId: string; date: string }
 export interface TeacherService {
@@ -52,9 +54,15 @@ const mockTeacher: TeacherService = {
       const wd = d.getDay()
       if (wd === 1 || wd === 3 || wd === 5) dates.unshift(toISODate(d))
     }
+    // A quick action from today’s timetable must have a blank column for the actual lesson.
+    const today = toISODate(clockNow())
+    const day = await academicService.getSchedule({ from: today, to: today }).catch(() => [])
+    const insertToday = !dates.includes(today) && day.some(l => !l.cancelled && l.groupId === groupId && l.subjectId === subjectId)
+    if (insertToday) dates.push(today)
     const seed = (groupId + subjectId).length
     const rows = (studentsByGroup[groupId] ?? []).map((s, si) => {
-      const grades = dates.map((_, di) => {
+      const grades = dates.map((date, di) => {
+        if (insertToday && date === today) return null
         const r = (si * 31 + di * 17 + seed * 7) % 100
         if (r < 28) return null // no grade on that lesson
         return Math.min(100, Math.max(45, (s.average ?? 75) + ((r % 21) - 10)))

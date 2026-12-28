@@ -4,6 +4,9 @@ import { schoolDay, isSchoolDay } from '@/utils/schoolDays'
 import { AttendanceStats } from './AttendanceStats'
 import { StudentName } from './StudentCard'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { readLessonTarget } from '@/features/overview/teacher'
+import { useL } from '@/features/work/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { USE_MOCKS } from '@/services/config'
 import { attendanceMessages, lessonKey, readMarks, type Marks } from './attendanceSession'
@@ -33,25 +36,30 @@ const active: Record<AttendanceStatus, string> = {
 export default function TeacherAttendancePage() {
   const { t, locale } = useI18n()
   const toast = useToast()
+  const L = useL()
+  const [params] = useSearchParams()
+  const [target, setTarget] = useState(() => readLessonTarget(params))
   const groups = useAsync(() => teacherService.getMyGroups(), [])
   const subjects = useAsync(() => teacherService.getMySubjects(), [])
-  const [picked, setGroupId] = useState(USE_MOCKS ? 'g-p221' : '')
+  const [picked, setGroupId] = useState(target?.groupId ?? (USE_MOCKS ? 'g-p221' : ''))
   const groupId = picked || (groups.data?.[0]?.id ?? '')
-  const [subjectId, setSubjectId] = useState('s-web')
-  const [date, setDate] = useState(toISODate(schoolDay(clockNow())))
-  const [wanted, setPair] = useState(2)
+  const validGroup = !!groups.data?.some(g => g.id === groupId)
+  const [subjectId, setSubjectId] = useState(target?.subjectId ?? 's-web')
+  const [date, setDate] = useState(target?.date ?? toISODate(schoolDay(clockNow())))
+  const [wanted, setPair] = useState(target?.pair ?? 2)
   const [version, setVersion] = useState(0)
-  const students = useAsync(async () => (groupId ? teacherService.getGroupStudents(groupId) : []), [groupId])
+  const students = useAsync(async () => (validGroup ? teacherService.getGroupStudents(groupId) : []), [groupId, validGroup])
   const { user } = useAuth()
   const msg = attendanceMessages[locale]
   const [lessons, setLessons] = useState<Record<string, { values: Marks; dirty: boolean }>>({})
   const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
-  const subject = available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
+  const subject = target || available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
+  const validSubject = available.some(s => s.id === subject)
   // the portal marks only lessons that stand in the timetable; the demo lets any pair be tried
   const day = useAsync(async () => (USE_MOCKS || !groupId ? [] : academicService.getSchedule({ from: date, to: date })), [date, groupId])
   const mine = day.data?.filter((l) => l.groupId === groupId && l.subjectId === subject && !l.cancelled).map((l) => l.pair) ?? []
-  const pair = USE_MOCKS || mine.includes(wanted) ? wanted : (mine[0] ?? wanted)
-  const marked = useAsync(async () => (USE_MOCKS || !available.length ? [] : teacherService.getLessonMarks(groupId, subject)), [groupId, subject, available.length, version])
+  const pair = target || USE_MOCKS || mine.includes(wanted) ? wanted : (mine[0] ?? wanted)
+  const marked = useAsync(async () => (USE_MOCKS || !validSubject ? [] : teacherService.getLessonMarks(groupId, subject)), [groupId, subject, validSubject, version])
   const key = lessonKey(user?.id, groupId, subject, date, pair)
   const stored = useMemo(() => (USE_MOCKS ? readMarks(key) : (marked.data?.find((l) => l.date === date && l.pair === pair)?.marks ?? {})), [key, marked.data, date, pair])
   const overrides = lessons[key]?.values ?? stored
@@ -64,7 +72,7 @@ export default function TeacherAttendancePage() {
   )
 
   const counts = statuses.map((s) => [s, Object.values(marks).filter((m) => m === s).length] as const)
-  const disabled = saving || (!USE_MOCKS && !mine.length) || !isSchoolDay(date) || !available.length || students.loading || !!students.error || !students.data?.length
+  const disabled = saving || (!USE_MOCKS && (day.loading || !!day.error || marked.loading || !!marked.error || !mine.includes(pair))) || !isSchoolDay(date) || !validGroup || !validSubject || students.loading || !!students.error || !students.data?.length
 
   const save = async () => {
     if (disabled) return
@@ -93,6 +101,7 @@ export default function TeacherAttendancePage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t.common.group} htmlFor="ta-group">
           <Select id="ta-group" value={groupId} onChange={(e) => {
+              setTarget(null)
               setGroupId(e.target.value)
             }}>
             {groups.data?.map((g) => (
@@ -103,7 +112,7 @@ export default function TeacherAttendancePage() {
           </Select>
         </Field>
         <Field label={t.ui.subject} htmlFor="ta-subj">
-          <Select id="ta-subj" value={subject} onChange={(e) => setSubjectId(e.target.value)}>
+          <Select id="ta-subj" value={subject} onChange={(e) => { setTarget(null); setSubjectId(e.target.value) }}>
             {available.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -112,11 +121,11 @@ export default function TeacherAttendancePage() {
           </Select>
         </Field>
         <Field label={t.ui.date} htmlFor="ta-date">
-          <SchoolDate id="ta-date" value={date} onChange={setDate} />
+          <SchoolDate id="ta-date" value={date} onChange={v => { setTarget(null); setDate(v) }} />
         </Field>
         <Field label={t.markAttendance.pairLabel} htmlFor="ta-pair">
-          <Select id="ta-pair" value={pair} onChange={(e) => setPair(Number(e.target.value))}>
-            {bellsFor((groups.data?.find((g) => g.id === groupId)?.course ?? 2) as Course).filter((b) => USE_MOCKS || !mine.length || mine.includes(b.pair)).map((b) => (
+          <Select id="ta-pair" value={pair} onChange={(e) => { setTarget(null); setPair(Number(e.target.value)) }}>
+            {bellsFor((groups.data?.find((g) => g.id === groupId)?.course ?? 2) as Course).filter((b) => USE_MOCKS || !mine.length || mine.includes(b.pair) || (target && b.pair === wanted)).map((b) => (
               <option key={b.pair} value={b.pair}>
                 {fmt(t.markAttendance.pairOption, { n: b.pair, time: pairTime(b) })}
               </option>
@@ -125,10 +134,11 @@ export default function TeacherAttendancePage() {
         </Field>
       </div>
 
+      {target && !groups.loading && !subjects.loading && (!validGroup || !validSubject) && <p role="status" className="text-sm text-warning">{L('Выбранная группа или предмет недоступны. Проверьте расписание.', 'Таңдалған топ немесе пән қолжетімсіз. Кестені тексеріңіз.', 'The selected group or subject is unavailable. Check your timetable.')}</p>}
       {!students.loading && <AttendanceStats version={version} teacher={user?.id} group={groupId} subject={subject} students={students.data ?? []} date={date} />}
       <div role="status" className="flex flex-wrap gap-3 text-[14px] text-muted empty:hidden">
         {USE_MOCKS && <span>{msg.demo}</span>}
-        {!USE_MOCKS && !day.loading && !mine.length && <span>{msg.none}</span>}
+        {!USE_MOCKS && !day.loading && !mine.includes(pair) && <span>{msg.none}</span>}
         {lessons[key]?.dirty && <span className="font-medium text-warning">{msg.dirty}</span>}
       </div>
       <section>

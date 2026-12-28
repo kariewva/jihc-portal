@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { matchesLesson, readLessonTarget } from '@/features/overview/teacher'
 import { isoDay, mondayOf, plusDays } from '@/core/kit'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
@@ -16,13 +18,15 @@ export default function TeacherTopicsPage() {
   const L = useL()
   const { locale, t } = useI18n()
   const { day } = useFormat()
+  const [params] = useSearchParams()
+  const [target, setTarget] = useState(() => readLessonTarget(params))
   const today = isoDay(clockNow())
   const start = plusDays(mondayOf(today), -7)
-  const [from, setFrom] = useState(start)
+  const [from, setFrom] = useState(target ? mondayOf(target.date) : start)
   const to = plusDays(from, WEEKS * 7 - 3)
   const lessons = useOp('mySchedule', { from, to })
   const { act, busy } = useAct(lessons.reload)
-  const [picked, setPicked] = useState('')
+  const [picked, setPicked] = useState(target ? target.groupId + '|' + target.subjectId : '')
   /** what is typed and not saved yet; it stays while the group or the weeks are switched */
   const [edits, setEdits] = useState<Record<string, { lesson: Lesson; topic: string }>>({})
   const changed = Object.values(edits).filter((e) => e.topic.trim() !== (e.lesson.topic ?? ''))
@@ -38,9 +42,9 @@ export default function TeacherTopicsPage() {
     <div className="space-y-6">
       <PeriodHeader
         title={`${day(from)} – ${day(to)}`}
-        onPrev={() => setFrom(plusDays(from, -7 * WEEKS))}
-        onNext={() => setFrom(plusDays(from, 7 * WEEKS))}
-        onToday={() => setFrom(start)}
+        onPrev={() => { setTarget(null); setFrom(plusDays(from, -7 * WEEKS)) }}
+        onNext={() => { setTarget(null); setFrom(plusDays(from, 7 * WEEKS)) }}
+        onToday={() => { setTarget(null); setFrom(start) }}
       />
       <Loaded state={lessons}>
         {(all) => {
@@ -48,7 +52,7 @@ export default function TeacherTopicsPage() {
           const keyOf = (l: Lesson) => `${l.groupId}|${l.subjectId}`
           const courses = [...new Map(live.map((l) => [keyOf(l), `${l.groupName}, ${l.subject}`]))].sort((a, b) => a[1].localeCompare(b[1]))
           const course = courses.some(([k]) => k === picked) ? picked : courses[0]?.[0]
-          const rows = live.filter((l) => keyOf(l) === course)
+          const rows = live.filter((l) => target ? matchesLesson(l, target) : keyOf(l) === course)
           const weeks = [...new Set(rows.map((l) => mondayOf(l.date)))]
           const empty = rows.filter((l) => l.date <= today && !l.topic).length
           return (
@@ -56,7 +60,7 @@ export default function TeacherTopicsPage() {
               <div className="sticky top-(--header-h) z-10 flex flex-wrap items-center justify-between gap-3 bg-surface py-3">
                 <div className="w-full sm:w-80">
                   {courses.length > 0 && (
-                    <Select aria-label={L('Группа и предмет', 'Топ және пән', 'Group and subject')} value={course} onChange={(e) => setPicked(e.target.value)}>
+                    <Select aria-label={L('Группа и предмет', 'Топ және пән', 'Group and subject')} value={course} onChange={(e) => { setTarget(null); setPicked(e.target.value) }}>
                       {courses.map(([k, name]) => (
                         <option key={k} value={k}>
                           {name}
@@ -76,7 +80,12 @@ export default function TeacherTopicsPage() {
                   </Button>
                 </div>
               </div>
-              {!rows.length && (
+              {target && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-bg px-3 py-2 text-sm">
+                <span>{L('Выбранная пара', 'Таңдалған сабақ', 'Selected lesson')} · {day(target.date)} · {target.pair} {t.common.pair}</span>
+                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setTarget(null)}>{L('Все занятия', 'Барлық сабақтар', 'All lessons')}</button>
+              </div>}
+              {target && !rows.length && <p role="status" className="py-3 text-sm text-warning">{L('Этой пары нет в вашем актуальном расписании.', 'Бұл сабақ ағымдағы кестеңізде жоқ.', 'This lesson is not in your current timetable.')}</p>}
+              {!target && !rows.length && (
                 <p className="py-6 text-[15px] text-muted">{L('В эти недели у вас нет занятий', 'Бұл апталарда сабағыңыз жоқ', 'You have no lessons in these weeks')}</p>
               )}
               {empty > 0 && (

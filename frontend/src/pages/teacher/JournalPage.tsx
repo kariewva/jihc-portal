@@ -3,6 +3,8 @@ import { ButtonLink } from '@/components/ui/Button'
 import { GradeScalePicker } from '@/components/shared/GradeScalePicker'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { readLessonTarget } from '@/features/overview/teacher'
+import { useL } from '@/features/work/ui'
 import { ArrowDown, ArrowUp, ArrowDownUp, Search } from 'lucide-react'
 import { filterJournal, journalThreshold } from './filterJournal'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -18,7 +20,7 @@ import { applyChanges, cellKey, readChanges, type Cell, type Changes } from './j
 import { useAsync } from '@/hooks/useAsync'
 import { teacherService } from '@/services/teacher.service'
 import { Checkbox, Input, Select } from '@/components/ui/Input'
-import { Bar, EmptyState, Skeleton } from '@/components/ui/Feedback'
+import { Bar, EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
 import { useI18n } from '@/locales'
 import { cn, formatDate, scoreTone } from '@/utils'
 
@@ -32,10 +34,12 @@ const cellTone = {
 export default function JournalPage() {
   const { t, locale } = useI18n()
   const [params] = useSearchParams()
+  const L = useL()
+  const [target, setTarget] = useState(() => readLessonTarget(params))
   const groups = useAsync(() => teacherService.getMyGroups(), [])
   const subjects = useAsync(() => teacherService.getMySubjects(), [])
   const [picked, setGroupId] = useState(params.get('group') ?? (USE_MOCKS ? 'g-p221' : ''))
-  const [subjectId, setSubjectId] = useState('s-web')
+  const [subjectId, setSubjectId] = useState(target?.subjectId ?? 's-web')
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'none' | 'ascending' | 'descending'>('none')
   const [belowOnly, setBelowOnly] = useState(false)
@@ -45,9 +49,11 @@ export default function JournalPage() {
   const groupId = picked || (groups.data?.[0]?.id ?? '')
   const available = subjects.data?.filter((s) => s.groupIds.includes(groupId)) ?? []
   // keep the subject valid for the selected group (derived, no effect needed)
-  const subject = available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
+  const subject = target || available.some((s) => s.id === subjectId) ? subjectId : (available[0]?.id ?? subjectId)
+  const validSubject = available.some(s => s.id === subject)
+  const validGroup = !!groups.data?.some(g => g.id === groupId)
 
-  const journal = useAsync(async () => (available.length ? teacherService.getJournal(groupId, subject) : undefined), [groupId, subject, available.length])
+  const journal = useAsync(async () => (validGroup && validSubject ? teacherService.getJournal(groupId, subject) : undefined), [groupId, subject, validGroup, validSubject])
 
   const { user } = useAuth()
   const storageKey = journalKey(user?.id, groupId, subject)
@@ -73,18 +79,20 @@ export default function JournalPage() {
     [roster, q, belowOnly, sort],
   )
 
+  const focusedDate = target?.date
+  const dateMissing = !!focusedDate && !journal.data?.dates.includes(focusedDate)
   return (
     <div className="space-y-5">
       <div className="flex justify-end"><ButtonLink size="sm" variant="outline" to="/app/teacher/homework">{t.nav.studyHomework}</ButtonLink></div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[180px_220px_minmax(0,1fr)] md:items-end">
-        <Select value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label={t.common.group}>
+        <Select value={groupId} onChange={(e) => { setTarget(null); setGroupId(e.target.value) }} aria-label={t.common.group}>
           {groups.data?.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
             </option>
           ))}
         </Select>
-        <Select value={subject} onChange={(e) => setSubjectId(e.target.value)} aria-label={t.ui.subject}>
+        <Select value={subject} onChange={(e) => { setTarget(null); setSubjectId(e.target.value) }} aria-label={t.ui.subject}>
           {available.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -94,6 +102,10 @@ export default function JournalPage() {
         <Input type="search" aria-label={t.journal.searchStudent} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.journal.searchStudent} icon={<Search />} />
       </div>
 
+      {focusedDate && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-bg px-3 py-2 text-sm">
+        <span>{L('Оценки за', 'Бағалар күні:', 'Grades for')} <strong>{formatDate(focusedDate, locale, { day:'numeric', month:'long' })}</strong></span>
+        <button type="button" className="font-medium text-primary hover:underline" onClick={() => setTarget(null)}>{L('Весь журнал', 'Толық журнал', 'Full journal')}</button>
+      </div>}
       <dl className="flex flex-wrap gap-x-14 gap-y-4">
         {[
           [t.journal.studentsCount, roster.length],
@@ -134,12 +146,14 @@ export default function JournalPage() {
           journal.reload()
         }} />}
       <div className="border-t border-ink">
-        {journal.loading ? (
+        {journal.error ? <ErrorState message={t.common.error} onRetry={journal.reload}/> : journal.loading || groups.loading || subjects.loading ? (
           <div className="space-y-2 p-5">
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} className="h-10" />
             ))}
           </div>
+        ) : focusedDate && (!validGroup || !validSubject || dateMissing) ? (
+          <p role="status" className="py-5 text-sm text-muted">{L('Для выбранной группы, предмета и даты нет доступной колонки журнала. Можно открыть весь журнал.', 'Таңдалған топ, пән және күн үшін журнал бағаны жоқ. Толық журналды аша аласыз.', 'No journal column is available for the selected group, subject and date. You can open the full journal.')}</p>
         ) : rows.length === 0 ? (
           <EmptyState title={t.journal.noStudents} />
         ) : (
@@ -149,6 +163,7 @@ export default function JournalPage() {
                 <tr className="text-[13px] font-normal text-muted">
                   <th className="sticky top-0 left-0 z-30 min-w-[160px] sm:min-w-[220px] border-b border-line bg-surface py-3 pr-4 text-left font-normal">{t.journal.fullName}</th>
                   {journal.data?.dates.map((d) => {
+                    if (focusedDate && focusedDate !== d) return null
                     const work = works[d] ?? initialWork
                     const dateLabel = formatDate(d, locale, { day: '2-digit', month: '2-digit' })
                     return (
@@ -179,6 +194,7 @@ export default function JournalPage() {
                     </td>
                     {r.grades.map((g, gi) => {
                       const date = journal.data!.dates[gi]
+                      if (focusedDate && focusedDate !== date) return null
                       const edited = changes[cellKey(r.studentId, date)]
                       return (
                         <td key={date} className="tabular border-b border-line-soft px-1 py-1 text-center group-hover:bg-bg">
